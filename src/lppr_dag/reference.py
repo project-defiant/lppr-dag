@@ -112,6 +112,72 @@ def dim(data: ControlData) -> int:
     return sum(block_sizes(data).values())
 
 
+def variant_block_sizes(
+    data: ControlData,
+    *,
+    dispersion: str = "scalar",
+    fixed_u: np.ndarray | None = None,
+) -> dict[str, int]:
+    """Block sizes of a geometry variant.
+
+    ``fixed_u`` removes the usage block; ``dispersion="per-programme"``
+    appends ``k - 1`` centred log-dispersion contrasts.
+    """
+    sizes = dict(block_sizes(data))
+    if fixed_u is not None:
+        sizes["u_free"] = 0
+    sizes["phi_prog"] = data.k - 1 if dispersion == "per-programme" else 0
+    return sizes
+
+
+def dim_variant(
+    data: ControlData,
+    *,
+    dispersion: str = "scalar",
+    fixed_u: np.ndarray | None = None,
+) -> int:
+    """Dimension of the unconstrained vector of a geometry variant."""
+    return sum(variant_block_sizes(data, dispersion=dispersion, fixed_u=fixed_u).values())
+
+
+def unpack_variant(
+    theta: np.ndarray,
+    data: ControlData,
+    *,
+    dispersion: str = "scalar",
+    fixed_u: np.ndarray | None = None,
+) -> dict[str, np.ndarray]:
+    """Split the unconstrained vector of a geometry variant into its blocks."""
+    theta = np.asarray(theta, dtype=np.float64)
+    sizes = variant_block_sizes(data, dispersion=dispersion, fixed_u=fixed_u)
+    total = sum(sizes.values())
+    if theta.shape != (total,):
+        raise ValueError(f"theta must have shape ({total},), got {theta.shape}")
+    n, g, k, t, b, a = data.n, data.g, data.k, data.t, data.b, data.a
+    shapes = {
+        "u_free": (n, k - 1),
+        "gamma": (k - 1, t - 1),
+        "zeta": (k, b),
+        "mu0": (k - 1,),
+        "phi0": (k - 1,),
+        "psi0": (k, a),
+        "eps0": (k - 1, g),
+        "log_phi": (),
+        "phi_prog": (k - 1,),
+    }
+    out: dict[str, np.ndarray] = {}
+    i = 0
+    for name, size in sizes.items():
+        shape = shapes[name]
+        count = int(np.prod(shape)) if shape else 1
+        if size == 0:
+            out[name] = np.zeros((0,))
+            continue
+        out[name] = theta[i : i + count].reshape(shape)
+        i += count
+    return out
+
+
 def unpack(theta: np.ndarray, data: ControlData) -> dict[str, np.ndarray]:
     """Split the unconstrained vector into named arrays."""
     theta = np.asarray(theta, dtype=np.float64)
@@ -144,8 +210,9 @@ def pack(params: dict[str, np.ndarray], data: ControlData) -> np.ndarray:
 
 def expand_sum_zero(free: np.ndarray, n: int) -> np.ndarray:
     """Expand ``n - 1`` free coordinates to an ``n``-vector summing to zero."""
+    free = np.asarray(free, dtype=np.float64)
     out = np.zeros(n)
-    out[: n - 1] = free
+    out[: free.size] = free
     if n > 1:
         out[n - 1] = -np.sum(free)
     return out
@@ -208,13 +275,21 @@ def neg_binomial_logpmf(y: np.ndarray, mean: np.ndarray, concentration: float) -
 
 
 def _matrices(
-    params: dict[str, np.ndarray], data: ControlData, prior: Prior
+    params: dict[str, np.ndarray],
+    data: ControlData,
+    prior: Prior,
+    *,
+    link: str = "softmax",
+    fixed_u: np.ndarray | None = None,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Derived matrices ``(u, m0, h0, mean)``."""
     n, k, g = data.n, data.k, data.g
-    u = softmax(
-        np.concatenate([params["u_free"], np.zeros((n, 1))], axis=1), axis=1
-    )
+    if fixed_u is None:
+        u = softmax(
+            np.concatenate([params["u_free"], np.zeros((n, 1))], axis=1), axis=1
+        )
+    else:
+        u = np.asarray(fixed_u, dtype=np.float64)
     mu0 = expand_sum_zero(params["mu0"], k)
     gamma = expand_gamma(params["gamma"], k, data.t)
     v = (
@@ -222,7 +297,13 @@ def _matrices(
         + gamma[:, data.cell_type].T
         + data.batch @ params["zeta"].T
     )
-    m0 = softmax(v, axis=1)
+    if link == "softmax":
+        m0 = softmax(v, axis=1)
+    elif link == "softplus":
+        w = np.logaddexp(0.0, v)
+        m0 = w / w.sum(axis=1, keepdims=True)
+    else:
+        raise ValueError(f"unknown link {link!r}")
     eta = expand_sum_zero(params["phi0"], k)[:, None] + expand_eps0(params["eps0"], k)
     if data.a:
         eta = eta + params["psi0"] @ data.annotations.T
@@ -232,14 +313,28 @@ def _matrices(
 
 
 def reference_logp(
-    theta: np.ndarray, data: ControlData, prior: Prior | None = None
+    theta: np.ndarray,
+    data: ControlData,
+    prior: Prior | None = None,
+    *,
+    link: str = "softmax",
+    dispersion: str = "scalar",
+    fixed_u: np.ndarray | None = None,
+    phi_programme_sd: float = 0.5,
 ) -> float:
-    """Unnormalised log posterior, the NumPy counterpart of the Rust kernel."""
+    """Unnormalised log posterior, the NumPy counterpart of the Rust kernel.
+
+    The keyword arguments mirror the Rust geometry options: ``link`` is the
+    Dirichlet mean link, ``dispersion="per-programme"`` adds ``k - 1`` centred
+    log-dispersion contrasts and ``fixed_u`` replaces the sampled usage.
+    """
     prior = prior or Prior()
-    params = unpack(theta, data)
+    params = unpack_variant(theta, data, dispersion=dispersion, fixed_u=fixed_u)
     n, k = data.n, data.k
-    u, m0, _h0, mean = _matrices(params, data, prior)
-    phi = np.exp(params["log_phi"])
+    u, m0, _h0, mean = _matrices(params, data, prior, link=link, fixed_u=fixed_u)
+    z = expand_sum_zero(params["phi_prog"], k)
+    phi_k = np.exp(params["log_phi"] + z)
+    phi_eff = u @ phi_k
 
     # Usage prior: Dirichlet kernel plus the softmax Jacobian.
     concentration = prior.alpha0 * m0
@@ -269,10 +364,12 @@ def reference_logp(
             prior.eps0_slab,
         ).sum()
     )
+    if dispersion == "per-programme":
+        lp += float(normal_logp(z, phi_programme_sd).sum())
     lp += float(normal_logp(params["log_phi"] - prior.log_phi_mean, prior.log_phi_sd))
 
     # Likelihood.
-    lp += float(neg_binomial_logpmf(data.counts, mean, phi).sum())
+    lp += float(neg_binomial_logpmf(data.counts, mean, phi_eff[:, None]).sum())
     return lp
 
 

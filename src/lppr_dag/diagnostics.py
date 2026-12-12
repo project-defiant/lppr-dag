@@ -52,8 +52,14 @@ def posterior_predictive_check(
     groups = np.asarray(groups)
     if mean_draws.shape[1:] != counts.shape:
         raise ValueError("mean_draws must be n_draws x n_cells x n_genes")
-    if phi_draws.shape != (mean_draws.shape[0],):
-        raise ValueError("phi_draws must have one entry per draw")
+    # The concentration may be one scalar per draw (shared dispersion) or one
+    # value per observation (per-programme dispersion mixed by usage).
+    per_entry = phi_draws.ndim == 3
+    if per_entry:
+        if phi_draws.shape != mean_draws.shape:
+            raise ValueError("per-entry phi_draws must match mean_draws")
+    elif phi_draws.shape != (mean_draws.shape[0],):
+        raise ValueError("phi_draws must be one entry per draw")
     rng = np.random.default_rng(seed)
     levels = np.unique(groups)
     names = group_names or [str(level) for level in levels]
@@ -66,7 +72,7 @@ def posterior_predictive_check(
         replicate = np.empty((mean_draws.shape[0], observed.size))
         for draw in range(mean_draws.shape[0]):
             mean = mean_draws[draw, rows].ravel()
-            phi = phi_draws[draw]
+            phi = phi_draws[draw, rows].ravel() if per_entry else phi_draws[draw]
             replicate[draw] = rng.negative_binomial(
                 phi, phi / (phi + np.maximum(mean, 1e-12))
             )
