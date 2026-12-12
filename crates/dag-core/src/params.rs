@@ -30,6 +30,12 @@ pub struct BaselinePrior {
     pub log_phi_mean: f64,
     /// Prior sd of `log phi`.
     pub log_phi_sd: f64,
+    /// Prior inclusion probability of an `H0` entry under the hard mask.
+    pub h0_pi: f64,
+    /// Narrow spike scale of an `H0` entry, used by the hard-EM update.
+    pub h0_spike: f64,
+    /// Slab scale of an included `H0` entry, used by the hard-EM update.
+    pub h0_slab: f64,
 }
 
 impl Default for BaselinePrior {
@@ -45,6 +51,9 @@ impl Default for BaselinePrior {
             eps0_slab: 0.5,
             log_phi_mean: 2f64.ln(),
             log_phi_sd: 1.0,
+            h0_pi: 0.5,
+            h0_spike: 0.01,
+            h0_slab: 0.25,
         }
     }
 }
@@ -61,6 +70,8 @@ impl BaselinePrior {
             ("eps0_spike", self.eps0_spike),
             ("eps0_slab", self.eps0_slab),
             ("log_phi_sd", self.log_phi_sd),
+            ("h0_spike", self.h0_spike),
+            ("h0_slab", self.h0_slab),
         ];
         for (name, value) in positive {
             if !(value.is_finite() && value > 0.0) {
@@ -73,6 +84,9 @@ impl BaselinePrior {
             return Err(DagError::Data(
                 "prior eps0_pi must lie in (0, 1)".to_string(),
             ));
+        }
+        if !(self.h0_pi > 0.0 && self.h0_pi < 1.0) {
+            return Err(DagError::Data("prior h0_pi must lie in (0, 1)".to_string()));
         }
         if !self.log_phi_mean.is_finite() {
             return Err(DagError::Data(

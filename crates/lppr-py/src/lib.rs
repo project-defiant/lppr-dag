@@ -580,6 +580,7 @@ fn _core(module: &Bound<'_, PyModule>) -> PyResult<()> {
         batch=None, annotations=None, annotation_sd=1.0,
         alpha0=1.0, eps0_pi=0.1, eps0_spike=0.05, eps0_slab=0.5,
         log_phi_mean=std::f64::consts::LN_2, log_phi_sd=1.0,
+        h0_mask=None, h0_pi=0.5, h0_spike=0.01, h0_slab=0.25,
     ))]
         fn new(
             counts: PyReadonlyArray2<'_, f64>,
@@ -597,6 +598,10 @@ fn _core(module: &Bound<'_, PyModule>) -> PyResult<()> {
             eps0_slab: f64,
             log_phi_mean: f64,
             log_phi_sd: f64,
+            h0_mask: Option<Vec<bool>>,
+            h0_pi: f64,
+            h0_spike: f64,
+            h0_slab: f64,
         ) -> PyResult<Self> {
             let (counts, n_cells, n_genes) = to_vec2(counts)?;
             let size_factors = to_vec1(size_factors)?;
@@ -641,11 +646,37 @@ fn _core(module: &Bound<'_, PyModule>) -> PyResult<()> {
                 eps0_slab,
                 log_phi_mean,
                 log_phi_sd,
+                h0_pi,
+                h0_spike,
+                h0_slab,
                 ..BaselinePrior::default()
             };
-            let inner = BaselineModel::new(data, annotation, prior)
+            let mut inner = BaselineModel::new(data, annotation, prior)
                 .map_err(|e| PyValueError::new_err(e.to_string()))?;
+            if let Some(mask) = h0_mask {
+                inner = inner
+                    .with_h0_mask(mask)
+                    .map_err(|e| PyValueError::new_err(e.to_string()))?;
+            }
             Ok(Self { inner })
+        }
+
+        /// The `H0` inclusion mask, or `None` for the dense model.
+        fn h0_mask(&self) -> Option<Vec<bool>> {
+            self.inner.h0_mask().map(<[bool]>::to_vec)
+        }
+
+        /// Posterior inclusion probability of every `H0` entry at `h0`.
+        fn h0_inclusion_probabilities(&self, h0: PyReadonlyArray2<'_, f64>) -> PyResult<Vec<f64>> {
+            let (values, _, _) = to_vec2(h0)?;
+            Ok(self.inner.h0_inclusion_probabilities(&values))
+        }
+
+        /// Hard-EM update of the `H0` mask from the posterior mean `H0`;
+        /// returns the number of entries that changed.
+        fn update_h0_mask(&mut self, h0: PyReadonlyArray2<'_, f64>) -> PyResult<usize> {
+            let (values, _, _) = to_vec2(h0)?;
+            Ok(self.inner.update_h0_mask(&values))
         }
 
         /// Dimension of the unconstrained parameter vector.
