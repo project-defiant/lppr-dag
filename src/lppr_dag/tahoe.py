@@ -32,6 +32,7 @@ __all__ = [
     "TahoeAggregate",
     "aggregate_shards",
     "encode_signed",
+    "filter_plates",
     "frozen_token_lookup",
     "interaction_noise",
     "nnls_project",
@@ -141,8 +142,10 @@ class TahoeAggregate:
 
 def _plate_sort_key(plate: str) -> tuple[str, int]:
     """Natural order of plate labels (``plate10`` after ``plate9``)."""
-    head, _, tail = str(plate).rpartition("_")
-    return head, int(tail) if tail.isdigit() else -1
+    text = str(plate)
+    head = text.rstrip("0123456789")
+    tail = text[len(head) :]
+    return head, int(tail) if tail else -1
 
 
 def _unique_pairs(a: np.ndarray, b: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -630,6 +633,7 @@ def prepare_tahoe(
         "shards": len(paths),
         "plate": plates,
         "n_plates": len(plates),
+        "plate_shard_ranges": agg.record.get("plate_shard_ranges", {}),
         "n_cells_total": agg.record["cells"],
         "n_cells_used": int(n_cells.sum()),
         "n_rows": int(y.shape[0]),
@@ -692,6 +696,79 @@ def prepare_tahoe(
         "total_counts": total_counts[order],
         "record": record,
     }
+
+
+def filter_plates(prepared: dict, exclude: list[str]) -> dict:
+    """Drop the rows of excluded plates and re-estimate the control reference.
+
+    Aggregation is per (well, cell line), so a row's pseudobulk does not depend
+    on the other plates: filtering the prepared rows is equivalent to never
+    having downloaded the excluded plate, provided the DMSO reference is
+    recomputed from the remaining control rows.
+
+    Parameters
+    ----------
+    prepared
+        Output of :func:`prepare_tahoe` (the row arrays plus ``record``).
+    exclude
+        Plate labels to drop.
+
+    Returns
+    -------
+    dict
+        A filtered copy with ``x`` recomputed per cell line and the record
+        counts updated.
+
+    Raises
+    ------
+    ValueError
+        If every row or no row would be dropped, or a cell line is left
+        without a control row.
+    """
+    kept = ~np.isin(prepared["plate"], list(exclude))
+    if kept.all() or not kept.any():
+        raise ValueError(f"cannot exclude {exclude}: kept rows {int(kept.sum())}")
+    out = {
+        key: (value[kept] if isinstance(value, np.ndarray) and value.shape[:1] == (kept.shape[0],) else value)
+        for key, value in prepared.items()
+    }
+    y = np.asarray(out["y"], dtype=float)
+    cell_line = np.asarray(out["cell_line"])
+    is_control = np.asarray(out["is_control"], dtype=bool)
+    x = np.empty_like(y)
+    for line in np.unique(cell_line):
+        mask = is_control & (cell_line == line)
+        if not mask.any():
+            raise ValueError(f"cell line {line} has no control row after filtering")
+        ref = y[mask].mean(axis=0)
+        x[cell_line == line] = ref / ref.sum()
+    out["x"] = x
+
+    record = dict(out.get("record", {}))
+    plates = sorted(set(out["plate"].tolist()), key=_plate_sort_key)
+    record["plate"] = plates
+    record["n_plates"] = len(plates)
+    record["n_rows"] = int(y.shape[0])
+    record["n_wells"] = int(np.unique(out["well"]).shape[0])
+    record["n_cells_used"] = int(np.asarray(out["n_cells"]).sum())
+    record["wells_per_plate"] = {
+        str(p): int(np.unique(np.asarray(out["well"])[out["plate"] == p]).shape[0])
+        for p in plates
+    }
+    record["controls"] = {
+        **record.get("controls", {}),
+        "rows": int(is_control.sum()),
+        "wells": int(np.unique(np.asarray(out["well"])[is_control]).shape[0]),
+    }
+    n_cells = np.asarray(out["n_cells"])
+    record["cells_per_row"] = {
+        "min": int(n_cells.min()),
+        "median": float(np.median(n_cells)),
+        "max": int(n_cells.max()),
+    }
+    record["excluded_plates"] = sorted(set(exclude), key=_plate_sort_key)
+    out["record"] = record
+    return out
 
 
 def interaction_noise(y, row_labels, col_labels) -> dict:

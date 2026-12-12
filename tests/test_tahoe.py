@@ -229,6 +229,46 @@ def test_aggregate_shards_rejects_inconsistent_metadata(tmp_path) -> None:
         aggregate_shards([bad], np.zeros(100, dtype=int), n_frozen=4, min_cells=1)
 
 
+def test_plate_sort_key_orders_plate10_after_plate9() -> None:
+    from lppr_dag.tahoe import _plate_sort_key
+
+    labels = ["plate10", "plate4", "plate9", "plate1"]
+    assert sorted(labels, key=_plate_sort_key) == ["plate1", "plate4", "plate9", "plate10"]
+
+
+def test_filter_plates_drops_rows_and_recomputes_the_reference() -> None:
+    from lppr_dag.tahoe import filter_plates
+
+    prepared = {
+        "y": np.array([[0.2, 0.8], [0.4, 0.6], [0.6, 0.4], [0.5, 0.5]]),
+        "x": np.array([[0.3, 0.7], [0.3, 0.7], [0.5, 0.5], [0.5, 0.5]]),
+        "plate": np.array(["plate4", "plate4", "plate9", "plate9"]),
+        "cell_line": np.array(["CL1", "CL1", "CL1", "CL2"]),
+        "is_control": np.array([True, False, True, True]),
+        "well": np.array(["w1", "w2", "w3", "w4"]),
+        "n_cells": np.array([100, 200, 300, 400]),
+        "record": {
+            "plate": ["plate4", "plate9"],
+            "n_plates": 2,
+            "n_rows": 4,
+            "n_wells": 4,
+            "n_cells_used": 1000,
+            "wells_per_plate": {"plate4": 2, "plate9": 2},
+            "controls": {"rows": 2, "wells": 2},
+        },
+    }
+    out = filter_plates(prepared, ["plate9"])
+    assert out["plate"].tolist() == ["plate4", "plate4"]
+    assert out["record"]["n_plates"] == 1
+    assert out["record"]["plate"] == ["plate4"]
+    assert out["record"]["n_rows"] == 2
+    assert out["record"]["controls"] == {"rows": 1, "wells": 1}
+    # The reference of CL1 is the control composition of the kept plate.
+    np.testing.assert_allclose(out["x"], [[0.2, 0.8], [0.2, 0.8]])
+    with pytest.raises(ValueError):
+        filter_plates(prepared, ["plate4", "plate9"])
+
+
 def test_aggregate_shards_keeps_plates_apart(tmp_path) -> None:
     first = make_tiny_plate(
         tmp_path, name="train-00000-of-00002.parquet", plate="plate1", prefix="a"
