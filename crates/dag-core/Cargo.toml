@@ -11,5 +11,4 @@ statrs = { workspace = true }
 thiserror = { workspace = true }
 
 [dev-dependencies]
-rand = { workspace = true }
 statrs = { workspace = true }

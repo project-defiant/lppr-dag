@@ -59,12 +59,7 @@ pub struct DenseAnnotation {
 impl DenseAnnotation {
     /// Build a dense annotation term from a gene-major `n_genes x n_terms`
     /// matrix and the prior standard deviation of `psi`.
-    pub fn new(
-        a: Vec<f64>,
-        n_genes: usize,
-        n_terms: usize,
-        sd: f64,
-    ) -> Result<Self, DagError> {
+    pub fn new(a: Vec<f64>, n_genes: usize, n_terms: usize, sd: f64) -> Result<Self, DagError> {
         if n_genes == 0 || n_terms == 0 {
             return Err(DagError::Data(
                 "a dense annotation needs at least one gene and one term".to_string(),

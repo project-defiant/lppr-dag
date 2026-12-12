@@ -1,0 +1,103 @@
+//! Prior hyper-parameters and constrained parameters of the baseline model.
+
+use crate::error::DagError;
+
+/// Fixed prior hyper-parameters of the baseline programme model.
+///
+/// The values are deliberately weakly informative: the Dirichlet
+/// concentration `alpha0` controls how close `U` stays to its structured mean
+/// `m0`, the Normal scales shrink the effects and loadings, and the
+/// spike-and-slab controls the sparsity of the loading residuals `eps0`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct BaselinePrior {
+    /// Dirichlet concentration multiplier of the usage prior.
+    pub alpha0: f64,
+    /// Prior sd of the programme intercepts `mu0`.
+    pub mu0_sd: f64,
+    /// Prior sd of the cell-type effects `gamma`.
+    pub gamma_sd: f64,
+    /// Prior sd of the batch effects `zeta`.
+    pub zeta_sd: f64,
+    /// Prior sd of the loading intercepts `phi0`.
+    pub phi0_sd: f64,
+    /// Prior slab probability of `eps0`.
+    pub eps0_pi: f64,
+    /// Prior sd of the spike component of `eps0`.
+    pub eps0_spike: f64,
+    /// Prior sd of the slab component of `eps0`.
+    pub eps0_slab: f64,
+    /// Prior mean of `log phi`.
+    pub log_phi_mean: f64,
+    /// Prior sd of `log phi`.
+    pub log_phi_sd: f64,
+}
+
+impl Default for BaselinePrior {
+    fn default() -> Self {
+        Self {
+            alpha0: 1.0,
+            mu0_sd: 1.0,
+            gamma_sd: 1.0,
+            zeta_sd: 1.0,
+            phi0_sd: 1.0,
+            eps0_pi: 0.1,
+            eps0_spike: 0.05,
+            eps0_slab: 0.5,
+            log_phi_mean: 2f64.ln(),
+            log_phi_sd: 1.0,
+        }
+    }
+}
+
+impl BaselinePrior {
+    /// Validate the hyper-parameters.
+    pub fn validate(&self) -> Result<(), DagError> {
+        let positive = [
+            ("alpha0", self.alpha0),
+            ("mu0_sd", self.mu0_sd),
+            ("gamma_sd", self.gamma_sd),
+            ("zeta_sd", self.zeta_sd),
+            ("phi0_sd", self.phi0_sd),
+            ("eps0_spike", self.eps0_spike),
+            ("eps0_slab", self.eps0_slab),
+            ("log_phi_sd", self.log_phi_sd),
+        ];
+        for (name, value) in positive {
+            if !(value.is_finite() && value > 0.0) {
+                return Err(DagError::Data(format!(
+                    "prior {name} must be positive and finite"
+                )));
+            }
+        }
+        if !(self.eps0_pi > 0.0 && self.eps0_pi < 1.0) {
+            return Err(DagError::Data(
+                "prior eps0_pi must lie in (0, 1)".to_string(),
+            ));
+        }
+        if !self.log_phi_mean.is_finite() {
+            return Err(DagError::Data(
+                "prior log_phi_mean must be finite".to_string(),
+            ));
+        }
+        Ok(())
+    }
+}
+
+/// Parameters of the baseline model in their constrained space.
+///
+/// `h0` is `k x n_genes` with columns summing to one, `u` is `n_cells x k`
+/// with rows summing to one, `gamma` is `k x n_cell_type`, `zeta` is
+/// `k x n_batch`, `mu0` / `phi0` have `k` entries, `psi0` is `k x n_terms`,
+/// `eps0` is `k x n_genes` and `phi` is the negative-binomial concentration.
+#[derive(Clone, Debug, PartialEq)]
+pub struct BaselineParams {
+    pub h0: Vec<f64>,
+    pub u: Vec<f64>,
+    pub gamma: Vec<f64>,
+    pub zeta: Vec<f64>,
+    pub mu0: Vec<f64>,
+    pub phi0: Vec<f64>,
+    pub psi0: Vec<f64>,
+    pub eps0: Vec<f64>,
+    pub phi: f64,
+}
