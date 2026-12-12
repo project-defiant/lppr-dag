@@ -22,6 +22,7 @@
       2
     ]
   },
+  "note": "Historical record of the pre-fix model (2 chains x 200 draws, unconstrained gauges). Its ESS values were computed with the lag-1 fallback estimator, which overestimates the ESS when the sample autocorrelation stays positive (exact AR(1) rho=0.9: tau 2.8 vs the analytic 19). The file is kept for the diagnostics before/after table and its ESS column is not directly comparable to docs/bayesian-workflow.json, which uses Geyer's initial-positive-sequence estimator.",
   "panel": {
     "dim": 383,
     "n_batch": 0,

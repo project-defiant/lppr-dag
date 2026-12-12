@@ -40,7 +40,7 @@ compared out of context.
 
 | Run | Model | Chains x draws | R-hat median / max | ESS median | Divergences |
 | --- | --- | --- | --- | --- | --- |
-| before (`docs/bayesian-workflow-before.json`) | unconstrained gauges | 2 x 200 | 1.087 / 1.55 | 43 | 1 |
+| before (`docs/bayesian-workflow-before.json`) | unconstrained gauges | 2 x 200 | 1.087 / 1.55 | 43 (old ESS estimator) | 1 |
 | after (`docs/bayesian-workflow.json`) | gauge-fixed | 4 x 800 | 1.010 / 1.55 | 532 | 15 / 65 / 136 / 85 |
 
 Per block of the final run (`target_accept = 0.95`, 1,200 warm-up):
@@ -57,6 +57,24 @@ U coordinate, but **not for every coordinate**, and `gamma` fails it
 throughout. Divergences remain (15, 65, 136 and 85 in the four chains), so
 the posterior summaries of the blocks that fail are not presented as
 results.
+
+### ESS estimator
+
+The first ESS implementation truncated the autocorrelation sum at the first
+negative lag pair and fell back to lag 1 when none was found; for a slowly
+mixing chain that overestimates the ESS by an order of magnitude. It is
+replaced by Geyer's initial-positive-sequence estimator, validated on an exact
+AR(1) autocorrelation:
+
+| Case | Analytic tau | Old estimator | New estimator |
+| --- | --- | --- | --- |
+| AR(1), rho = 0.9 | 19.0 | 2.80 | 19.0 |
+| AR(1), rho = 0.99 | 199.0 | 2.98 | 199.0 |
+
+On finite noisy chains both estimators often truncate at the same pair, so
+the recorded ESS values move less than the exact-sequence case suggests; the
+`before` JSON is annotated as using the old estimator and is not directly
+comparable.
 
 ## Held-out predictive check (`docs/loo.json`)
 
