@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/project-defiant/lppr-dag/manuscript/scripts/results.schema.json",
+  "title": "LPPR-DAG experiment results",
+  "description": "Machine-readable record of one experiment's hypotheses. The collector (manuscript/scripts/collect_results.py) renders it into LaTeX tables. Every hypothesis, including failed and negative ones, should be recorded.",
+  "type": "object",
+  "required": ["experiment", "records"],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1,
+      "description": "Schema version. Optional for backward compatibility; the collector warns when it differs."
+    },
+    "experiment": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Experiment id. By convention the experiment directory name, e.g. 'e1-geometry'."
+    },
+    "family": {
+      "type": "string",
+      "enum": ["E1", "E2", "E3"],
+      "description": "Experiment family. Optional: when absent it is derived from the 'e1-'/'e2-'/'e3-' prefix of the experiment id."
+    },
+    "title": {
+      "type": "string",
+      "description": "Human-readable title used in table and report captions."
+    },
+    "records": {
+      "type": "array",
+      "minItems": 1,
+      "description": "One entry per reported metric. Group entries by hypothesis id.",
+      "items": {
+        "type": "object",
+        "required": ["hypothesis", "metric", "value", "verdict"],
+        "properties": {
+          "hypothesis": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Hypothesis id, e.g. 'H1'."
+          },
+          "statement": {
+            "type": "string",
+            "description": "One-line statement of the hypothesis, optional."
+          },
+          "metric": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Metric name, e.g. 'rhat_max', 'ess_min', 'divergences', 'elpd_loo', 'h0_cosine'."
+          },
+          "value": {
+            "type": ["number", "string"],
+            "description": "Metric value. Numbers are printed exactly as written; strings are escaped for LaTeX."
+          },
+          "unit": {
+            "type": "string",
+            "description": "Optional unit, e.g. 'per 800 draws'."
+          },
+          "config": {
+            "type": ["object", "array", "string"],
+            "description": "Configuration that produced the metric, e.g. {\"target_accept\": 0.95, \"chains\": 4}."
+          },
+          "verdict": {
+            "type": "string",
+            "description": "One-line verdict. The documented vocabulary is 'supported', 'refuted', 'inconclusive', 'mixed'; other values are rendered with a warning."
+          }
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": true
+}
