@@ -1,0 +1,40 @@
+# CellCap environment (recorded 2026-12-12, Python 3.11.14)
+#
+# CellCap's requirements.txt pins jax==0.4.23, torch==1.12.1, scvi-tools==1.0.4
+# and scipy==1.10.1. torch 1.12 has no aarch64 wheel, and the jax stack has to
+# agree internally, so the environment was resolved as follows (uv):
+#
+#   uv venv --python 3.11 /tmp/opencode/cellcap-venv
+#   uv pip install --python .../python \
+#       --index-strategy unsafe-best-match \
+#       --extra-index-url https://download.pytorch.org/whl/cpu \
+#       torch==2.6.0 "numpy<2.3" scipy pandas scikit-learn scanpy anndata \
+#       h5py matplotlib scvi-tools==1.0.4 lightning
+#   # then, to make the pinned jax stack importable:
+#   uv pip install "setuptools<81" "jax==0.4.23" "jaxlib==0.4.23" \
+#       "chex==0.1.7" "flax==0.7.5" "scipy==1.11.4" "ml_dtypes==0.3.2" \
+#       "numpyro==0.13.2" "anndata==0.10.8" "numpy<2"
+#
+# The traps, in order: setuptools 84 has no pkg_resources; jaxlib 0.10 has no
+# xla_extension; flax 0.10 wants jax.sharding.AbstractMesh; jax 0.4.23 needs
+# scipy.linalg.tril; ml_dtypes built for numpy 2 crashes on numpy 1.26;
+# numpyro 0.22 needs jax.api_util.debug_info; anndata 0.12 dropped read().
+# The pins below are the first combination that imports and trains.
+#
+# CellCap source: github.com/broadinstitute/CellCap @ 0523667 (pip install -e . --no-deps)
+
+torch==2.6.0+cpu
+scvi-tools==1.0.4
+lightning==2.0.9.post0
+cellcap==0.1.1
+anndata==0.10.8
+numpy==1.26.4
+scipy==1.11.4
+jax==0.4.23
+jaxlib==0.4.23
+flax==0.7.5
+chex==0.1.86
+ml-dtypes==0.3.2
+numpyro==0.13.2
+setuptools==80.10.2
+pandas==2.3.3
