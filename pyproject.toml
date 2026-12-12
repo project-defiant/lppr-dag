@@ -13,10 +13,23 @@ dependencies = [
     "scipy>=1.11",
 ]
 
+[project.optional-dependencies]
+audit = ["pandas>=3.1", "h5py>=3.10"]
+
 [dependency-groups]
 dev = [
     "pytest>=8",
+    "numpyro>=0.15",
+    "jax>=0.4",
+    "pandas>=3.1",
+    "h5py>=3.10",
+    "arviz>=0.23",
 ]
+
+[tool.uv]
+# The Rust extension is optional: `uv run pytest` must pass without it, and
+# `maturin develop` builds `lppr_dag._core` when the bindings are wanted.
+package = false
 
 [tool.maturin]
 manifest-path = "crates/lppr-py/Cargo.toml"

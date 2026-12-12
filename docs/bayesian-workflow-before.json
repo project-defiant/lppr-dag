@@ -1,0 +1,400 @@
+{
+  "diagnostics": {
+    "divergences": 1,
+    "ess_median": 43.071622998235206,
+    "ess_min": 3.642899435386322,
+    "n_params_checked": 121,
+    "rhat_max": 1.5490456103340384,
+    "rhat_median": 1.0870109044746956,
+    "step_size": 0.04581936372206288
+  },
+  "fake_data": {
+    "gamma_contrast_cosine": 0.08278522124975553,
+    "gamma_permutation": [
+      2,
+      1,
+      0
+    ],
+    "h0_cosine": 0.9179467778886762,
+    "h0_permutation": [
+      1,
+      0,
+      2
+    ]
+  },
+  "note": "Historical record of the pre-fix model (2 chains x 200 draws, unconstrained gauges). Its ESS values were computed with the lag-1 fallback estimator, which overestimates the ESS when the sample autocorrelation stays positive (exact AR(1) rho=0.9: tau 2.8 vs the analytic 19). The file is kept for the diagnostics before/after table and its ESS column is not directly comparable to docs/bayesian-workflow.json, which uses Geyer's initial-positive-sequence estimator.",
+  "panel": {
+    "dim": 383,
+    "n_batch": 0,
+    "n_cell_types": 8,
+    "n_cells": 128,
+    "n_donors": 8,
+    "n_genes": 32,
+    "n_programmes": 3
+  },
+  "ppc": {
+    "cell_type": [
+      {
+        "group": "type0",
+        "mean_rep": 1.93912109375,
+        "observed": 1.744140625,
+        "p_value": 0.4,
+        "statistic": "mean"
+      },
+      {
+        "group": "type0",
+        "mean_rep": 50.35123016357422,
+        "observed": 46.17477035522461,
+        "p_value": 0.92,
+        "statistic": "variance"
+      },
+      {
+        "group": "type0",
+        "mean_rep": 0.5326171875,
+        "observed": 0.564453125,
+        "p_value": 0.14,
+        "statistic": "zero_fraction"
+      },
+      {
+        "group": "type1",
+        "mean_rep": 21.384521484375,
+        "observed": 25.251953125,
+        "p_value": 0.09,
+        "statistic": "mean"
+      },
+      {
+        "group": "type1",
+        "mean_rep": 6254.997085971832,
+        "observed": 7035.165035247803,
+        "p_value": 0.56,
+        "statistic": "variance"
+      },
+      {
+        "group": "type1",
+        "mean_rep": 0.12515625,
+        "observed": 0.107421875,
+        "p_value": 0.24,
+        "statistic": "zero_fraction"
+      },
+      {
+        "group": "type2",
+        "mean_rep": 2.218115234375,
+        "observed": 2.552734375,
+        "p_value": 0.18,
+        "statistic": "mean"
+      },
+      {
+        "group": "type2",
+        "mean_rep": 63.92832914352417,
+        "observed": 129.42300033569336,
+        "p_value": 0.09,
+        "statistic": "variance"
+      },
+      {
+        "group": "type2",
+        "mean_rep": 0.500341796875,
+        "observed": 0.544921875,
+        "p_value": 0.06,
+        "statistic": "zero_fraction"
+      },
+      {
+        "group": "type3",
+        "mean_rep": 1.56060546875,
+        "observed": 1.796875,
+        "p_value": 0.15,
+        "statistic": "mean"
+      },
+      {
+        "group": "type3",
+        "mean_rep": 31.04429943084717,
+        "observed": 77.974365234375,
+        "p_value": 0.01,
+        "statistic": "variance"
+      },
+      {
+        "group": "type3",
+        "mean_rep": 0.57140625,
+        "observed": 0.578125,
+        "p_value": 0.76,
+        "statistic": "zero_fraction"
+      },
+      {
+        "group": "type4",
+        "mean_rep": 22.479609375,
+        "observed": 17.693359375,
+        "p_value": 0.06,
+        "statistic": "mean"
+      },
+      {
+        "group": "type4",
+        "mean_rep": 7478.742737007141,
+        "observed": 2443.5329246520996,
+        "p_value": 0.03,
+        "statistic": "variance"
+      },
+      {
+        "group": "type4",
+        "mean_rep": 0.10775390625,
+        "observed": 0.173828125,
+        "p_value": 0.0,
+        "statistic": "zero_fraction"
+      },
+      {
+        "group": "type5",
+        "mean_rep": 19.170400390625,
+        "observed": 22.859375,
+        "p_value": 0.11,
+        "statistic": "mean"
+      },
+      {
+        "group": "type5",
+        "mean_rep": 4835.110158176422,
+        "observed": 7154.394287109375,
+        "p_value": 0.28,
+        "statistic": "variance"
+      },
+      {
+        "group": "type5",
+        "mean_rep": 0.127265625,
+        "observed": 0.126953125,
+        "p_value": 1.0,
+        "statistic": "zero_fraction"
+      },
+      {
+        "group": "type6",
+        "mean_rep": 7.097783203125,
+        "observed": 7.888671875,
+        "p_value": 0.38,
+        "statistic": "mean"
+      },
+      {
+        "group": "type6",
+        "mean_rep": 1186.5352360725403,
+        "observed": 1281.891902923584,
+        "p_value": 0.61,
+        "statistic": "variance"
+      },
+      {
+        "group": "type6",
+        "mean_rep": 0.345537109375,
+        "observed": 0.421875,
+        "p_value": 0.0,
+        "statistic": "zero_fraction"
+      },
+      {
+        "group": "type7",
+        "mean_rep": 1.493994140625,
+        "observed": 1.345703125,
+        "p_value": 0.4,
+        "statistic": "mean"
+      },
+      {
+        "group": "type7",
+        "mean_rep": 28.55926591873169,
+        "observed": 20.605098724365234,
+        "p_value": 0.63,
+        "statistic": "variance"
+      },
+      {
+        "group": "type7",
+        "mean_rep": 0.58255859375,
+        "observed": 0.576171875,
+        "p_value": 0.81,
+        "statistic": "zero_fraction"
+      }
+    ],
+    "donor": [
+      {
+        "group": "donor0",
+        "mean_rep": 10.45998046875,
+        "observed": 11.068359375,
+        "p_value": 0.66,
+        "statistic": "mean"
+      },
+      {
+        "group": "donor0",
+        "mean_rep": 2715.173051338196,
+        "observed": 2196.7589988708496,
+        "p_value": 0.98,
+        "statistic": "variance"
+      },
+      {
+        "group": "donor0",
+        "mean_rep": 0.34443359375,
+        "observed": 0.369140625,
+        "p_value": 0.15,
+        "statistic": "zero_fraction"
+      },
+      {
+        "group": "donor1",
+        "mean_rep": 9.5792578125,
+        "observed": 10.8828125,
+        "p_value": 0.36,
+        "statistic": "mean"
+      },
+      {
+        "group": "donor1",
+        "mean_rep": 2350.880277519226,
+        "observed": 2575.9120483398438,
+        "p_value": 0.57,
+        "statistic": "variance"
+      },
+      {
+        "group": "donor1",
+        "mean_rep": 0.363505859375,
+        "observed": 0.41015625,
+        "p_value": 0.03,
+        "statistic": "zero_fraction"
+      },
+      {
+        "group": "donor2",
+        "mean_rep": 8.606611328125,
+        "observed": 8.708984375,
+        "p_value": 0.82,
+        "statistic": "mean"
+      },
+      {
+        "group": "donor2",
+        "mean_rep": 1819.3257056617738,
+        "observed": 1252.4758567810059,
+        "p_value": 0.73,
+        "statistic": "variance"
+      },
+      {
+        "group": "donor2",
+        "mean_rep": 0.34400390625,
+        "observed": 0.3359375,
+        "p_value": 0.73,
+        "statistic": "zero_fraction"
+      },
+      {
+        "group": "donor3",
+        "mean_rep": 7.5805859375,
+        "observed": 7.875,
+        "p_value": 0.78,
+        "statistic": "mean"
+      },
+      {
+        "group": "donor3",
+        "mean_rep": 1546.5423543548584,
+        "observed": 1704.3671875,
+        "p_value": 0.67,
+        "statistic": "variance"
+      },
+      {
+        "group": "donor3",
+        "mean_rep": 0.401591796875,
+        "observed": 0.44140625,
+        "p_value": 0.02,
+        "statistic": "zero_fraction"
+      },
+      {
+        "group": "donor4",
+        "mean_rep": 12.435419921875,
+        "observed": 14.310546875,
+        "p_value": 0.34,
+        "statistic": "mean"
+      },
+      {
+        "group": "donor4",
+        "mean_rep": 3824.0454755210876,
+        "observed": 5361.546138763428,
+        "p_value": 0.39,
+        "statistic": "variance"
+      },
+      {
+        "group": "donor4",
+        "mean_rep": 0.310166015625,
+        "observed": 0.330078125,
+        "p_value": 0.24,
+        "statistic": "zero_fraction"
+      },
+      {
+        "group": "donor5",
+        "mean_rep": 11.32421875,
+        "observed": 10.50390625,
+        "p_value": 0.63,
+        "statistic": "mean"
+      },
+      {
+        "group": "donor5",
+        "mean_rep": 3212.2520626831056,
+        "observed": 1798.945297241211,
+        "p_value": 0.39,
+        "statistic": "variance"
+      },
+      {
+        "group": "donor5",
+        "mean_rep": 0.343212890625,
+        "observed": 0.341796875,
+        "p_value": 0.88,
+        "statistic": "zero_fraction"
+      },
+      {
+        "group": "donor6",
+        "mean_rep": 7.08619140625,
+        "observed": 7.10546875,
+        "p_value": 0.91,
+        "statistic": "mean"
+      },
+      {
+        "group": "donor6",
+        "mean_rep": 1641.5386265945435,
+        "observed": 1239.6529388427734,
+        "p_value": 0.99,
+        "statistic": "variance"
+      },
+      {
+        "group": "donor6",
+        "mean_rep": 0.405341796875,
+        "observed": 0.421875,
+        "p_value": 0.46,
+        "statistic": "zero_fraction"
+      },
+      {
+        "group": "donor7",
+        "mean_rep": 9.74564453125,
+        "observed": 10.677734375,
+        "p_value": 0.51,
+        "statistic": "mean"
+      },
+      {
+        "group": "donor7",
+        "mean_rep": 2943.0909885787964,
+        "observed": 2751.1676292419434,
+        "p_value": 0.75,
+        "statistic": "variance"
+      },
+      {
+        "group": "donor7",
+        "mean_rep": 0.37814453125,
+        "observed": 0.443359375,
+        "p_value": 0.0,
+        "statistic": "zero_fraction"
+      }
+    ]
+  },
+  "prior_predictive": {
+    "mean_count": {
+      "max": 521.483336042447,
+      "median": 499.8869621677949,
+      "min": 458.9489814205897
+    }
+  },
+  "prior_sensitivity": {
+    "h0_cosine": 0.9990492284217044,
+    "slab_scales": [
+      0.5,
+      1.5
+    ]
+  },
+  "sbc": {
+    "phi_ranks": [
+      98,
+      97,
+      51
+    ],
+    "posterior_draws": 100,
+    "simulations": 3
+  }
+}

@@ -31,6 +31,7 @@ def rust_core(tmp_path_factory: pytest.TempPathFactory) -> None:
     shutil.copy(library, staging / "_core.so")
     sys.path.insert(0, str(staging))
     sys.modules["lppr_py"] = importlib.import_module("_core")
+    sys.modules["lppr_dag._core"] = sys.modules["lppr_py"]
     yield
     sys.path.remove(str(staging))
 
@@ -46,4 +47,9 @@ def import_core():
         sys.modules["_core"] = module
         spec.loader.exec_module(module)
         sys.modules["lppr_py"] = module
+        sys.modules["lppr_dag._core"] = module
     return sys.modules["lppr_py"]
+
+import jax
+
+jax.config.update("jax_enable_x64", True)

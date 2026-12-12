@@ -68,6 +68,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "dag-core"
+version = "0.1.0"
+dependencies = [
+ "nuts-rs",
+ "statrs",
+ "thiserror",
+]
+
+[[package]]
 name = "dyn-stack"
 version = "0.13.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -385,6 +394,7 @@ dependencies = [
 name = "lppr-py"
 version = "0.1.0"
 dependencies = [
+ "dag-core",
  "lppr-core",
  "numpy",
  "pyo3",

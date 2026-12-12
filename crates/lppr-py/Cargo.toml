@@ -7,9 +7,10 @@ license.workspace = true
 
 [lib]
 name = "_core"
-crate-type = ["cdylib"]
+crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 lppr-core = { workspace = true }
-pyo3 = { workspace = true }
+dag-core = { workspace = true }
+pyo3 = { workspace = true, features = ["extension-module"] }
 numpy = { workspace = true }

@@ -1,0 +1,14 @@
+[package]
+name = "dag-core"
+description = "Density, gradient and NUTS sampler for the LPPR-DAG baseline programme model"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+nuts-rs = { workspace = true }
+statrs = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+statrs = { workspace = true }

@@ -1,0 +1,579 @@
+//! The baseline programme model: negative-binomial counts, Dirichlet usage
+//! and a spike-and-slab annotated loading matrix.
+//!
+//! Generative model for control cells `c` and genes `g`:
+//!
+//! ```text
+//! Y[c,g] ~ NegBinomial(s[c] * mu[c,g], phi),   mu[c,g] = sum_k U[c,k] H0[k,g]
+//! U[c,:] ~ Dirichlet(alpha0 * softmax(mu0 + gamma[:,t[c]] + b[c].zeta))
+//! log H0[k,g] = phi0_k + sum_a psi0[k,a] A[g,a] + eps0[k,g],  eps0 ~ spike-and-slab
+//! sum_k H0[k,g] = 1  for every gene (column-L1 scale constraint)
+//! ```
+//!
+//! The unconstrained coordinates used by NUTS are
+//! `u` (the first `k-1` softmax logits of every cell, last fixed at zero),
+//! `gamma`, `zeta`, `mu0`, `phi0`, `psi0`, `eps0` and `log phi`. The
+//! column-L1 constraint is enforced exactly by the column softmax of `H0`.
+
+use statrs::function::gamma::{digamma, ln_gamma};
+
+use crate::annotation::AnnotationTerm;
+use crate::data::BaselineData;
+use crate::error::DagError;
+use crate::likelihood::{dlogp_dconcentration, dlogp_dmean, log_pmf};
+use crate::params::{BaselineParams, BaselinePrior};
+
+/// Offsets of the parameter blocks inside the unconstrained vector.
+#[derive(Clone, Copy, Debug)]
+struct Layout {
+    u: usize,
+    gamma: usize,
+    zeta: usize,
+    mu0: usize,
+    phi0: usize,
+    psi0: usize,
+    eps0: usize,
+    log_phi: usize,
+    dim: usize,
+}
+
+/// Borrowed views of the unconstrained vector.
+struct Unpacked<'a> {
+    u: &'a [f64],
+    gamma: &'a [f64],
+    zeta: &'a [f64],
+    mu0: &'a [f64],
+    phi0: &'a [f64],
+    psi0: &'a [f64],
+    eps0: &'a [f64],
+    log_phi: f64,
+}
+
+/// Baseline programme model with a pluggable annotation term.
+#[derive(Clone, Debug)]
+pub struct BaselineModel<A: AnnotationTerm> {
+    data: BaselineData,
+    annotation: A,
+    prior: BaselinePrior,
+    layout: Layout,
+}
+
+impl<A: AnnotationTerm> BaselineModel<A> {
+    /// Build the model, validating the prior and the annotation alignment.
+    pub fn new(data: BaselineData, annotation: A, prior: BaselinePrior) -> Result<Self, DagError> {
+        prior.validate()?;
+        if annotation.n_terms() > 0 && annotation.n_genes() != data.n_genes() {
+            return Err(DagError::Data(format!(
+                "annotation has {} genes, data has {}",
+                annotation.n_genes(),
+                data.n_genes()
+            )));
+        }
+        let k = data.n_programmes();
+        let n = data.n_cells();
+        let t = data.n_cell_type();
+        let b = data.n_batch();
+        let a = annotation.n_terms();
+        let g = data.n_genes();
+        let u = 0;
+        let gamma = u + n * (k - 1);
+        let zeta = gamma + (k - 1) * (t - 1);
+        let mu0 = zeta + k * b;
+        let phi0 = mu0 + (k - 1);
+        let psi0 = phi0 + (k - 1);
+        let eps0 = psi0 + k * a;
+        let log_phi = eps0 + (k - 1) * g;
+        let dim = log_phi + 1;
+        Ok(Self {
+            data,
+            annotation,
+            prior,
+            layout: Layout {
+                u,
+                gamma,
+                zeta,
+                mu0,
+                phi0,
+                psi0,
+                eps0,
+                log_phi,
+                dim,
+            },
+        })
+    }
+
+    /// The control-cell data.
+    pub fn data(&self) -> &BaselineData {
+        &self.data
+    }
+
+    /// The annotation term.
+    pub fn annotation(&self) -> &A {
+        &self.annotation
+    }
+
+    /// The prior hyper-parameters.
+    pub fn prior(&self) -> &BaselinePrior {
+        &self.prior
+    }
+
+    /// Dimension of the unconstrained parameter vector.
+    pub fn dim(&self) -> usize {
+        self.layout.dim
+    }
+
+    fn unpack<'a>(&self, theta: &'a [f64]) -> Unpacked<'a> {
+        let l = &self.layout;
+        let k = self.data.n_programmes();
+        let n = self.data.n_cells();
+        let t = self.data.n_cell_type();
+        let b = self.data.n_batch();
+        let a = self.annotation.n_terms();
+        let g = self.data.n_genes();
+        Unpacked {
+            u: &theta[l.u..l.u + n * (k - 1)],
+            gamma: &theta[l.gamma..l.gamma + (k - 1) * (t - 1)],
+            zeta: &theta[l.zeta..l.zeta + k * b],
+            mu0: &theta[l.mu0..l.mu0 + (k - 1)],
+            phi0: &theta[l.phi0..l.phi0 + (k - 1)],
+            psi0: &theta[l.psi0..l.psi0 + k * a],
+            eps0: &theta[l.eps0..l.eps0 + (k - 1) * g],
+            log_phi: theta[l.log_phi],
+        }
+    }
+
+    /// Expand the `(k-1) x g` free loading residuals to the `k x g` matrix
+    /// whose columns sum to zero.
+    ///
+    /// Adding a constant to a whole `eps0` column shifts every H0 logit of
+    /// that gene by the same amount and therefore leaves `H0` unchanged: it
+    /// is a pure gauge direction of the likelihood. Fixing the column sums to
+    /// zero removes it exactly instead of leaving a flat ridge that NUTS has
+    /// to explore.
+    fn expand_eps0(&self, eps0_free: &[f64]) -> Vec<f64> {
+        let k = self.data.n_programmes();
+        let g = self.data.n_genes();
+        let mut eps0 = vec![0.0; k * g];
+        for prog in 0..k.saturating_sub(1) {
+            for gene in 0..g {
+                eps0[prog * g + gene] = eps0_free[prog * g + gene];
+            }
+        }
+        if k > 1 {
+            for gene in 0..g {
+                let mut sum = 0.0;
+                for prog in 0..k - 1 {
+                    sum += eps0_free[prog * g + gene];
+                }
+                eps0[(k - 1) * g + gene] = -sum;
+            }
+        }
+        eps0
+    }
+
+    /// Expand `n - 1` free coordinates to an `n`-vector summing to zero.
+    ///
+    /// The softmax argument of a programme is unchanged by adding a constant
+    /// to every entry, so the level of `mu0` (or `phi0`) is a gauge that the
+    /// prior alone would pin. The last entry is minus the sum of the others.
+    pub(crate) fn expand_sum_zero(free: &[f64], n: usize) -> Vec<f64> {
+        let mut out = vec![0.0; n];
+        for (value, &f) in out.iter_mut().take(n.saturating_sub(1)).zip(free) {
+            *value = f;
+        }
+        if n > 1 {
+            out[n - 1] = -free.iter().sum::<f64>();
+        }
+        out
+    }
+
+    /// Expand the `(k-1) x (t-1)` free cell-type effects to `k x t` with zero
+    /// row and column sums.
+    ///
+    /// The softmax argument `mu0_j + gamma[j,t]` is unchanged by adding a
+    /// constant to a whole `gamma` column (absorbed by the softmax) or a
+    /// whole row (absorbed by `mu0`), so the identifiable content is the
+    /// interaction, of dimension `(k-1)(t-1)`.
+    pub(crate) fn expand_gamma(&self, free: &[f64]) -> Vec<f64> {
+        let k = self.data.n_programmes();
+        let t = self.data.n_cell_type();
+        let mut gamma = vec![0.0; k * t];
+        for j in 0..k.saturating_sub(1) {
+            for ct in 0..t.saturating_sub(1) {
+                gamma[j * t + ct] = free[j * (t - 1) + ct];
+            }
+        }
+        for j in 0..k.saturating_sub(1) {
+            let sum: f64 = (0..t.saturating_sub(1)).map(|ct| gamma[j * t + ct]).sum();
+            if t > 0 {
+                gamma[j * t + t - 1] = -sum;
+            }
+        }
+        for ct in 0..t {
+            let sum: f64 = (0..k.saturating_sub(1)).map(|j| gamma[j * t + ct]).sum();
+            if k > 0 {
+                gamma[(k - 1) * t + ct] = -sum;
+            }
+        }
+        gamma
+    }
+
+    /// Chain a gradient on the expanded `gamma` back to the free block.
+    fn chain_gamma(&self, d_gamma: &[f64], free_grad: &mut [f64]) {
+        let k = self.data.n_programmes();
+        let t = self.data.n_cell_type();
+        for j in 0..k.saturating_sub(1) {
+            for ct in 0..t.saturating_sub(1) {
+                free_grad[j * (t - 1) + ct] +=
+                    d_gamma[j * t + ct] - d_gamma[j * t + t - 1] - d_gamma[(k - 1) * t + ct]
+                        + d_gamma[(k - 1) * t + t - 1];
+            }
+        }
+    }
+
+    /// Loading matrix `H0` (`k x n_genes`) from its logits, with every gene
+    /// column normalised to one (the column-L1 scale constraint).
+    fn h0_matrix(&self, phi0: &[f64], psi0: &[f64], eps0: &[f64]) -> Vec<f64> {
+        let k = self.data.n_programmes();
+        let g = self.data.n_genes();
+        let mut eta = vec![0.0; k * g];
+        for prog in 0..k {
+            for gene in 0..g {
+                eta[prog * g + gene] = phi0[prog] + eps0[prog * g + gene];
+            }
+        }
+        self.annotation.add_to_logits(psi0, k, &mut eta);
+        let mut h0 = vec![0.0; k * g];
+        for gene in 0..g {
+            let mut max = f64::NEG_INFINITY;
+            for prog in 0..k {
+                max = max.max(eta[prog * g + gene]);
+            }
+            let mut sum = 0.0;
+            for prog in 0..k {
+                let e = (eta[prog * g + gene] - max).exp();
+                h0[prog * g + gene] = e;
+                sum += e;
+            }
+            for prog in 0..k {
+                h0[prog * g + gene] /= sum;
+            }
+        }
+        h0
+    }
+
+    /// Usage matrix `U` (`n_cells x k`) with rows summing to one.
+    fn u_matrix(&self, p: &Unpacked) -> Vec<f64> {
+        let n = self.data.n_cells();
+        let k = self.data.n_programmes();
+        let mut u = vec![0.0; n * k];
+        for cell in 0..n {
+            let base = cell * (k - 1);
+            let mut max = 0.0f64; // the last logit is fixed at zero
+            for j in 0..k - 1 {
+                max = max.max(p.u[base + j]);
+            }
+            let mut sum = (-max).exp();
+            for j in 0..k - 1 {
+                let e = (p.u[base + j] - max).exp();
+                u[cell * k + j] = e;
+                sum += e;
+            }
+            for j in 0..k - 1 {
+                u[cell * k + j] /= sum;
+            }
+            u[cell * k + k - 1] = (-max).exp() / sum;
+        }
+        u
+    }
+
+    /// Structured mean `m0` (`n_cells x k`) of the usage Dirichlet.
+    fn m0_matrix(&self, p: &Unpacked, mu0: &[f64], gamma: &[f64]) -> Vec<f64> {
+        let n = self.data.n_cells();
+        let k = self.data.n_programmes();
+        let t = self.data.n_cell_type();
+        let b = self.data.n_batch();
+        let mut m0 = vec![0.0; n * k];
+        for cell in 0..n {
+            let ct = self.data.cell_type(cell);
+            for j in 0..k {
+                let mut v = mu0[j] + gamma[j * t + ct];
+                for batch in 0..b {
+                    v += self.data.batch(cell, batch) * p.zeta[j * b + batch];
+                }
+                m0[cell * k + j] = v;
+            }
+            softmax(&mut m0[cell * k..(cell + 1) * k]);
+        }
+        m0
+    }
+
+    /// Unnormalised log posterior and its gradient in the unconstrained
+    /// coordinates.
+    pub fn logp_and_grad(&self, theta: &[f64]) -> Result<(f64, Vec<f64>), DagError> {
+        if theta.len() != self.dim() {
+            return Err(DagError::Param(format!(
+                "expected {} coordinates, got {}",
+                self.dim(),
+                theta.len()
+            )));
+        }
+        let data = &self.data;
+        let n = data.n_cells();
+        let g = data.n_genes();
+        let k = data.n_programmes();
+        let t = data.n_cell_type();
+        let b = data.n_batch();
+        let a = self.annotation.n_terms();
+        let prior = &self.prior;
+        let p = self.unpack(theta);
+        let l = &self.layout;
+        let mut grad = vec![0.0; self.dim()];
+        let mut lp = 0.0;
+
+        // ---- H0 and U in the constrained space -------------------------
+        let eps0 = self.expand_eps0(p.eps0);
+        let phi0 = Self::expand_sum_zero(p.phi0, k);
+        let mu0 = Self::expand_sum_zero(p.mu0, k);
+        let gamma = self.expand_gamma(p.gamma);
+        let h0 = self.h0_matrix(&phi0, p.psi0, &eps0);
+        let u = self.u_matrix(&p);
+        let m0 = self.m0_matrix(&p, &mu0, &gamma);
+
+        // ---- U prior (Dirichlet + softmax Jacobian) and m0 chain --------
+        let alpha0 = prior.alpha0;
+        let mut d_u = vec![0.0; n * k];
+        let mut d_v = vec![0.0; n * k];
+        let mut g_j = vec![0.0; k];
+        for cell in 0..n {
+            let mut sum_lgamma = 0.0;
+            for j in 0..k {
+                let conc = alpha0 * m0[cell * k + j];
+                sum_lgamma += ln_gamma(conc);
+                let log_u = u[cell * k + j].ln();
+                // Dirichlet kernel plus the softmax Jacobian `sum log U`.
+                lp += conc * log_u;
+                d_u[cell * k + j] += conc / u[cell * k + j];
+                g_j[j] = alpha0 * (log_u - digamma(conc));
+            }
+            lp += ln_gamma(alpha0) - sum_lgamma;
+            let mut dot = 0.0;
+            for j in 0..k {
+                dot += m0[cell * k + j] * g_j[j];
+            }
+            for j in 0..k {
+                d_v[cell * k + j] = m0[cell * k + j] * (g_j[j] - dot);
+            }
+        }
+
+        // ---- Priors on the structured usage effects --------------------
+        lp += normal_logp_many(&mu0, prior.mu0_sd);
+        lp += normal_logp_many(&gamma, prior.gamma_sd);
+        lp += normal_logp_many(p.zeta, prior.zeta_sd);
+        let mut d_mu0 = vec![0.0; k];
+        let mut d_gamma = vec![0.0; k * t];
+        for j in 0..k {
+            d_mu0[j] -= mu0[j] / (prior.mu0_sd * prior.mu0_sd);
+        }
+        for i in 0..k * t {
+            d_gamma[i] -= gamma[i] / (prior.gamma_sd * prior.gamma_sd);
+        }
+        for i in 0..k * b {
+            grad[l.zeta + i] -= p.zeta[i] / (prior.zeta_sd * prior.zeta_sd);
+        }
+        for cell in 0..n {
+            let ct = data.cell_type(cell);
+            for j in 0..k {
+                let dv = d_v[cell * k + j];
+                d_mu0[j] += dv;
+                d_gamma[j * t + ct] += dv;
+                for batch in 0..b {
+                    grad[l.zeta + j * b + batch] += data.batch(cell, batch) * dv;
+                }
+            }
+        }
+
+        // ---- Priors on the loading structure ---------------------------
+        let mut d_phi0 = vec![0.0; k];
+        for prog in 0..k {
+            lp += normal_logp(phi0[prog], prior.phi0_sd);
+            d_phi0[prog] -= phi0[prog] / (prior.phi0_sd * prior.phi0_sd);
+        }
+        lp += self.annotation.log_prior(p.psi0);
+        self.annotation
+            .grad_prior(p.psi0, &mut grad[l.psi0..l.psi0 + k * a]);
+        let mut d_eps = vec![0.0; k * g];
+        for i in 0..k * g {
+            let (lse, dl) = spike_slab(eps0[i], prior.eps0_pi, prior.eps0_spike, prior.eps0_slab);
+            lp += lse;
+            d_eps[i] += dl;
+        }
+
+        // ---- Negative-binomial likelihood ------------------------------
+        let phi = p.log_phi.exp();
+        let mut d_h0 = vec![0.0; k * g];
+        let mut d_phi = 0.0;
+        for cell in 0..n {
+            let s = data.size_factor(cell);
+            for gene in 0..g {
+                let mut mu = 0.0;
+                for prog in 0..k {
+                    mu += u[cell * k + prog] * h0[prog * g + gene];
+                }
+                let mean = s * mu;
+                let y = data.count(cell, gene);
+                lp += log_pmf(y, mean, phi);
+                let d_mu = dlogp_dmean(y, mean, phi) * s;
+                d_phi += dlogp_dconcentration(y, mean, phi);
+                for prog in 0..k {
+                    d_u[cell * k + prog] += d_mu * h0[prog * g + gene];
+                    d_h0[prog * g + gene] += d_mu * u[cell * k + prog];
+                }
+            }
+        }
+        let z_phi = (p.log_phi - prior.log_phi_mean) / prior.log_phi_sd;
+        lp += -0.5 * z_phi * z_phi - (prior.log_phi_sd * (2.0 * std::f64::consts::PI).sqrt()).ln();
+        grad[l.log_phi] += d_phi * phi - z_phi / prior.log_phi_sd;
+
+        // ---- Chain U and H0 through their softmax maps -----------------
+        for cell in 0..n {
+            let mut dot = 0.0;
+            for j in 0..k {
+                dot += u[cell * k + j] * d_u[cell * k + j];
+            }
+            for m in 0..k - 1 {
+                grad[l.u + cell * (k - 1) + m] += u[cell * k + m] * (d_u[cell * k + m] - dot);
+            }
+        }
+        let mut d_eta = vec![0.0; k * g];
+        for gene in 0..g {
+            let mut dot = 0.0;
+            for prog in 0..k {
+                dot += h0[prog * g + gene] * d_h0[prog * g + gene];
+            }
+            for prog in 0..k {
+                let d = h0[prog * g + gene] * (d_h0[prog * g + gene] - dot);
+                d_eta[prog * g + gene] = d;
+                d_phi0[prog] += d;
+                d_eps[prog * g + gene] += d;
+            }
+        }
+        self.annotation
+            .accumulate_grad(&d_eta, k, &mut grad[l.psi0..l.psi0 + k * a]);
+        for gene in 0..g {
+            let last = d_eps[(k - 1) * g + gene];
+            for prog in 0..k - 1 {
+                grad[l.eps0 + prog * g + gene] += d_eps[prog * g + gene] - last;
+            }
+        }
+        for prog in 0..k.saturating_sub(1) {
+            grad[l.mu0 + prog] += d_mu0[prog] - d_mu0[k - 1];
+            grad[l.phi0 + prog] += d_phi0[prog] - d_phi0[k - 1];
+        }
+        self.chain_gamma(&d_gamma, &mut grad[l.gamma..l.gamma + (k - 1) * (t - 1)]);
+
+        Ok((lp, grad))
+    }
+
+    /// Unnormalised log posterior.
+    pub fn logp(&self, theta: &[f64]) -> Result<f64, DagError> {
+        Ok(self.logp_and_grad(theta)?.0)
+    }
+
+    /// Gradient of the unnormalised log posterior.
+    pub fn grad(&self, theta: &[f64]) -> Result<Vec<f64>, DagError> {
+        Ok(self.logp_and_grad(theta)?.1)
+    }
+
+    /// Map unconstrained coordinates to the constrained parameters.
+    pub fn constrain(&self, theta: &[f64]) -> Result<BaselineParams, DagError> {
+        if theta.len() != self.dim() {
+            return Err(DagError::Param(format!(
+                "expected {} coordinates, got {}",
+                self.dim(),
+                theta.len()
+            )));
+        }
+        let p = self.unpack(theta);
+        let k = self.data.n_programmes();
+        let eps0 = self.expand_eps0(p.eps0);
+        let phi0 = Self::expand_sum_zero(p.phi0, k);
+        let mu0 = Self::expand_sum_zero(p.mu0, k);
+        let gamma = self.expand_gamma(p.gamma);
+        Ok(BaselineParams {
+            h0: self.h0_matrix(&phi0, p.psi0, &eps0),
+            u: self.u_matrix(&p),
+            gamma,
+            zeta: p.zeta.to_vec(),
+            mu0,
+            phi0,
+            psi0: p.psi0.to_vec(),
+            eps0,
+            phi: p.log_phi.exp(),
+        })
+    }
+
+    /// Starting point of the sampler: priors at their means, usage uniform.
+    pub fn init(&self) -> Vec<f64> {
+        let k = self.data.n_programmes();
+        let g = self.data.n_genes();
+        let mut theta = vec![0.0; self.dim()];
+        // A tiny deterministic ripple keeps every coordinate away from an
+        // exactly zero gradient, which NUTS rejects at initialisation.
+        for (i, value) in theta.iter_mut().enumerate() {
+            *value = 1e-3 * ((i as f64 * 0.7).sin());
+        }
+        theta[self.layout.log_phi] = self.prior.log_phi_mean;
+        // Break the symmetric loading initialisation across programmes.
+        for prog in 0..k.saturating_sub(1) {
+            for gene in 0..g {
+                theta[self.layout.eps0 + prog * g + gene] +=
+                    1e-3 * ((prog + 1) as f64) * ((gene + 1) as f64).sqrt();
+            }
+        }
+        theta
+    }
+}
+
+fn softmax(x: &mut [f64]) {
+    let mut max = f64::NEG_INFINITY;
+    for &v in x.iter() {
+        max = max.max(v);
+    }
+    let mut sum = 0.0;
+    for v in x.iter_mut() {
+        *v = (*v - max).exp();
+        sum += *v;
+    }
+    for v in x.iter_mut() {
+        *v /= sum;
+    }
+}
+
+fn normal_logp(x: f64, sd: f64) -> f64 {
+    -0.5 * (x / sd).powi(2) - (sd * (2.0 * std::f64::consts::PI).sqrt()).ln()
+}
+
+fn normal_logp_many(xs: &[f64], sd: f64) -> f64 {
+    xs.iter().map(|&x| normal_logp(x, sd)).sum()
+}
+
+/// Log density and derivative of a two-Gaussian spike-and-slab mixture
+/// `(1 - pi) N(0, spike^2) + pi N(0, slab^2)`.
+fn spike_slab(x: f64, pi: f64, spike: f64, slab: f64) -> (f64, f64) {
+    let log_spike = (1.0 - pi).ln() + normal_logp(x, spike);
+    let log_slab = pi.ln() + normal_logp(x, slab);
+    let lse = log_sum_exp(log_spike, log_slab);
+    let d_spike = -x / (spike * spike);
+    let d_slab = -x / (slab * slab);
+    let dl = (log_spike - lse).exp() * d_spike + (log_slab - lse).exp() * d_slab;
+    (lse, dl)
+}
+
+fn log_sum_exp(a: f64, b: f64) -> f64 {
+    let m = a.max(b);
+    if !m.is_finite() {
+        return m;
+    }
+    m + ((a - m).exp() + (b - m).exp()).ln()
+}

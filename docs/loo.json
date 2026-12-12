@@ -1,0 +1,30 @@
+{
+  "kang": {
+    "divergences": 42,
+    "exact_loo": "deferred: one refit per held-out cell on the real panel",
+    "n_cells": 128,
+    "n_genes": 32,
+    "n_programmes": 3,
+    "psis_loo": {
+      "elpd_loo": -8012.755519229003,
+      "max_pareto_k": 1.1232127969306307,
+      "n_pareto_k_above_0_7": 29,
+      "p_loo": 74.31580866588803,
+      "se": 312.2030407277412
+    }
+  },
+  "synthetic": {
+    "exact_loo_elpd": -95.12002851379404,
+    "n_cells": 12,
+    "n_genes": 8,
+    "psis_loo": {
+      "elpd_loo": -95.23823129491149,
+      "max_pareto_k": 0.5615048425784753,
+      "n_pareto_k_above_0_7": 0,
+      "p_loo": 0.8880440743617077,
+      "se": 5.741288511583508
+    },
+    "refits": 12,
+    "u_draws_per_posterior_draw": 5
+  }
+}
