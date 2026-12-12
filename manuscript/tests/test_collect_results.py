@@ -135,6 +135,34 @@ class CollectorTest(unittest.TestCase):
         self.assertIn("loo", self.read("e2.tex"))
         self.assertIn("PENDING", self.read("e1.tex"))
 
+    def test_report_without_results_renders_pending_table(self) -> None:
+        directory = self.experiments / "e1-geometry"
+        directory.mkdir(parents=True)
+        (directory / "report.md").write_text("# A report only\n", encoding="utf-8")
+        self.assertEqual(self.collect(), 0)
+        table = self.read("e1-geometry.tex")
+        self.assertIn("PENDING", table)
+        self.assertIn("PLACEHOLDER", table)
+        # It must not claim that rows were rendered from a results.json.
+        self.assertNotIn("Rows are rendered from", table)
+
+    def test_stale_canonical_report_is_replaced_by_pending(self) -> None:
+        directory = self.experiments / "e1-geometry"
+        write_results(directory, {
+            "experiment": "e1-geometry",
+            "records": [{"hypothesis": "H1", "metric": "x", "value": 1,
+                         "verdict": "supported"}],
+        })
+        (directory / "report.md").write_text("# Real report\n\ncontent\n",
+                                             encoding="utf-8")
+        self.collect()
+        self.assertIn("Real report",
+                      (self.reports / "e1-geometry.tex").read_text(encoding="utf-8"))
+        (directory / "report.md").unlink()
+        self.collect()
+        self.assertIn("PENDING",
+                      (self.reports / "e1-geometry.tex").read_text(encoding="utf-8"))
+
     def test_check_only_writes_nothing(self) -> None:
         write_results(self.experiments / "e1-geometry", {
             "experiment": "e1-geometry",

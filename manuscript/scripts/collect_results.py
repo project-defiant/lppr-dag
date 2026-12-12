@@ -184,7 +184,13 @@ def _records(experiment: Experiment) -> list[dict]:
 
 
 def render_experiment_table(experiment: Experiment, root: Path) -> str:
-    """Render one experiment's results, or its INVALID marker."""
+    """Render one experiment's results, or its INVALID/PENDING marker."""
+    if not experiment.has_results:
+        return _placeholder_table(
+            experiment.family or experiment.identifier,
+            f"{_tt(experiment.identifier)} has a report but no "
+            f"{_tt('results.json')}",
+            "tab:" + experiment.identifier.replace("_", "-") + "-pending")
     source = _tt(_display(experiment.directory / "results.json", root))
     if experiment.errors:
         rows = [[_tt(error)] for error in experiment.errors]
@@ -403,7 +409,11 @@ def collect(experiments_dir: Path, tables_dir: Path, reports_dir: Path,
             report_inputs.append(experiment.identifier)
     for family, identifier in CANONICAL.items():
         target = reports_dir / f"{identifier}.tex"
-        if not target.is_file():
+        # A canonical report is always included by all.tex, so a stale file
+        # from a previous run must be replaced when its report.md disappears.
+        experiment = next((item for item in experiments
+                           if item.identifier == identifier), None)
+        if experiment is None or not experiment.has_report:
             target.write_text(render_pending_report(family, identifier),
                               encoding="utf-8")
         if identifier not in report_inputs:
