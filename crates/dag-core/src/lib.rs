@@ -2,6 +2,7 @@
 
 pub mod data;
 pub mod error;
+pub mod likelihood;
 
 pub use data::BaselineData;
 pub use error::DagError;
