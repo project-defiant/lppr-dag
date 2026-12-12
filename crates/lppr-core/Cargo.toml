@@ -1,0 +1,8 @@
+[package]
+name = "lppr-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Density and gradient kernels for the LPPR-DAG Bayesian model"
+
+[dependencies]
