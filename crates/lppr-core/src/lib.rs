@@ -4,3 +4,11 @@
 //! type on programme usage (see [`structural`] and [`identifiability`]).
 
 pub mod error;
+pub mod sampler;
+pub mod structural;
+
+pub use error::LpprError;
+pub use sampler::{SampleOutput, SampleSettings};
+pub use structural::{
+    StructuralData, StructuralModel, StructuralParams, StructuralPrior,
+};
