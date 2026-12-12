@@ -183,3 +183,29 @@ fn dense_entries_are_included_and_tiny_entries_excluded() {
     assert!(odds[0] > 0.5, "large entry odds = {}", odds[0]);
     assert!(odds[6] < 0.5, "tiny entry odds = {}", odds[6]);
 }
+
+#[test]
+fn nuts_runs_with_a_mask_and_keeps_excluded_entries_zero() {
+    // The excluded coordinates still carry their eps0 prior, so NUTS has a
+    // non-zero gradient at initialisation; the constrained draws must keep
+    // the structural zeros exact.
+    let model = model(Some(block_mask()));
+    let out = model
+        .sample(&dag_core::SampleSettings {
+            draws: 20,
+            warmup: 20,
+            seed: 0,
+            maxdepth: 4,
+            target_accept: 0.8,
+        })
+        .unwrap();
+    assert_eq!(out.draws.len(), 20);
+    let mask = block_mask();
+    for draw in &out.draws {
+        for (i, &included) in mask.iter().enumerate() {
+            if !included {
+                assert_eq!(draw.h0[i], 0.0, "excluded entry {i} is not zero");
+            }
+        }
+    }
+}
