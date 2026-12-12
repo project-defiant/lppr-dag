@@ -80,8 +80,8 @@ pub fn identifiability(data: &StructuralData) -> IdentifiabilityReport {
     // Collect the observed nodes per root.
     let mut roots: Vec<usize> = Vec::new();
     let mut components: Vec<Component> = Vec::new();
-    for g in 0..n_group {
-        if !group_seen[g] {
+    for (g, seen) in group_seen.iter().enumerate() {
+        if !seen {
             continue;
         }
         let r = find(&mut parent, g);
@@ -96,8 +96,8 @@ pub fn identifiability(data: &StructuralData) -> IdentifiabilityReport {
             }
         }
     }
-    for t in 0..n_ct {
-        if !ct_seen[t] {
+    for (t, seen) in ct_seen.iter().enumerate() {
+        if !seen {
             continue;
         }
         let r = find(&mut parent, n_group + t);

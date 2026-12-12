@@ -1,5 +1,7 @@
 //! Shared simulation helpers for the structural-effects tests.
 
+#![allow(dead_code)]
+
 use lppr_core::structural::{StructuralData, StructuralModel, StructuralParams};
 use rand::{SeedableRng, rngs::StdRng};
 use rand_distr::{Distribution, Gamma};

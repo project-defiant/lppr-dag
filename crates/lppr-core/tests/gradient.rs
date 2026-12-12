@@ -105,7 +105,7 @@ fn constrain_fills_structural_zeros_for_non_markers() {
 fn unconstrain_rejects_a_nonzero_non_marker_effect() {
     let model = StructuralModel::new(design());
     let mut p = params(&model);
-    p.gamma[0 * model.data().n_cell_type + 1] = 0.5;
+    p.gamma[1] = 0.5;
     assert!(model.unconstrain(&p).is_err());
 }
 

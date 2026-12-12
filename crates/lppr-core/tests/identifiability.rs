@@ -124,10 +124,13 @@ fn the_likelihood_is_invariant_along_the_confounding_direction() {
     // gamma[0, 1] by -eps: eta is unchanged for every cell.
     let eps = 0.5;
     let mut q = p.clone();
-    q.delta[3 * model.data().k + 0] += eps;
-    q.gamma[0 * model.data().n_cell_type + 1] -= eps;
+    q.delta[3 * model.data().k] += eps;
+    q.gamma[1] -= eps;
     let shifted = model.log_likelihood(&q);
-    assert!((shifted - base).abs() < 1e-10, "base {base}, shifted {shifted}");
+    assert!(
+        (shifted - base).abs() < 1e-10,
+        "base {base}, shifted {shifted}"
+    );
 }
 
 #[test]
@@ -142,7 +145,7 @@ fn anchoring_breaks_the_confounding_direction() {
     // survives and the likelihood must move.
     let eps = 0.5;
     let mut q = p.clone();
-    q.delta[3 * model.data().k + 0] += eps;
+    q.delta[3 * model.data().k] += eps;
     let shifted = model.log_likelihood(&q);
     assert!(
         (shifted - base).abs() > 1e-3,

@@ -74,7 +74,7 @@ impl StructuralData {
         if k < 2 {
             return Err(LpprError::Shape(format!("need k >= 2, got k = {k}")));
         }
-        if y.is_empty() || y.len() % k != 0 {
+        if y.is_empty() || !y.len().is_multiple_of(k) {
             return Err(LpprError::Shape(format!(
                 "y must hold a whole number of rows of k = {k} entries, got {}",
                 y.len()
@@ -113,7 +113,11 @@ impl StructuralData {
                 marker_mask.len()
             )));
         }
-        if let Some((idx, v)) = y.iter().enumerate().find(|(_, v)| !v.is_finite() || **v <= 0.0) {
+        if let Some((idx, v)) = y
+            .iter()
+            .enumerate()
+            .find(|(_, v)| !v.is_finite() || **v <= 0.0)
+        {
             return Err(LpprError::Value(format!(
                 "y[{idx}] must be finite and strictly positive for a Dirichlet likelihood, got {v}"
             )));
@@ -137,11 +141,7 @@ impl StructuralData {
                 )));
             }
         }
-        if let Some((idx, v)) = covariates
-            .iter()
-            .enumerate()
-            .find(|(_, v)| !v.is_finite())
-        {
+        if let Some((idx, v)) = covariates.iter().enumerate().find(|(_, v)| !v.is_finite()) {
             return Err(LpprError::Value(format!(
                 "covariates[{idx}] is not finite: {v}"
             )));
@@ -337,12 +337,13 @@ impl StructuralModel {
         let d = &self.data;
         let t = d.cell_type[i];
         let g = d.group(i);
-        for j in 0..d.k {
-            let mut e = params.mu0[j] + params.gamma[j * d.n_cell_type + t] + params.delta[g * d.k + j];
+        for (j, e) in eta.iter_mut().enumerate() {
+            let mut value =
+                params.mu0[j] + params.gamma[j * d.n_cell_type + t] + params.delta[g * d.k + j];
             for q in 0..d.n_covariate {
-                e += d.covariates[i * d.n_covariate + q] * params.zeta[q * d.k + j];
+                value += d.covariates[i * d.n_covariate + q] * params.zeta[q * d.k + j];
             }
-            eta[j] = e;
+            *e = value;
         }
     }
 
@@ -395,9 +396,8 @@ impl StructuralModel {
             && params.alpha0() > 0.0
             && params.alpha0().is_finite()
             && (0..d.k).all(|j| {
-                (0..d.n_cell_type).all(|t| {
-                    d.is_marker(j, t) || params.gamma[j * d.n_cell_type + t] == 0.0
-                })
+                (0..d.n_cell_type)
+                    .all(|t| d.is_marker(j, t) || params.gamma[j * d.n_cell_type + t] == 0.0)
             })
     }
 
@@ -415,8 +415,8 @@ impl StructuralModel {
             self.linear_predictor(params, i, &mut eta);
             softmax(&eta, &mut m);
             ll += ln_gamma(alpha0);
-            for j in 0..d.k {
-                let a = alpha0 * m[j];
+            for (j, m_j) in m.iter().enumerate() {
+                let a = alpha0 * m_j;
                 ll -= ln_gamma(a);
                 ll += (a - 1.0) * d.y[i * d.k + j].ln();
             }
@@ -523,8 +523,7 @@ impl StructuralModel {
             *v -= params.delta[j] / (tau_d * tau_d);
             sum_delta2 += params.delta[j] * params.delta[j];
         }
-        let g_log_tau_d = sum_delta2 / (tau_d * tau_d) - params.delta.len() as f64
-            + 1.0
+        let g_log_tau_d = sum_delta2 / (tau_d * tau_d) - params.delta.len() as f64 + 1.0
             - (tau_d / p.tau_d_scale).powi(2);
         for (idx, v) in g_gamma.iter_mut().enumerate() {
             if d.marker_mask[idx] {
@@ -534,11 +533,16 @@ impl StructuralModel {
         for (q, v) in g_zeta.iter_mut().enumerate() {
             *v -= params.zeta[q] / (p.tau_zeta * p.tau_zeta);
         }
-        g_log_alpha0 -= (params.log_alpha0 - p.log_alpha0_mean) / (p.log_alpha0_sd * p.log_alpha0_sd);
+        g_log_alpha0 -=
+            (params.log_alpha0 - p.log_alpha0_mean) / (p.log_alpha0_sd * p.log_alpha0_sd);
 
         let mut out = Vec::with_capacity(dim);
         out.extend_from_slice(&g_mu0);
-        out.extend((0..k * d.n_cell_type).filter(|idx| d.marker_mask[*idx]).map(|idx| g_gamma[idx]));
+        out.extend(
+            (0..k * d.n_cell_type)
+                .filter(|idx| d.marker_mask[*idx])
+                .map(|idx| g_gamma[idx]),
+        );
         debug_assert_eq!(out.len(), k + n_marker);
         out.extend_from_slice(&g_delta);
         out.push(g_log_tau_d);
@@ -649,7 +653,11 @@ impl StructuralModel {
         &self,
         settings: &SampleSettings,
     ) -> Result<SampleOutput<StructuralParams>, LpprError> {
-        let raw = run_nuts(StructuralPosterior { model: self }, self.param_dim(), settings)?;
+        let raw = run_nuts(
+            StructuralPosterior { model: self },
+            self.param_dim(),
+            settings,
+        )?;
         let mut draws = Vec::with_capacity(raw.positions.len());
         for position in &raw.positions {
             draws.push(
@@ -729,9 +737,15 @@ impl StructuralModel {
         HashMap::from([
             ("mu0".to_string(), self.data.k as u64),
             ("gamma".to_string(), self.gamma_dim() as u64),
-            ("delta".to_string(), (self.data.n_group() * self.data.k) as u64),
+            (
+                "delta".to_string(),
+                (self.data.n_group() * self.data.k) as u64,
+            ),
             ("log_tau_d".to_string(), 1),
-            ("zeta".to_string(), (self.data.n_covariate * self.data.k) as u64),
+            (
+                "zeta".to_string(),
+                (self.data.n_covariate * self.data.k) as u64,
+            ),
             ("log_alpha0".to_string(), 1),
         ])
     }

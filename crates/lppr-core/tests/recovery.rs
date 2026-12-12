@@ -2,9 +2,7 @@
 
 mod common;
 
-use lppr_core::structural::{
-    MapSettings, StructuralModel, StructuralParams,
-};
+use lppr_core::structural::{MapSettings, StructuralModel, StructuralParams};
 
 const K: usize = 3;
 const N_CT: usize = 3;
