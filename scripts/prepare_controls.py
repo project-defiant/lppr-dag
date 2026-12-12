@@ -139,7 +139,9 @@ def load_kang(raw_dir: Path, frozen: list[str]) -> tuple[dict, dict]:
     meta = meta.loc[barcodes]
 
     counts = matrix.T.tocsr()  # cells x genes
-    keep = cell_qc(counts)
+    # Singlets only: the `multiplets` demuxlet call flags doublets, which
+    # would contaminate both the counts and the cell-type labels.
+    keep = cell_qc(counts) & (meta["multiplets"] == "singlet").to_numpy()
     counts = counts[keep]
     meta = meta.loc[keep]
 
@@ -152,7 +154,11 @@ def load_kang(raw_dir: Path, frozen: list[str]) -> tuple[dict, dict]:
         "cell_type_levels": cell_types,
         "donor_levels": [str(d) for d in donors],
         "batch": "single 10x library (GSM2560248); no batch contrast stored",
-        "qc": {"min_counts": MIN_COUNTS, "min_genes": MIN_GENES},
+        "qc": {
+            "min_counts": MIN_COUNTS,
+            "min_genes": MIN_GENES,
+            "singlets_only": True,
+        },
     }
     payload = {
         "counts": frozen_counts,

@@ -72,8 +72,9 @@ def default_records() -> list[StepRecord]:
             "done",
             "`crates/dag-core/tests/sampler.rs`, `tests/test_reference.py`, "
             "`docs/bayesian-workflow.json`",
-            "Planted H0 recovered by NUTS and by the NumPyro reference; gamma "
-            "contrast recovered with the correct sign.",
+            "Planted H0 recovered by NUTS and by the NumPyro reference; "
+            "gamma is scored as a double-centred contrast and is weakly "
+            "identified on short chains.",
         ),
         StepRecord(
             "SBC",
@@ -92,7 +93,8 @@ def default_records() -> list[StepRecord]:
             "Diagnostics",
             "done",
             "`docs/bayesian-workflow.json`",
-            "Divergences and split R-hat / ESS of the sampler draws.",
+            "Divergences and split R-hat / ESS after canonicalising the "
+            "exchangeable programme labels.",
         ),
         StepRecord(
             "Exact LOO",

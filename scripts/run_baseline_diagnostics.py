@@ -95,6 +95,43 @@ def planted_params(panel: ControlData, seed: int = 0) -> dict[str, np.ndarray]:
     }
 
 
+def _double_centre(matrix: np.ndarray) -> np.ndarray:
+    """Remove the row and column means: the identifiable gamma interaction."""
+    matrix = np.asarray(matrix, dtype=np.float64)
+    return (
+        matrix
+        - matrix.mean(axis=0, keepdims=True)
+        - matrix.mean(axis=1, keepdims=True)
+        + matrix.mean()
+    )
+
+
+def _canonical_summary(
+    draws: dict[str, np.ndarray], panel: ControlData, nd: int
+) -> np.ndarray:
+    """Permutation-invariant summary of one chain.
+
+    Mixture labels are exchangeable, so R-hat on raw H0 entries would compare
+    different label assignments. Programmes of every draw are sorted by their
+    mean loading before the summary is built.
+    """
+    h0 = draws["h0"][:nd].reshape(nd, panel.k, panel.g)
+    gamma = draws["gamma"][:nd].reshape(nd, panel.k, panel.t)
+    rows = []
+    for draw in range(nd):
+        order = np.argsort(h0[draw].mean(axis=1))
+        rows.append(
+            np.concatenate(
+                [
+                    h0[draw][order].ravel(),
+                    _double_centre(gamma[draw][order]).ravel(),
+                    [draws["phi"][draw]],
+                ]
+            )
+        )
+    return np.array(rows)
+
+
 def draws_to_arrays(draws: dict[str, np.ndarray], panel: ControlData):
     nd = draws["h0"].shape[0]
     h0 = draws["h0"].reshape(nd, panel.k, panel.g)
@@ -207,8 +244,8 @@ def main() -> None:
     planted_h0 = planted_h0_eta / planted_h0_eta.sum(axis=0)
     h0_score, h0_perm = best_match_cosine(fake_h0, planted_h0)
     fake_gamma = fake["gamma"].reshape(fake_nd, panel.k, panel.t).mean(axis=0)
-    contrast_post = fake_gamma - fake_gamma[:, :1]
-    contrast_planted = planted["gamma"] - planted["gamma"][:, :1]
+    contrast_post = _double_centre(fake_gamma)
+    contrast_planted = _double_centre(planted["gamma"])
     gamma_score, gamma_perm = best_match_cosine(contrast_post, contrast_planted)
     result["fake_data"] = {
         "h0_cosine": h0_score,
@@ -231,22 +268,8 @@ def main() -> None:
     nd = min(fit["h0"].shape[0], other["h0"].shape[0])
     stacked = np.stack(
         [
-            np.concatenate(
-                [
-                    fit["h0"][:nd].reshape(nd, -1),
-                    fit["gamma"][:nd].reshape(nd, -1),
-                    fit["phi"][:nd, None],
-                ],
-                axis=1,
-            ),
-            np.concatenate(
-                [
-                    other["h0"][:nd].reshape(nd, -1),
-                    other["gamma"][:nd].reshape(nd, -1),
-                    other["phi"][:nd, None],
-                ],
-                axis=1,
-            ),
+            _canonical_summary(fit, panel, nd),
+            _canonical_summary(other, panel, nd),
         ]
     )
     rhat_values = rhat(stacked)
