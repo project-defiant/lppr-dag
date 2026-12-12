@@ -1,0 +1,20 @@
+[project]
+name = "lppr-dag"
+version = "0.1.0"
+description = "Full Bayesian model of programme-structured expression (LPPR-DAG)"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=1.26",
+    "scipy>=1.11",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-ra"
