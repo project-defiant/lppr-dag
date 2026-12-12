@@ -1,0 +1,187 @@
+{
+  "h1": {
+    "dense": [
+      {
+        "divergences": 0,
+        "h0_cosine": 0.7823890716338434,
+        "loo": {
+          "elpd_loo": -6364.375037587975,
+          "max_pareto_k": 1.2401724559470353,
+          "n_pareto_k_above_0_7": 27,
+          "p_loo": 108.6763851018458,
+          "se": 71.20799157765883
+        },
+        "seconds": 45.155914545059204,
+        "seed": 0,
+        "support": {
+          "f1": 0.28205128205128205,
+          "n_false_positive": 104,
+          "precision": 0.1746031746031746,
+          "recall": 0.7333333333333333
+        }
+      }
+    ],
+    "masked": [
+      {
+        "rounds": [
+          {
+            "changed": 23,
+            "divergences": 0,
+            "h0_cosine": 0.8651905492663938,
+            "loo": {"elpd_loo": -6263.955372969295},
+            "mask_fraction": 0.8722222222222222,
+            "round": 0
+          },
+          {
+            "changed": 0,
+            "divergences": 1,
+            "h0_cosine": 0.9663665546484435,
+            "loo": {"elpd_loo": -6011.981154683026},
+            "mask_fraction": 0.8722222222222222,
+            "round": 1
+          }
+        ],
+        "seed": 1
+      }
+    ],
+    "overspecified": [
+      {
+        "k": 10,
+        "rounds": [
+          {
+            "changed": 0,
+            "divergences": 0,
+            "h0_cosine": 0.784447558338512,
+            "loo": {"elpd_loo": -6384.434194524522},
+            "mask_fraction": 0.5233333333333333,
+            "round": 2
+          }
+        ],
+        "seed": 0
+      }
+    ],
+    "panel": {"g": 30, "k": 6, "n": 48, "t": 3},
+    "protocol": {
+      "caveat": "the mask is selected on the same data as the reported LOO",
+      "mask_rounds": 3,
+      "seed": "fixed per chain across mask rounds"
+    }
+  },
+  "h2": {
+    "grid": [
+      {
+        "k": 4,
+        "max_pareto_k": 2.023641488716782,
+        "mean_elpd_loo": -6664.830937453929,
+        "stability_cosine": 0.9984938803848407
+      },
+      {
+        "k": 6,
+        "max_pareto_k": 3.7071516984109194,
+        "mean_elpd_loo": -6344.724419554166,
+        "stability_cosine": 0.9504778876897588
+      }
+    ],
+    "panel": {"g": 30, "n": 48, "planted_k": 6, "t": 3},
+    "verdict": {
+      "best_loo_k": 6,
+      "loo_supported_range": [6, 6],
+      "stability_discriminates": false,
+      "stability_range": [4, 10],
+      "stability_threshold": 0.9,
+      "stable_k": [4, 6, 8, 10]
+    }
+  },
+  "h3": {
+    "configs": [
+      {
+        "annotation_sd": 0.5,
+        "mean_elpd_loo": -5775.182669413823,
+        "mean_h0_cosine": 0.977672378843724,
+        "name": "sd_0.5",
+        "runs": []
+      }
+    ],
+    "panel": {"a": 10, "g": 30, "k": 6, "n": 48, "t": 3}
+  },
+  "h4": {
+    "identifiability": {
+      "permutation_gauge": 6,
+      "verdict": "gamma identified up to component permutation under latent labels"
+    },
+    "latent_mixture": {
+      "ari": 0.9568889557499302,
+      "converged": true,
+      "elbo": 1700.3560568396833,
+      "gamma_cosine": 0.9968412369851987,
+      "n_iter": 8,
+      "seconds": 0.3806593418121338
+    },
+    "latent_on_posterior_u": {
+      "ari": 1.0,
+      "elbo": 947.5969910261465,
+      "gamma_cosine": 0.3593821785848485
+    },
+    "nuts": {
+      "divergences": 0,
+      "gamma_cosine": 0.27363046314729134,
+      "h0_cosine": 0.8644592069818547,
+      "seconds": 54.986315965652466
+    },
+    "observed_labels": {
+      "elbo": 1698.7317924282902,
+      "gamma_cosine": 0.9968512806805276
+    },
+    "panel": {"g": 30, "k": 6, "n": 60, "t": 3},
+    "permuted_labels": {
+      "elbo": 744.8823924259253,
+      "gamma_cosine": 0.5561120059777113
+    }
+  },
+  "h4_gauge": {
+    "planted_types": 3,
+    "rows": [
+      {
+        "ari": 0.0,
+        "components_used": 1,
+        "converged": true,
+        "elbo": 613.890942234455,
+        "gamma_cosine": 0.0,
+        "n_iter": 2,
+        "n_types": 1
+      },
+      {
+        "ari": 0.9568889557499302,
+        "components_used": 3,
+        "converged": true,
+        "elbo": 1700.3560568396833,
+        "gamma_cosine": 0.9968412369851987,
+        "n_iter": 8,
+        "n_types": 3
+      }
+    ]
+  },
+  "settings": {
+    "h1": {
+      "draws": 200,
+      "maxdepth": 6,
+      "seeds": [0, 1],
+      "target_accept": 0.9,
+      "warmup": 300
+    },
+    "h1+h2": {
+      "draws": 200,
+      "maxdepth": 6,
+      "seeds": [0, 1],
+      "target_accept": 0.9,
+      "warmup": 300
+    },
+    "h1+h2+h3+h4": {
+      "draws": 200,
+      "maxdepth": 6,
+      "seeds": [0, 1],
+      "target_accept": 0.9,
+      "warmup": 300
+    }
+  }
+}
