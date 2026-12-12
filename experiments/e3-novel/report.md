@@ -160,7 +160,8 @@ subsets or are below the HVG cut).
 to more ISGs than the plain H0 projection does - all three arms are
 identical at AUROC 0.753.  The ISG response itself is weak in this panel, so
 the comparison is underpowered; and the constrained model cannot be fitted
-at all with a dense H0 and L = 1.  The real-data evidence for the novel
+at all on this dense H0 at `L = 2` (the mean-positivity refusal is recorded
+at `L = 1` and `L = 2` in H4).  The real-data evidence for the novel
 component is therefore inconclusive, leaning negative.
 
 ## H4 - robustness: masked projector, spike, gradient, noise
