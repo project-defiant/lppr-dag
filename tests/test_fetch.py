@@ -148,3 +148,12 @@ def test_main_downloads_and_can_update_checksums(tmp_path: Path) -> None:
     assert spec.filename in read_checksums(checksums)
 
     assert main(["--sources", str(manifest), "--data-dir", str(data_dir), "--checksums", str(checksums)]) == 0
+
+
+def test_committed_manifest_and_checksums_agree() -> None:
+    root = Path(__file__).resolve().parents[1]
+    specs = load_sources(root / "config" / "annotation-sources.json")
+    checksums = read_checksums(root / "config" / "annotation-checksums.sha256")
+
+    assert {spec.filename for spec in specs} == set(checksums)
+    assert all(len(digest) == 64 for digest in checksums.values())
