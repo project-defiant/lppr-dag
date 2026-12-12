@@ -163,6 +163,30 @@ class CollectorTest(unittest.TestCase):
         self.assertIn("PENDING",
                       (self.reports / "e1-geometry.tex").read_text(encoding="utf-8"))
 
+    def test_adapted_results_override_native_results(self) -> None:
+        directory = self.experiments / "e1-geometry"
+        directory.mkdir(parents=True)
+        (directory / "results.json").write_text("{not json", encoding="utf-8")
+        (directory / "report.md").write_text("# Report from the experiment\n",
+                                            encoding="utf-8")
+        adapted = self.root / "adapted"
+        adapted.mkdir()
+        (adapted / "e1-geometry.json").write_text(json.dumps({
+            "schema_version": 1,
+            "experiment": "e1-geometry",
+            "records": [{"hypothesis": "H1", "metric": "adapted_rhat",
+                         "value": 1.01, "verdict": "recorded"}],
+        }), encoding="utf-8")
+        self.assertEqual(
+            collect_results.collect(self.experiments, self.tables,
+                                    self.reports, adapted_dir=adapted), 0)
+        table = self.read("e1-geometry.tex")
+        self.assertIn(r"adapted\_rhat", table)
+        self.assertNotIn("INVALID", table)
+        # The independent report still comes from the experiment directory.
+        report = (self.reports / "e1-geometry.tex").read_text(encoding="utf-8")
+        self.assertIn("Report from the experiment", report)
+
     def test_check_only_writes_nothing(self) -> None:
         write_results(self.experiments / "e1-geometry", {
             "experiment": "e1-geometry",

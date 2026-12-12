@@ -49,7 +49,9 @@ sections/
 figures/                    Figure files (README documents the convention)
 tables/                     GENERATED LaTeX tables from results.json
 reports/                    GENERATED independent reports from report.md
+results/                    GENERATED adapted results.json (git-ignored)
 scripts/
+  adapt_results.py          native experiment JSON -> results.json schema
   collect_results.py        results.json + report.md -> tables/ and reports/
   md_to_tex.py              Minimal Markdown -> LaTeX converter
   check_latex.py            Compile-free static checks of the sources
@@ -95,15 +97,29 @@ experiments/e1-geometry/results.json
 experiments/e1-geometry/report.md
 ```
 
-Then, from this directory:
+The three committed experiment files predate `docs/results-schema.md` and
+each uses its own shape, so collection is two steps:
 
 ```bash
-make tables          # python3 scripts/collect_results.py
+make tables          # adapt_results.py, then collect_results.py
+make adapt           # only the adapter: experiments/ -> results/
 ```
 
-The collector validates every `results.json` against
-`scripts/results.schema.json` (documented in `docs/results-schema.md`),
-renders one table per experiment plus one aggregate table per family
+`scripts/adapt_results.py` reads each experiment's native JSON, applies that
+experiment's explicit extraction mapping (documented at the top of the
+script), and writes `results/<id>.json` in the manuscript schema
+(`schema_version`, `experiment`, `family`, `title` and one record per
+summary-level metric). It never invents a metric or a verdict: a number is
+copied only when the source recorded it, a source verdict is mapped to the
+documented vocabulary, and a record without a source verdict says
+`recorded`, which the collector renders with a warning. `results/` is
+derived output and is git-ignored.
+
+`scripts/collect_results.py` then validates every adapted file against
+`scripts/results.schema.json` (documented in `docs/results-schema.md`) and
+prefers `results/<id>.json` over the experiment's native file; the
+independent reports still come from `experiments/<id>/report.md`. It renders
+one table per experiment plus one aggregate table per family
 (`tables/e1.tex`, `e2`, `e3`), converts every `report.md` into
 `reports/<id>.tex`, and writes `reports/all.tex` and `tables/index.tex`.
 The main manuscript includes the family tables; the Supplementary Information

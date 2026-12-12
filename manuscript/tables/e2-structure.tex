@@ -1,0 +1,102 @@
+\begin{table}[htbp]
+  \centering
+  \caption{Model structure and identifiability. Rows are rendered from \texttt{manuscript/results/e2-structure.json} by \texttt{collect\_results.py}.}
+  \label{tab:e2-structure}
+  \small
+  \begin{tabular}{@{}p{0.10\textwidth} p{0.13\textwidth} p{0.13\textwidth} p{0.39\textwidth} p{0.11\textwidth}@{}}
+    \toprule
+    \textbf{Hypothesis} & \textbf{Metric} & \textbf{Value} & \textbf{Configuration} & \textbf{Verdict} \\
+    \midrule
+    H1 & \texttt{divergences} & 0 & draws=200; maxdepth=6; seed=0; seeds=[0, 1]; target\_accept=0.9; variant=dense; warmup=300 & recorded \\
+    H1 & \texttt{h0\_cosine} & 0.7823890716338434 & draws=200; maxdepth=6; seed=0; seeds=[0, 1]; target\_accept=0.9; variant=dense; warmup=300 & recorded \\
+    H1 & \texttt{elpd\_loo} & -6364.375037587975 & draws=200; maxdepth=6; seed=0; seeds=[0, 1]; target\_accept=0.9; variant=dense; warmup=300 & recorded \\
+    H1 & \texttt{support\_f1} & 0.28205128205128205 & draws=200; maxdepth=6; seed=0; seeds=[0, 1]; target\_accept=0.9; variant=dense; warmup=300 & recorded \\
+    H1 & \texttt{divergences} & 0 & draws=200; maxdepth=6; seed=1; seeds=[0, 1]; target\_accept=0.9; variant=dense; warmup=300 & recorded \\
+    H1 & \texttt{h0\_cosine} & 0.8076989955488983 & draws=200; maxdepth=6; seed=1; seeds=[0, 1]; target\_accept=0.9; variant=dense; warmup=300 & recorded \\
+    H1 & \texttt{elpd\_loo} & -6355.602648231119 & draws=200; maxdepth=6; seed=1; seeds=[0, 1]; target\_accept=0.9; variant=dense; warmup=300 & recorded \\
+    H1 & \texttt{support\_f1} & 0.287292817679558 & draws=200; maxdepth=6; seed=1; seeds=[0, 1]; target\_accept=0.9; variant=dense; warmup=300 & recorded \\
+    H1 & \texttt{divergences} & 0 & draws=200; maxdepth=6; round=2; seed=0; seeds=[0, 1]; target\_accept=0.9; variant=masked; warmup=300 & recorded \\
+    H1 & \texttt{h0\_cosine} & 0.7939314544712047 & draws=200; maxdepth=6; round=2; seed=0; seeds=[0, 1]; target\_accept=0.9; variant=masked; warmup=300 & recorded \\
+    H1 & \texttt{elpd\_loo} & -6367.023703600062 & draws=200; maxdepth=6; round=2; seed=0; seeds=[0, 1]; target\_accept=0.9; variant=masked; warmup=300 & recorded \\
+    H1 & \texttt{mask\_fraction} & 1.0 & draws=200; maxdepth=6; round=2; seed=0; seeds=[0, 1]; target\_accept=0.9; variant=masked; warmup=300 & recorded \\
+    H1 & \texttt{mask\_changed} & 0 & draws=200; maxdepth=6; round=2; seed=0; seeds=[0, 1]; target\_accept=0.9; variant=masked; warmup=300 & recorded \\
+    H1 & \texttt{divergences} & 0 & draws=200; maxdepth=6; round=2; seed=1; seeds=[0, 1]; target\_accept=0.9; variant=masked; warmup=300 & recorded \\
+    H1 & \texttt{h0\_cosine} & 0.9663665546484435 & draws=200; maxdepth=6; round=2; seed=1; seeds=[0, 1]; target\_accept=0.9; variant=masked; warmup=300 & recorded \\
+    H1 & \texttt{elpd\_loo} & -6011.981154683026 & draws=200; maxdepth=6; round=2; seed=1; seeds=[0, 1]; target\_accept=0.9; variant=masked; warmup=300 & recorded \\
+    H1 & \texttt{mask\_fraction} & 0.8722222222222222 & draws=200; maxdepth=6; round=2; seed=1; seeds=[0, 1]; target\_accept=0.9; variant=masked; warmup=300 & recorded \\
+    H1 & \texttt{mask\_changed} & 0 & draws=200; maxdepth=6; round=2; seed=1; seeds=[0, 1]; target\_accept=0.9; variant=masked; warmup=300 & recorded \\
+    H1 & \texttt{divergences} & 0 & draws=200; k=10; maxdepth=6; round=2; seed=0; seeds=[0, 1]; target\_accept=0.9; variant=overspecified; warmup=300 & recorded \\
+    H1 & \texttt{h0\_cosine} & 0.784447558338512 & draws=200; k=10; maxdepth=6; round=2; seed=0; seeds=[0, 1]; target\_accept=0.9; variant=overspecified; warmup=300 & recorded \\
+    H1 & \texttt{elpd\_loo} & -6384.434194524522 & draws=200; k=10; maxdepth=6; round=2; seed=0; seeds=[0, 1]; target\_accept=0.9; variant=overspecified; warmup=300 & recorded \\
+    H1 & \texttt{mask\_fraction} & 0.5233333333333333 & draws=200; k=10; maxdepth=6; round=2; seed=0; seeds=[0, 1]; target\_accept=0.9; variant=overspecified; warmup=300 & recorded \\
+    H1 & \texttt{mask\_changed} & 0 & draws=200; k=10; maxdepth=6; round=2; seed=0; seeds=[0, 1]; target\_accept=0.9; variant=overspecified; warmup=300 & recorded \\
+    H2 & \texttt{elpd\_loo\_mean} & -6664.830937453929 & draws=200; k=4; maxdepth=6; seeds=[0, 1]; target\_accept=0.9; warmup=300 & recorded \\
+    H2 & \texttt{stability\_cosine} & 0.9984938803848407 & draws=200; k=4; maxdepth=6; seeds=[0, 1]; target\_accept=0.9; warmup=300 & recorded \\
+    H2 & \texttt{max\_pareto\_k} & 2.023641488716782 & draws=200; k=4; maxdepth=6; seeds=[0, 1]; target\_accept=0.9; warmup=300 & recorded \\
+    H2 & \texttt{elpd\_loo\_mean} & -6344.724419554166 & draws=200; k=6; maxdepth=6; seeds=[0, 1]; target\_accept=0.9; warmup=300 & recorded \\
+    H2 & \texttt{stability\_cosine} & 0.9504778876897588 & draws=200; k=6; maxdepth=6; seeds=[0, 1]; target\_accept=0.9; warmup=300 & recorded \\
+    H2 & \texttt{max\_pareto\_k} & 3.7071516984109194 & draws=200; k=6; maxdepth=6; seeds=[0, 1]; target\_accept=0.9; warmup=300 & recorded \\
+    H2 & \texttt{elpd\_loo\_mean} & -6656.8690522703855 & draws=200; k=8; maxdepth=6; seeds=[0, 1]; target\_accept=0.9; warmup=300 & recorded \\
+    H2 & \texttt{stability\_cosine} & 0.9918459843476775 & draws=200; k=8; maxdepth=6; seeds=[0, 1]; target\_accept=0.9; warmup=300 & recorded \\
+    H2 & \texttt{max\_pareto\_k} & 1.9297738960668642 & draws=200; k=8; maxdepth=6; seeds=[0, 1]; target\_accept=0.9; warmup=300 & recorded \\
+    H2 & \texttt{elpd\_loo\_mean} & -6604.886631971935 & draws=200; k=10; maxdepth=6; seeds=[0, 1]; target\_accept=0.9; warmup=300 & recorded \\
+    H2 & \texttt{stability\_cosine} & 0.9878334135079964 & draws=200; k=10; maxdepth=6; seeds=[0, 1]; target\_accept=0.9; warmup=300 & recorded \\
+    H2 & \texttt{max\_pareto\_k} & 1.3387839221697535 & draws=200; k=10; maxdepth=6; seeds=[0, 1]; target\_accept=0.9; warmup=300 & recorded \\
+    H2 & \texttt{best\_loo\_k} & 6 & -- & recorded \\
+    H2 & \texttt{loo\_supported\_range} & 6-6 & -- & recorded \\
+    H2 & \texttt{stability\_discriminates} & false & -- & recorded \\
+    H2 & \texttt{stable\_k} & 4, 6, 8, 10 & -- & recorded \\
+    H2 & \texttt{stability\_threshold} & 0.9 & -- & recorded \\
+    H3 & \texttt{mean\_elpd\_loo} & -5775.182669413823 & annotation\_sd=0.5; draws=200; maxdepth=6; name=sd\_0.5; seeds=[0, 1]; target\_accept=0.9; warmup=300 & recorded \\
+    H3 & \texttt{mean\_h0\_cosine} & 0.977672378843724 & annotation\_sd=0.5; draws=200; maxdepth=6; name=sd\_0.5; seeds=[0, 1]; target\_accept=0.9; warmup=300 & recorded \\
+    H3 & \texttt{mean\_elpd\_loo} & -5768.540253790288 & annotation\_sd=1.0; draws=200; maxdepth=6; name=sd\_1.0; seeds=[0, 1]; target\_accept=0.9; warmup=300 & recorded \\
+    H3 & \texttt{mean\_h0\_cosine} & 0.9830923983427361 & annotation\_sd=1.0; draws=200; maxdepth=6; name=sd\_1.0; seeds=[0, 1]; target\_accept=0.9; warmup=300 & recorded \\
+    H3 & \texttt{mean\_elpd\_loo} & -5758.151305426043 & annotation\_sd=2.0; draws=200; maxdepth=6; name=sd\_2.0; seeds=[0, 1]; target\_accept=0.9; warmup=300 & recorded \\
+    H3 & \texttt{mean\_h0\_cosine} & 0.9823101710246517 & annotation\_sd=2.0; draws=200; maxdepth=6; name=sd\_2.0; seeds=[0, 1]; target\_accept=0.9; warmup=300 & recorded \\
+    H3 & \texttt{mean\_elpd\_loo} & -5848.391638025354 & annotation\_sd=1.0; draws=200; maxdepth=6; name=shuffled\_sd\_1.0; seeds=[0, 1]; target\_accept=0.9; warmup=300 & recorded \\
+    H3 & \texttt{mean\_h0\_cosine} & 0.9157253139952859 & annotation\_sd=1.0; draws=200; maxdepth=6; name=shuffled\_sd\_1.0; seeds=[0, 1]; target\_accept=0.9; warmup=300 & recorded \\
+    H3 & \texttt{mean\_elpd\_loo} & -5839.6560397997255 & annotation\_sd=1.0; draws=200; maxdepth=6; name=no\_annotation; seeds=[0, 1]; target\_accept=0.9; warmup=300 & recorded \\
+    H3 & \texttt{mean\_h0\_cosine} & 0.9635470166495146 & annotation\_sd=1.0; draws=200; maxdepth=6; name=no\_annotation; seeds=[0, 1]; target\_accept=0.9; warmup=300 & recorded \\
+    H4 & \texttt{permutation\_gauge} & 6 & -- & supported \\
+    H4 & \texttt{latent\_mixture\_ari} & 0.9568889557499302 & -- & recorded \\
+    H4 & \texttt{latent\_mixture\_gamma\_cosine} & 0.9968412369851987 & -- & recorded \\
+    H4 & \texttt{latent\_mixture\_elbo} & 1700.3560568396833 & -- & recorded \\
+    H4 & \texttt{latent\_mixture\_n\_iter} & 8 & -- & recorded \\
+    H4 & \texttt{latent\_mixture\_converged} & true & -- & recorded \\
+    H4 & \texttt{posterior\_u\_ari} & 1.0 & -- & recorded \\
+    H4 & \texttt{posterior\_u\_gamma\_cosine} & 0.3593821785848485 & -- & recorded \\
+    H4 & \texttt{posterior\_u\_elbo} & 947.5969910261465 & -- & recorded \\
+    H4 & \texttt{nuts\_divergences} & 0 & -- & recorded \\
+    H4 & \texttt{nuts\_h0\_cosine} & 0.8644592069818547 & -- & recorded \\
+    H4 & \texttt{nuts\_gamma\_cosine} & 0.27363046314729134 & -- & recorded \\
+    H4 & \texttt{observed\_labels\_gamma\_cosine} & 0.9968512806805276 & -- & recorded \\
+    H4 & \texttt{permuted\_labels\_gamma\_cosine} & 0.5561120059777113 & -- & recorded \\
+    H4 & \texttt{observed\_labels\_elbo} & 1698.7317924282902 & -- & recorded \\
+    H4 & \texttt{permuted\_labels\_elbo} & 744.8823924259253 & -- & recorded \\
+    H4 & \texttt{gauge\_ari} & 0.0 & draws=200; maxdepth=6; n\_types=1; planted\_types=3; seeds=[0, 1]; target\_accept=0.9; warmup=300 & recorded \\
+    H4 & \texttt{gauge\_gamma\_cosine} & 0.0 & draws=200; maxdepth=6; n\_types=1; planted\_types=3; seeds=[0, 1]; target\_accept=0.9; warmup=300 & recorded \\
+    H4 & \texttt{gauge\_components\_used} & 1 & draws=200; maxdepth=6; n\_types=1; planted\_types=3; seeds=[0, 1]; target\_accept=0.9; warmup=300 & recorded \\
+    H4 & \texttt{gauge\_converged} & true & draws=200; maxdepth=6; n\_types=1; planted\_types=3; seeds=[0, 1]; target\_accept=0.9; warmup=300 & recorded \\
+    H4 & \texttt{gauge\_ari} & 0.6577817633702848 & draws=200; maxdepth=6; n\_types=2; planted\_types=3; seeds=[0, 1]; target\_accept=0.9; warmup=300 & recorded \\
+    H4 & \texttt{gauge\_gamma\_cosine} & 0.8789101527172044 & draws=200; maxdepth=6; n\_types=2; planted\_types=3; seeds=[0, 1]; target\_accept=0.9; warmup=300 & recorded \\
+    H4 & \texttt{gauge\_components\_used} & 2 & draws=200; maxdepth=6; n\_types=2; planted\_types=3; seeds=[0, 1]; target\_accept=0.9; warmup=300 & recorded \\
+    H4 & \texttt{gauge\_converged} & true & draws=200; maxdepth=6; n\_types=2; planted\_types=3; seeds=[0, 1]; target\_accept=0.9; warmup=300 & recorded \\
+    H4 & \texttt{gauge\_ari} & 0.9568889557499302 & draws=200; maxdepth=6; n\_types=3; planted\_types=3; seeds=[0, 1]; target\_accept=0.9; warmup=300 & recorded \\
+    H4 & \texttt{gauge\_gamma\_cosine} & 0.9968412369851987 & draws=200; maxdepth=6; n\_types=3; planted\_types=3; seeds=[0, 1]; target\_accept=0.9; warmup=300 & recorded \\
+    H4 & \texttt{gauge\_components\_used} & 3 & draws=200; maxdepth=6; n\_types=3; planted\_types=3; seeds=[0, 1]; target\_accept=0.9; warmup=300 & recorded \\
+    H4 & \texttt{gauge\_converged} & true & draws=200; maxdepth=6; n\_types=3; planted\_types=3; seeds=[0, 1]; target\_accept=0.9; warmup=300 & recorded \\
+    H4 & \texttt{gauge\_ari} & 0.7450853316050983 & draws=200; maxdepth=6; n\_types=4; planted\_types=3; seeds=[0, 1]; target\_accept=0.9; warmup=300 & recorded \\
+    H4 & \texttt{gauge\_gamma\_cosine} & 0.952776752382192 & draws=200; maxdepth=6; n\_types=4; planted\_types=3; seeds=[0, 1]; target\_accept=0.9; warmup=300 & recorded \\
+    H4 & \texttt{gauge\_components\_used} & 4 & draws=200; maxdepth=6; n\_types=4; planted\_types=3; seeds=[0, 1]; target\_accept=0.9; warmup=300 & recorded \\
+    H4 & \texttt{gauge\_converged} & true & draws=200; maxdepth=6; n\_types=4; planted\_types=3; seeds=[0, 1]; target\_accept=0.9; warmup=300 & recorded \\
+    H4 & \texttt{gauge\_ari} & 0.6141547131886573 & draws=200; maxdepth=6; n\_types=5; planted\_types=3; seeds=[0, 1]; target\_accept=0.9; warmup=300 & recorded \\
+    H4 & \texttt{gauge\_gamma\_cosine} & 0.9751319914416935 & draws=200; maxdepth=6; n\_types=5; planted\_types=3; seeds=[0, 1]; target\_accept=0.9; warmup=300 & recorded \\
+    H4 & \texttt{gauge\_components\_used} & 5 & draws=200; maxdepth=6; n\_types=5; planted\_types=3; seeds=[0, 1]; target\_accept=0.9; warmup=300 & recorded \\
+    H4 & \texttt{gauge\_converged} & true & draws=200; maxdepth=6; n\_types=5; planted\_types=3; seeds=[0, 1]; target\_accept=0.9; warmup=300 & recorded \\
+    H4 & \texttt{gauge\_ari} & 0.39007894669169646 & draws=200; maxdepth=6; n\_types=8; planted\_types=3; seeds=[0, 1]; target\_accept=0.9; warmup=300 & recorded \\
+    H4 & \texttt{gauge\_gamma\_cosine} & 0.9872759369828622 & draws=200; maxdepth=6; n\_types=8; planted\_types=3; seeds=[0, 1]; target\_accept=0.9; warmup=300 & recorded \\
+    H4 & \texttt{gauge\_components\_used} & 8 & draws=200; maxdepth=6; n\_types=8; planted\_types=3; seeds=[0, 1]; target\_accept=0.9; warmup=300 & recorded \\
+    H4 & \texttt{gauge\_converged} & false & draws=200; maxdepth=6; n\_types=8; planted\_types=3; seeds=[0, 1]; target\_accept=0.9; warmup=300 & recorded \\
+    \bottomrule
+  \end{tabular}
+\end{table}

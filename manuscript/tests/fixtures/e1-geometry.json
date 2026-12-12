@@ -1,0 +1,81 @@
+{
+  "configs": {
+    "baseline": {
+      "description": "model of record",
+      "kwargs": {},
+      "fake": {
+        "blocks": [
+          {"block": "H0", "ess_min": 101.90357260789705, "rhat_max": 1.0113791349047214}
+        ],
+        "divergences": [0, 0],
+        "recovery": {
+          "gamma_contrast_cosine": 0.6637123159977273,
+          "gamma_permutation": [2, 1, 0],
+          "h0_cosine": 0.8637879007054924,
+          "h0_permutation": [0, 1, 2]
+        },
+        "wall_seconds": 54.5
+      },
+      "real": {
+        "blocks": [
+          {"block": "H0", "ess_min": 7.211358282651567, "rhat_max": 1.7062477794461761}
+        ],
+        "divergences": [43, 28, 64, 39],
+        "divergences_total": 174,
+        "draws_per_chain": 400,
+        "ess_min_over_blocks": 7.211358282651567,
+        "ppc": {"median_p": 0.435, "n_checks": 48, "n_rejected": 9},
+        "rhat_max_over_blocks": 1.8431909064045517,
+        "wall_seconds": 61.5,
+        "warmup": 800
+      }
+    },
+    "h1-softplus": {
+      "description": "softplus-normalised Dirichlet mean",
+      "kwargs": {"link": "softplus"},
+      "fake": {
+        "blocks": [
+          {"block": "H0", "ess_min": 78.67014095194162, "rhat_max": 1.0143185956085146}
+        ],
+        "divergences": [0, 0],
+        "recovery": {
+          "gamma_contrast_cosine": 0.6937630585580901,
+          "gamma_permutation": [0, 1, 2],
+          "h0_cosine": 0.8903282557388694,
+          "h0_permutation": [1, 0, 2]
+        },
+        "wall_seconds": 53.2
+      },
+      "real": {
+        "blocks": [
+          {"block": "H0", "ess_min": 22.139299852851284, "rhat_max": 1.2816287305270757}
+        ],
+        "divergences": [11, 1, 6, 22],
+        "divergences_total": 40,
+        "draws_per_chain": 400,
+        "ess_min_over_blocks": 10.10898252313491,
+        "ppc": {"median_p": 0.4625, "n_checks": 48, "n_rejected": 9},
+        "rhat_max_over_blocks": 1.6909696321482166,
+        "wall_seconds": 63.4,
+        "warmup": 800
+      }
+    }
+  },
+  "meta": {
+    "hypotheses": {
+      "H1": {
+        "configs": ["baseline", "h1-softplus"],
+        "replication": "baseline-rep / h1-softplus-rep rerun the pair with seeds 10-13",
+        "statement": "The softplus-normalised Dirichlet mean (a smooth stand-in for the literal linear normalisation) improves gamma ESS and reduces divergences relative to the softmax link."
+      }
+    },
+    "panel": {"n_cells": 128, "n_programmes": 3},
+    "settings": {
+      "chains": 4,
+      "draws": 400,
+      "seed": 0,
+      "target_accept": 0.95,
+      "warmup": 800
+    }
+  }
+}

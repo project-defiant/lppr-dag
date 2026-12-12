@@ -1,0 +1,156 @@
+{
+  "H1": {
+    "aggregate": {
+      "abs_correlation": {
+        "joint": {"max": 0.9989, "mean": 0.9972171715701165, "min": 0.9934, "n": 15, "sd": 0.0015},
+        "sequential": {"max": 0.9990, "mean": 0.9975031348439, "min": 0.9954, "n": 5, "sd": 0.0015}
+      },
+      "angle": {
+        "joint": {"max": 6.5634, "mean": 4.129333545708374, "min": 2.6387, "n": 15, "sd": 1.1482}
+      },
+      "loo": {
+        "difference": {"max": 648.13, "mean": 563.3161894529769, "min": 435.99, "n": 5, "sd": 84.33},
+        "joint_wins": 323,
+        "n_folds": 330
+      },
+      "rotation": {
+        "max_abs_likelihood_difference": 9.094947017729282e-13,
+        "n": 5,
+        "novelty_prior_prefers_fit": 2
+      },
+      "usage_correlation": {
+        "joint": {"max": 0.9999, "mean": 0.9999999999999999, "min": 0.9999, "n": 15, "sd": 1.149e-16},
+        "sequential": {"max": 0.9423, "mean": 0.9274625600592273, "min": 0.9167, "n": 5, "sd": 0.0101}
+      }
+    },
+    "configuration": {
+      "cells": 90,
+      "dh_block": [16, 30],
+      "fit_restarts_per_estimator": 3,
+      "genes": 40,
+      "h0_block": [0, 15],
+      "n_types": 3,
+      "phi": 10.0,
+      "seeds": [0, 1, 2, 3, 4],
+      "treated": 66
+    },
+    "runs": []
+  },
+  "H2_clean": {
+    "aggregate": {
+      "correlation_before_pin": {"max": 0.9889, "mean": 0.6778321910628583, "min": 0.05, "n": 15, "sd": 0.4009},
+      "pairwise": {
+        "row_correlation_after": {"max": 0.9992, "mean": 0.4336934486551614, "min": 0.094, "n": 30, "sd": 0.3543},
+        "row_correlation_before": {"max": 0.9992, "mean": 0.9872882053935859, "min": 0.9213, "n": 30, "sd": 0.0220},
+        "subspace_angle": {"max": 15.2652, "mean": 5.6298776358275235, "min": 1.0515, "n": 30, "sd": 3.9850}
+      },
+      "pinned_negative_fraction": {"max": 0.6383, "mean": 0.41944444444444445, "min": 0.105, "n": 15, "sd": 0.1641},
+      "rotation": {
+        "max_abs_likelihood_difference": 9.094947017729282e-13,
+        "row_correlation_after_pin": {"max": 0.9943, "mean": 0.9856595927369286, "min": 0.9734, "n": 3, "sd": 0.0109},
+        "row_correlation_before_pin": {"max": 0.9800, "mean": 0.975635151664641, "min": 0.9698, "n": 3, "sd": 0.0052}
+      },
+      "subspace_angle": {"max": 89.8820, "mean": 60.77908343115886, "min": 12.1160, "n": 15, "sd": 35.3997}
+    },
+    "configuration": {
+      "configuration": "clean",
+      "genes": 48,
+      "n_novel": 3,
+      "phi": 10.0,
+      "restarts": 5,
+      "seeds": [0, 1, 2]
+    },
+    "runs": []
+  },
+  "H2_hard": {
+    "aggregate": {
+      "correlation_before_pin": {"max": 0.95, "mean": 0.60, "min": 0.04, "n": 15, "sd": 0.38},
+      "pairwise": {
+        "row_correlation_after": {"max": 0.99, "mean": 0.40, "min": 0.08, "n": 30, "sd": 0.33},
+        "row_correlation_before": {"max": 0.99, "mean": 0.96, "min": 0.90, "n": 30, "sd": 0.02},
+        "subspace_angle": {"max": 20.0, "mean": 7.5, "min": 1.5, "n": 30, "sd": 4.2}
+      },
+      "pinned_negative_fraction": {"max": 0.60, "mean": 0.40, "min": 0.10, "n": 15, "sd": 0.15},
+      "rotation": {
+        "max_abs_likelihood_difference": 2.2737367544323206e-13,
+        "row_correlation_after_pin": {"max": 0.99, "mean": 0.967, "min": 0.935, "n": 3, "sd": 0.028},
+        "row_correlation_before_pin": {"max": 0.97, "mean": 0.961, "min": 0.933, "n": 3, "sd": 0.024}
+      },
+      "subspace_angle": {"max": 30.0, "mean": 12.0, "min": 3.0, "n": 15, "sd": 6.0}
+    },
+    "configuration": {
+      "configuration": "hard",
+      "genes": 48,
+      "n_novel": 3,
+      "phi": 10.0,
+      "restarts": 5,
+      "seeds": [0, 1, 2]
+    },
+    "runs": []
+  },
+  "H3": {
+    "arms": {
+      "h0_only": {"isg_auroc_primary": 0.61, "precision_at_20_primary": 0.35},
+      "sequential": {"isg_auroc_primary": 0.64, "precision_at_20_primary": 0.40},
+      "unconstrained": {"isg_auroc_primary": 0.66, "precision_at_20_primary": 0.45}
+    },
+    "configuration": {
+      "cell_types": 3,
+      "isg_terms": 4,
+      "k": 3,
+      "n_cells": 90,
+      "n_genes": 40,
+      "n_novel": 2,
+      "n_treated": 66,
+      "seed": 0
+    },
+    "constrained_arm": {
+      "error": "initial state is not feasible: the log density is -inf",
+      "status": "infeasible"
+    },
+    "isg_response": {
+      "auroc_abs_log2fc_for_isg": 0.608416547788873,
+      "classic_genes": {"ISG15": {"isg": true, "log2fc": 3.92}},
+      "mean_abs_log2fc_isg": 0.2218427288625976,
+      "mean_abs_log2fc_other": 0.09949136507143673
+    },
+    "projection": {"clipped_fraction": 0.81906, "kkt_violation": 3.3931191190106347e-15},
+    "unconstrained_fit": {
+      "logp": -271434.5686638807,
+      "n_included": 2948,
+      "phi": 0.029102471726148865
+    }
+  },
+  "H4": {
+    "configuration": {"genes": 30, "n_baseline": 3},
+    "gradient": {
+      "eps": 1e-06,
+      "logp": -157.83871876398436,
+      "max_relative_error": 1.5195865898931515e-08,
+      "n_checks": 10
+    },
+    "mask_feasibility": {
+      "L=1": {
+        "0.2": {"error": "initial state is not feasible: the log density is -inf", "status": "infeasible"},
+        "0.4": {"error": "initial state is not feasible: the log density is -inf", "status": "infeasible"}
+      },
+      "L=2": {
+        "0.2": {"error": "initial state is not feasible: the log density is -inf", "status": "infeasible"},
+        "0.4": {"error": "initial state is not feasible: the log density is -inf", "status": "infeasible"}
+      }
+    },
+    "masked_projector": {
+      "max_excluded_entry": 0.0,
+      "max_orthogonality_violation": 1.0566137663784204e-14,
+      "runs": []
+    },
+    "noise_levels": {
+      "by_phi": {
+        "phi_1": {"angle": {"max": 22.34, "mean": 9.387950831894146, "min": 4.94, "n": 6, "sd": 7.02}, "n_infeasible": 0},
+        "phi_100": {"angle": {"max": 12.80, "mean": 6.318087632012561, "min": 3.26, "n": 6, "sd": 3.78}, "n_infeasible": 0}
+      },
+      "runs": []
+    },
+    "spike_enforcement": {"max_change": 0.0, "n_excluded_moved": 5}
+  }
+}

@@ -5,7 +5,7 @@ PYTHON   ?= python3
 TARGET    = manuscript
 SUPP      = supplementary
 
-.PHONY: all pdf supplementary tables reports check test clean check-tex
+.PHONY: all pdf supplementary tables reports check test clean check-tex adapt
 
 all: tables pdf supplementary
 
@@ -13,12 +13,18 @@ pdf: $(TARGET).pdf
 supplementary: $(SUPP).pdf
 
 # ----------------------------------------------------------------
-# Results collection: experiments/*/results.json -> tables/ and
-# reports/.  Generated files are committed so the PDF builds from a
-# checkout that has no experiment worktrees; rerun this to refresh.
+# Results collection: experiments/*/results.json -> results/ ->
+# tables/ and reports/.  The adapter normalises each experiment's
+# native JSON into the manuscript schema (results/ is git-ignored);
+# the collector prefers those adapted files.  Generated tables and
+# reports are committed so the PDF builds from a checkout that has
+# no experiment worktrees; rerun this to refresh.
 # ----------------------------------------------------------------
-tables:
+tables: adapt
 	$(PYTHON) scripts/collect_results.py
+
+adapt:
+	$(PYTHON) scripts/adapt_results.py
 
 reports: tables
 

@@ -1,13 +1,92 @@
 \begin{table}[htbp]
   \centering
-  \caption{\textbf{PLACEHOLDER} - E1 results have not been collected yet.}
+  \caption{Geometry, priors and convergence of the baseline model. 1 experiment(s), 80 record(s), rendered by \texttt{collect\_results.py}.}
   \label{tab:e1}
   \small
-  \begin{tabular}{@{}p{0.92\textwidth}@{}}
+  \begin{tabular}{@{}p{0.09\textwidth} p{0.09\textwidth} p{0.13\textwidth} p{0.13\textwidth} p{0.32\textwidth} p{0.10\textwidth}@{}}
     \toprule
-    \textbf{Status} \\
+    \textbf{Experiment} & \textbf{Hypothesis} & \textbf{Metric} & \textbf{Value} & \textbf{Configuration} & \textbf{Verdict} \\
     \midrule
-    \multicolumn{1}{@{}p{0.88\textwidth}@{}}{\textbf{PENDING} - no experiment directory produced a \texttt{results.json} for E1. This table is a placeholder, not a result: run \texttt{make tables} once the experiment branch has landed.} \\
+    \texttt{e1-geometry} & H1 & \texttt{fake\_divergences\_total} & 0 & chains=4; config=baseline; dataset=fake; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H1 & \texttt{recovery\_h0\_cosine} & 0.8637879007054924 & chains=4; config=baseline; dataset=fake; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H1 & \texttt{recovery\_gamma\_cosine} & 0.6637123159977273 & chains=4; config=baseline; dataset=fake; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H1 & \texttt{divergences\_total} & 174 & chains=4; config=baseline; dataset=real; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H1 & \texttt{rhat\_max} & 1.8431909064045517 & chains=4; config=baseline; dataset=real; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H1 & \texttt{ess\_min} & 7.211358282651567 & chains=4; config=baseline; dataset=real; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H1 & \texttt{ppc\_rejected} & 9 & chains=4; config=baseline; dataset=real; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H1 & \texttt{ppc\_median\_p} & 0.435 & chains=4; config=baseline; dataset=real; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H1 & \texttt{fake\_divergences\_total} & 0 & chains=4; config=h1-softplus; dataset=fake; draws=400; fake\_chains=2; link=softplus; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H1 & \texttt{recovery\_h0\_cosine} & 0.8903282557388694 & chains=4; config=h1-softplus; dataset=fake; draws=400; fake\_chains=2; link=softplus; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H1 & \texttt{recovery\_gamma\_cosine} & 0.6937630585580901 & chains=4; config=h1-softplus; dataset=fake; draws=400; fake\_chains=2; link=softplus; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H1 & \texttt{divergences\_total} & 40 & chains=4; config=h1-softplus; dataset=real; draws=400; fake\_chains=2; link=softplus; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H1 & \texttt{rhat\_max} & 1.6909696321482166 & chains=4; config=h1-softplus; dataset=real; draws=400; fake\_chains=2; link=softplus; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H1 & \texttt{ess\_min} & 10.10898252313491 & chains=4; config=h1-softplus; dataset=real; draws=400; fake\_chains=2; link=softplus; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H1 & \texttt{ppc\_rejected} & 9 & chains=4; config=h1-softplus; dataset=real; draws=400; fake\_chains=2; link=softplus; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H1 & \texttt{ppc\_median\_p} & 0.4625 & chains=4; config=h1-softplus; dataset=real; draws=400; fake\_chains=2; link=softplus; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H2 & \texttt{fake\_divergences\_total} & 0 & chains=4; config=baseline; dataset=fake; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H2 & \texttt{recovery\_h0\_cosine} & 0.8637879007054924 & chains=4; config=baseline; dataset=fake; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H2 & \texttt{recovery\_gamma\_cosine} & 0.6637123159977273 & chains=4; config=baseline; dataset=fake; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H2 & \texttt{divergences\_total} & 174 & chains=4; config=baseline; dataset=real; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H2 & \texttt{rhat\_max} & 1.8431909064045517 & chains=4; config=baseline; dataset=real; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H2 & \texttt{ess\_min} & 7.211358282651567 & chains=4; config=baseline; dataset=real; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H2 & \texttt{ppc\_rejected} & 9 & chains=4; config=baseline; dataset=real; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H2 & \texttt{ppc\_median\_p} & 0.435 & chains=4; config=baseline; dataset=real; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H2 & \texttt{fake\_divergences\_total} & 0 & chains=4; config=h2-phi-per-programme; dataset=fake; dispersion=per-programme; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H2 & \texttt{recovery\_h0\_cosine} & 0.8903806474995767 & chains=4; config=h2-phi-per-programme; dataset=fake; dispersion=per-programme; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H2 & \texttt{recovery\_gamma\_cosine} & 0.7193105746060545 & chains=4; config=h2-phi-per-programme; dataset=fake; dispersion=per-programme; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H2 & \texttt{divergences\_total} & 129 & chains=4; config=h2-phi-per-programme; dataset=real; dispersion=per-programme; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H2 & \texttt{rhat\_max} & 1.6892741243512195 & chains=4; config=h2-phi-per-programme; dataset=real; dispersion=per-programme; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H2 & \texttt{ess\_min} & 7.782913538443856 & chains=4; config=h2-phi-per-programme; dataset=real; dispersion=per-programme; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H2 & \texttt{ppc\_rejected} & 6 & chains=4; config=h2-phi-per-programme; dataset=real; dispersion=per-programme; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H2 & \texttt{ppc\_median\_p} & 0.488125 & chains=4; config=h2-phi-per-programme; dataset=real; dispersion=per-programme; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H3 & \texttt{fake\_divergences\_total} & 0 & chains=4; config=baseline; dataset=fake; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H3 & \texttt{recovery\_h0\_cosine} & 0.8637879007054924 & chains=4; config=baseline; dataset=fake; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H3 & \texttt{recovery\_gamma\_cosine} & 0.6637123159977273 & chains=4; config=baseline; dataset=fake; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H3 & \texttt{divergences\_total} & 174 & chains=4; config=baseline; dataset=real; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H3 & \texttt{rhat\_max} & 1.8431909064045517 & chains=4; config=baseline; dataset=real; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H3 & \texttt{ess\_min} & 7.211358282651567 & chains=4; config=baseline; dataset=real; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H3 & \texttt{ppc\_rejected} & 9 & chains=4; config=baseline; dataset=real; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H3 & \texttt{ppc\_median\_p} & 0.435 & chains=4; config=baseline; dataset=real; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H3 & \texttt{fake\_divergences\_total} & 0 & alpha0=20.0; chains=4; config=h3-alpha20; dataset=fake; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H3 & \texttt{recovery\_h0\_cosine} & 0.8597267693249212 & alpha0=20.0; chains=4; config=h3-alpha20; dataset=fake; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H3 & \texttt{recovery\_gamma\_cosine} & 0.3523666435743986 & alpha0=20.0; chains=4; config=h3-alpha20; dataset=fake; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H3 & \texttt{divergences\_total} & 102 & alpha0=20.0; chains=4; config=h3-alpha20; dataset=real; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H3 & \texttt{rhat\_max} & 1.6432598688524322 & alpha0=20.0; chains=4; config=h3-alpha20; dataset=real; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H3 & \texttt{ess\_min} & 5.108088765033833 & alpha0=20.0; chains=4; config=h3-alpha20; dataset=real; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H3 & \texttt{ppc\_rejected} & 6 & alpha0=20.0; chains=4; config=h3-alpha20; dataset=real; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H3 & \texttt{ppc\_median\_p} & 0.4625 & alpha0=20.0; chains=4; config=h3-alpha20; dataset=real; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H3 & \texttt{fake\_divergences\_total} & 0 & chains=4; config=h3-gamma-sd025; dataset=fake; draws=400; fake\_chains=2; gamma\_sd=0.25; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H3 & \texttt{recovery\_h0\_cosine} & 0.8632837644681044 & chains=4; config=h3-gamma-sd025; dataset=fake; draws=400; fake\_chains=2; gamma\_sd=0.25; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H3 & \texttt{recovery\_gamma\_cosine} & 0.6290590013483514 & chains=4; config=h3-gamma-sd025; dataset=fake; draws=400; fake\_chains=2; gamma\_sd=0.25; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H3 & \texttt{divergences\_total} & 83 & chains=4; config=h3-gamma-sd025; dataset=real; draws=400; fake\_chains=2; gamma\_sd=0.25; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H3 & \texttt{rhat\_max} & 1.3555825089252818 & chains=4; config=h3-gamma-sd025; dataset=real; draws=400; fake\_chains=2; gamma\_sd=0.25; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H3 & \texttt{ess\_min} & 13.382883938809922 & chains=4; config=h3-gamma-sd025; dataset=real; draws=400; fake\_chains=2; gamma\_sd=0.25; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H3 & \texttt{ppc\_rejected} & 9 & chains=4; config=h3-gamma-sd025; dataset=real; draws=400; fake\_chains=2; gamma\_sd=0.25; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H3 & \texttt{ppc\_median\_p} & 0.420625 & chains=4; config=h3-gamma-sd025; dataset=real; draws=400; fake\_chains=2; gamma\_sd=0.25; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H4 & \texttt{fake\_divergences\_total} & 0 & chains=4; config=baseline; dataset=fake; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H4 & \texttt{recovery\_h0\_cosine} & 0.8637879007054924 & chains=4; config=baseline; dataset=fake; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H4 & \texttt{recovery\_gamma\_cosine} & 0.6637123159977273 & chains=4; config=baseline; dataset=fake; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H4 & \texttt{divergences\_total} & 174 & chains=4; config=baseline; dataset=real; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H4 & \texttt{rhat\_max} & 1.8431909064045517 & chains=4; config=baseline; dataset=real; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H4 & \texttt{ess\_min} & 7.211358282651567 & chains=4; config=baseline; dataset=real; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H4 & \texttt{ppc\_rejected} & 9 & chains=4; config=baseline; dataset=real; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H4 & \texttt{ppc\_median\_p} & 0.435 & chains=4; config=baseline; dataset=real; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H4 & \texttt{fake\_divergences\_total} & 0 & chains=4; config=h4-fixed-u; dataset=fake; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H4 & \texttt{recovery\_h0\_cosine} & 0.976796162874701 & chains=4; config=h4-fixed-u; dataset=fake; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H4 & \texttt{recovery\_gamma\_cosine} & 0.8275694515785763 & chains=4; config=h4-fixed-u; dataset=fake; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H4 & \texttt{divergences\_total} & 0 & chains=4; config=h4-fixed-u; dataset=real; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H4 & \texttt{rhat\_max} & 1.1167142974172937 & chains=4; config=h4-fixed-u; dataset=real; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H4 & \texttt{ess\_min} & 44.38600729055586 & chains=4; config=h4-fixed-u; dataset=real; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H4 & \texttt{ppc\_rejected} & 25 & chains=4; config=h4-fixed-u; dataset=real; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H4 & \texttt{ppc\_median\_p} & 0.045625 & chains=4; config=h4-fixed-u; dataset=real; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H4 & \texttt{fake\_divergences\_total} & 0 & chains=4; config=h4b-fixed-u-posterior; dataset=fake; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H4 & \texttt{recovery\_h0\_cosine} & 0.885583209938599 & chains=4; config=h4b-fixed-u-posterior; dataset=fake; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H4 & \texttt{recovery\_gamma\_cosine} & 0.625226538136438 & chains=4; config=h4b-fixed-u-posterior; dataset=fake; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H4 & \texttt{divergences\_total} & 0 & chains=4; config=h4b-fixed-u-posterior; dataset=real; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H4 & \texttt{rhat\_max} & 1.8326173531914105 & chains=4; config=h4b-fixed-u-posterior; dataset=real; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H4 & \texttt{ess\_min} & 9.983937354962816 & chains=4; config=h4b-fixed-u-posterior; dataset=real; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H4 & \texttt{ppc\_rejected} & 42 & chains=4; config=h4b-fixed-u-posterior; dataset=real; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
+    \texttt{e1-geometry} & H4 & \texttt{ppc\_median\_p} & 0.0 & chains=4; config=h4b-fixed-u-posterior; dataset=real; draws=400; fake\_chains=2; maxdepth=8; seed=0; target\_accept=0.95; warmup=800 & recorded \\
     \bottomrule
   \end{tabular}
 \end{table}

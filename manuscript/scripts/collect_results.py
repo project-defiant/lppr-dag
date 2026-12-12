@@ -7,6 +7,10 @@ default), validates every file against the schema documented in
 ``manuscript/tables/`` and converts each experiment's ``report.md`` into
 ``manuscript/reports/``.
 
+Adapted results written by ``adapt_results.py`` into ``manuscript/results/``
+take precedence over an experiment's native ``results.json``; the report is
+still read from the experiment directory.
+
 The collector is deliberately dependency-free (standard library only) so it
 runs in a bare checkout.  It never invents a result: a family without a
 ``results.json`` gets a table that says PLACEHOLDER in the caption and in the
@@ -65,6 +69,7 @@ class Experiment:
     warnings: list[str] = field(default_factory=list)
     has_results: bool = False
     has_report: bool = False
+    results_path: Path | None = None
 
     @property
     def sort_key(self) -> tuple[int, str]:
@@ -191,7 +196,8 @@ def render_experiment_table(experiment: Experiment, root: Path) -> str:
             f"{_tt(experiment.identifier)} has a report but no "
             f"{_tt('results.json')}",
             "tab:" + experiment.identifier.replace("_", "-") + "-pending")
-    source = _tt(_display(experiment.directory / "results.json", root))
+    source = _tt(_display(
+        experiment.results_path or experiment.directory / "results.json", root))
     if experiment.errors:
         rows = [[_tt(error)] for error in experiment.errors]
         return _table(
@@ -305,16 +311,23 @@ def render_pending_report(family: str, identifier: str) -> str:
 # --------------------------------------------------------------------- driver
 
 
-def _discover(experiments_dir: Path) -> list[Experiment]:
+def _discover(experiments_dir: Path,
+              adapted_dir: Path | None = None) -> list[Experiment]:
     experiments: list[Experiment] = []
     if not experiments_dir.is_dir():
         return experiments
     for directory in sorted(path for path in experiments_dir.iterdir() if path.is_dir()):
         experiment = Experiment(identifier=directory.name, directory=directory)
-        results_path = directory / "results.json"
+        # Adapted results (manuscript/results/<id>.json, written by
+        # adapt_results.py) take precedence over the experiment's native file;
+        # the report is always read from the experiment directory.
+        adapted = adapted_dir / f"{directory.name}.json" if adapted_dir else None
+        results_path = adapted if adapted is not None and adapted.is_file() \
+            else directory / "results.json"
         experiment.has_report = (directory / "report.md").is_file()
         if results_path.is_file():
             experiment.has_results = True
+            experiment.results_path = results_path
             try:
                 data = json.loads(results_path.read_text(encoding="utf-8"))
             except (json.JSONDecodeError, OSError) as error:
@@ -337,9 +350,10 @@ def _discover(experiments_dir: Path) -> list[Experiment]:
 
 
 def collect(experiments_dir: Path, tables_dir: Path, reports_dir: Path,
-            check_only: bool = False) -> int:
+            check_only: bool = False,
+            adapted_dir: Path | None = None) -> int:
     """Run the collection.  Returns the number of invalid results files."""
-    experiments = _discover(experiments_dir)
+    experiments = _discover(experiments_dir, adapted_dir)
     root = experiments_dir.parent
     invalid = sum(1 for experiment in experiments if experiment.errors)
     for experiment in experiments:
@@ -437,6 +451,12 @@ def main(argv: list[str] | None = None) -> int:
                         default=repository_root / "experiments",
                         help="directory holding the experiment worktrees' output "
                              "(default: %(default)s)")
+    parser.add_argument("--adapted", type=Path,
+                        default=manuscript_dir / "results",
+                        help="directory of adapted results written by "
+                             "adapt_results.py, keyed by experiment id; a file "
+                             "there takes precedence over the experiment's "
+                             "native results.json (default: %(default)s)")
     parser.add_argument("--tables", type=Path, default=manuscript_dir / "tables")
     parser.add_argument("--reports", type=Path, default=manuscript_dir / "reports")
     parser.add_argument("--check", action="store_true",
@@ -444,7 +464,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--fail-on-invalid", action="store_true",
                         help="exit 1 when a results.json fails validation")
     args = parser.parse_args(argv)
-    invalid = collect(args.experiments, args.tables, args.reports, check_only=args.check)
+    invalid = collect(args.experiments, args.tables, args.reports,
+                      check_only=args.check, adapted_dir=args.adapted)
     return 1 if (invalid and args.fail_on_invalid) else 0
 
 
