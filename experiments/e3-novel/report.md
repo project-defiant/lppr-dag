@@ -147,8 +147,12 @@ subsets or are below the HVG cut).
 - The ISG set is nonetheless enriched in the residual: 0.40 precision@20
   against a 205/1500 = 0.137 base rate (2.9x).
 - The **constrained** arm is **infeasible** on this dense real `H0`:
-  `initial state is not feasible: the log density is -inf`.  This is the
-  same L = 1 limitation as in H1, now on real data.
+  `initial state is not feasible: the log density is -inf`.  H3 uses
+  `L = 2`, so this is *not* the L = 1 sign argument of H1: at L > 1 the mean
+  can be positive even when single `dH` rows are signed.  H4's feasibility
+  check also refuses at `L = 2`, so the only recorded fact is the refusal of
+  the current initialisation; its root cause is the mean-positivity
+  requirement, not the number of programmes.
 - The unconstrained fit estimates `phi = 0.029` (heavy overfitting) and
   includes 2948 of 3000 entries despite the novelty prior.
 
@@ -168,18 +172,24 @@ component is therefore inconclusive, leaning negative.
   `H0` are both covered.
 - **Spike enforcement**: moving 5 excluded raw coordinates to `1e3` changes
   `dH` by exactly `0.0`.
-- **Gradient under a mask**: finite differences of `logp` for random `A` and
-  `V` coordinates agree with `logp_grad` to `0.0` relative error at
-  `eps = 1e-6`.
+- **Gradient under a mask**: on a feasible state built from `simulate_novel`
+  (`logp = -157.8`), finite differences of `logp` for `A` and `V`
+  coordinates agree with `logp_grad` with maximum relative error `1.5e-8` at
+  `eps = 1e-6` (10 checks).  The check now raises on a non-finite finite
+  difference instead of silently returning zero; the previous version ran on
+  an infeasible state (`logp = -inf`), where every gradient entry is zero and
+  every finite difference is NaN, and reported a false pass.
 - **Noise levels** (L = 1, 2 seeds x 3 size-factor scales): loading angle
   (deg, mean +- sd) at `phi = 1`: 9.4 +- 7.0; `phi = 5`: 6.7 +- 2.8;
   `phi = 20`: 4.2 +- 1.0; `phi = 100`: 6.3 +- 3.8.  No infeasible fits.
   Recovery degrades at low dispersion, where the counts are noisiest.
 - **Mask feasibility on a dense `H0`**: the initial state is infeasible for
-  every mask fraction tested (1.0, 0.8, 0.6, 0.4, 0.2).  With `L = 1`, `V > 0`
-  forces `dH >= 0`, and a non-zero non-negative vector orthogonal to a dense
-  positive `H0` does not exist; the masked projected start violates the mean
-  positivity.  This is the root cause of the H3 constrained-arm refusal.
+  every mask fraction tested (1.0, 0.8, 0.6, 0.4, 0.2), at **both** `L = 1`
+  and `L = 2`.  At `L = 1` the reason is explicit: `V > 0` forces
+  `dH >= 0`, and no non-zero non-negative vector is orthogonal to a dense
+  positive `H0`.  That sign argument does not apply at `L = 2`; the recorded
+  fact there is the refusal itself, caused by the mean-positivity
+  requirement on the projected initial state.
 
 **Verdict.** The masked projector and the spike are numerically exact and the
 masked gradient is correct.  Noise hurts at low dispersion as expected.  The
@@ -189,8 +199,10 @@ dense `H0`.
 ## Limitations and open questions
 
 1. `L = 1` on a dense `H0` has (essentially) an empty feasible set because
-   `V > 0` makes `sign(mu) = sign(dH)`.  A single novel programme therefore
-   needs `L >= 2` or a non-negative parameterisation of `dH`.
+   `V > 0` makes `sign(mu) = sign(dH)`.  At `L = 2` the initial state is
+   still refused (H3 and H4), so raising `L` alone does not rescue real-data
+   fits: the model needs a parameterisation whose mean is positive by
+   construction.
 2. MAP fitting is still fragile: even after the L-BFGS change, on the hard H2
    problem the truth state has a log density about 200 nats above the fitted
    one; the optimiser stops at the feasibility boundary.  A sampler or a

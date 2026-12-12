@@ -107,59 +107,82 @@ def spike_enforcement(seed: int = 0) -> dict:
 
 
 def gradient_check(seed: int = 1) -> dict:
+    """Finite differences against the analytic gradient on a feasible state.
+
+    The state is built from :func:`simulate_novel` (positive ``dH`` outside
+    the sparse ``H0`` support, Dirichlet ``V``), so ``logp`` is finite.  A
+    state that is not feasible makes every gradient entry zero and every
+    finite difference NaN; that is an error here, not a pass.
+    """
     rng = np.random.default_rng(seed)
-    h0 = dense_h0(seed)
-    n_cells = 6
-    residual = rng.poisson(3.0, size=(n_cells, GENES)).astype(float)
-    size_factor = rng.uniform(0.5, 2.0, n_cells)
+    h0 = np.zeros((2, 36))
+    h0[0, 0:8] = rng.gamma(2.0, 1.0, 8)
+    h0[1, 4:12] = rng.gamma(2.0, 1.0, 8)
+    d_h = np.zeros((1, 36))
+    d_h[0, 16:28] = rng.gamma(2.0, 1.0, 12)
+    sim = simulate_novel(
+        rng, h0=h0, d_h=d_h, n_cells=6, n_treated=4, n_types=2, phi=10.0
+    )
+    included = np.ones((1, 36), dtype=bool)
+    included[0, :12] = False  # H0 support: excluded, so dH stays positive
     model = M.model_from_arrays(
-        residual=residual,
-        size_factor=size_factor,
-        treated=np.ones(n_cells, dtype=bool),
+        residual=sim.residual,
+        size_factor=sim.size_factor,
+        treated=sim.treated,
         h0=h0,
-        n_novel=2,
+        n_novel=1,
         n_types=2,
-        priors=M.NovelPriors(),
+        priors=sim.priors,
     )
-    included = random_mask(rng, 2, 0.7)
-    v = rng.dirichlet(np.ones(2), size=n_cells)
     state = M.State(
-        a=np.abs(rng.normal(size=(2, GENES))) + 0.5,
-        v=v,
-        phi=5.0,
-        nu0=np.zeros(2),
-        gamma1=np.zeros((2, 2)),
-        beta=np.zeros((N_BASELINE, 2)),
+        a=sim.d_h.copy(),
+        v=sim.v.copy(),
+        phi=sim.phi,
+        nu0=sim.nu0.copy(),
+        gamma1=sim.gamma1.copy(),
+        beta=sim.beta.copy(),
     )
-    cell_type = rng.integers(0, 2, n_cells)
-    baseline_usage = rng.dirichlet(np.ones(N_BASELINE), size=n_cells)
-    _, grad = model.logp_grad(state, cell_type, baseline_usage, included)
+    value, grad = model.logp_grad(
+        state, sim.cell_type, sim.baseline_usage, included
+    )
+    if not np.isfinite(value):
+        raise RuntimeError("gradient check state is not feasible: logp = -inf")
 
     eps = 1e-6
-    worst = 0.0
-    for _ in range(6):
-        row, gene = rng.integers(0, 2), rng.integers(0, GENES)
+    errors = []
+    # Perturb only coordinates where the state's dH is clearly positive:
+    # elsewhere a perturbation can push the mean negative and make both the
+    # density and the finite difference -inf/NaN.
+    d_h_state = model.d_h(state.a, included)[0]
+    for gene in np.argsort(-d_h_state)[:6]:
         plus, minus = state.a.copy(), state.a.copy()
-        plus[row, gene] += eps
-        minus[row, gene] -= eps
+        plus[0, gene] += eps
+        minus[0, gene] -= eps
         fd = (
-            model.logp(state.with_(a=plus), cell_type, baseline_usage, included)
-            - model.logp(state.with_(a=minus), cell_type, baseline_usage, included)
+            model.logp(state.with_(a=plus), sim.cell_type, sim.baseline_usage, included)
+            - model.logp(state.with_(a=minus), sim.cell_type, sim.baseline_usage, included)
         ) / (2 * eps)
-        analytic = grad.a[row, gene]
-        worst = max(worst, abs(fd - analytic) / max(1.0, abs(fd), abs(analytic)))
-    for _ in range(4):
-        cell, programme = rng.integers(0, n_cells), rng.integers(0, 2)
+        if not np.isfinite(fd):
+            raise RuntimeError(f"non-finite finite difference for a[0, {gene}]: {fd}")
+        errors.append(abs(fd - grad.a[0, gene]) / max(1.0, abs(fd), abs(grad.a[0, gene])))
+    for cell in np.flatnonzero(sim.treated)[:4]:
         plus, minus = state.v.copy(), state.v.copy()
-        plus[cell, programme] += eps
-        minus[cell, programme] -= eps
+        plus[cell, 0] += eps
+        minus[cell, 0] -= eps
         fd = (
-            model.logp(state.with_(v=plus), cell_type, baseline_usage, included)
-            - model.logp(state.with_(v=minus), cell_type, baseline_usage, included)
+            model.logp(state.with_(v=plus), sim.cell_type, sim.baseline_usage, included)
+            - model.logp(state.with_(v=minus), sim.cell_type, sim.baseline_usage, included)
         ) / (2 * eps)
-        analytic = grad.v[cell, programme]
-        worst = max(worst, abs(fd - analytic) / max(1.0, abs(fd), abs(analytic)))
-    return {"max_relative_error": float(worst), "eps": eps}
+        if not np.isfinite(fd):
+            raise RuntimeError(f"non-finite finite difference for v[{cell}, 0]: {fd}")
+        errors.append(abs(fd - grad.v[cell, 0]) / max(1.0, abs(fd), abs(grad.v[cell, 0])))
+    error = float(np.max(errors))
+    return {
+        "max_relative_error": error,
+        "n_checks": len(errors),
+        "logp": float(value),
+        "eps": eps,
+    }
 
 
 def noise_levels(seeds: list[int]) -> dict:
@@ -239,7 +262,7 @@ def noise_levels(seeds: list[int]) -> dict:
 
 
 def mask_feasibility(seed: int = 0) -> dict:
-    """How tight a mask on a dense H0 can the initial state survive?"""
+    """How tight a mask on a dense H0 can the initial state survive, per L?"""
     rng = np.random.default_rng(seed)
     h0 = dense_h0(seed)
     n_cells = 40
@@ -249,32 +272,43 @@ def mask_feasibility(seed: int = 0) -> dict:
     cell_type = np.zeros(n_cells, dtype=int)
     baseline_usage = rng.dirichlet(np.ones(N_BASELINE), size=n_cells)
     records = {}
-    for fraction in (1.0, 0.8, 0.6, 0.4, 0.2):
-        included = random_mask(rng, 1, fraction)
-        model = M.model_from_arrays(
-            residual=residual,
-            size_factor=size_factor,
-            treated=treated,
-            h0=h0,
-            n_novel=1,
-            n_types=1,
-            priors=M.NovelPriors(),
-        )
-        init = M.initial_state_from_residual(
-            residual, treated, h0, 1, 1, np.random.default_rng(seed), scale=0.3
-        )
-        try:
-            M.fit_map(
-                model,
-                init,
-                cell_type,
-                baseline_usage,
-                included,
-                M.FitConfig(max_iter=50),
+    for n_novel in (1, 2):
+        records[f"L={n_novel}"] = {}
+        for fraction in (1.0, 0.8, 0.6, 0.4, 0.2):
+            included = random_mask(rng, n_novel, fraction)
+            model = M.model_from_arrays(
+                residual=residual,
+                size_factor=size_factor,
+                treated=treated,
+                h0=h0,
+                n_novel=n_novel,
+                n_types=1,
+                priors=M.NovelPriors(),
             )
-            records[f"{fraction:.1f}"] = {"status": "feasible"}
-        except ValueError as error:
-            records[f"{fraction:.1f}"] = {"status": "infeasible", "error": str(error)}
+            init = M.initial_state_from_residual(
+                residual,
+                treated,
+                h0,
+                n_novel,
+                1,
+                np.random.default_rng(seed),
+                scale=0.3,
+            )
+            try:
+                M.fit_map(
+                    model,
+                    init,
+                    cell_type,
+                    baseline_usage,
+                    included,
+                    M.FitConfig(max_iter=50),
+                )
+                records[f"L={n_novel}"][f"{fraction:.1f}"] = {"status": "feasible"}
+            except ValueError as error:
+                records[f"L={n_novel}"][f"{fraction:.1f}"] = {
+                    "status": "infeasible",
+                    "error": str(error),
+                }
     return records
 
 

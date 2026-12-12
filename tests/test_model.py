@@ -7,6 +7,7 @@ import numpy as np
 from lppr_dag.model import (
     FitConfig,
     NovelPriors,
+    State,
     fit_map,
     initial_state_from_residual,
     model_from_arrays,
@@ -102,6 +103,62 @@ def test_fit_is_deterministic_for_a_fixed_start() -> None:
 
     np.testing.assert_array_equal(first.state.a, second.state.a)
     assert first.logp == second.logp
+
+
+def test_masked_gradient_matches_finite_differences_on_a_feasible_state() -> None:
+    # The state must be feasible: at an infeasible one logp is -inf, every
+    # gradient entry is zero and the finite differences are NaN, which a
+    # careless max() turns into a false pass.
+    sim = _problem(seed=9)
+    n_genes = sim.h0.shape[1]
+    included = np.ones((1, n_genes), dtype=bool)
+    included[0, :6] = False  # exclude the H0 support; dH stays non-negative
+    model = model_from_arrays(
+        residual=sim.residual,
+        size_factor=sim.size_factor,
+        treated=sim.treated,
+        h0=sim.h0,
+        n_novel=1,
+        n_types=sim.n_types,
+        priors=sim.priors,
+    )
+    state = State(
+        a=sim.d_h.copy(),
+        v=sim.v.copy(),
+        phi=sim.phi,
+        nu0=sim.nu0.copy(),
+        gamma1=sim.gamma1.copy(),
+        beta=sim.beta.copy(),
+    )
+    value, grad = model.logp_grad(
+        state, sim.cell_type, sim.baseline_usage, included
+    )
+    assert np.isfinite(value)
+
+    eps = 1e-6
+    errors = []
+    for gene in np.flatnonzero(included[0])[:5]:
+        plus, minus = state.a.copy(), state.a.copy()
+        plus[0, gene] += eps
+        minus[0, gene] -= eps
+        fd = (
+            model.logp(state.with_(a=plus), sim.cell_type, sim.baseline_usage, included)
+            - model.logp(state.with_(a=minus), sim.cell_type, sim.baseline_usage, included)
+        ) / (2 * eps)
+        assert np.isfinite(fd)
+        errors.append(abs(fd - grad.a[0, gene]) / max(1.0, abs(fd)))
+    for cell in np.flatnonzero(sim.treated)[:3]:
+        plus, minus = state.v.copy(), state.v.copy()
+        plus[cell, 0] += eps
+        minus[cell, 0] -= eps
+        fd = (
+            model.logp(state.with_(v=plus), sim.cell_type, sim.baseline_usage, included)
+            - model.logp(state.with_(v=minus), sim.cell_type, sim.baseline_usage, included)
+        ) / (2 * eps)
+        assert np.isfinite(fd)
+        errors.append(abs(fd - grad.v[cell, 0]) / max(1.0, abs(fd)))
+    assert np.all(np.isfinite(errors))
+    assert max(errors) < 1e-4
 
 
 def _hard_problem():

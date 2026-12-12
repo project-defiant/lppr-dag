@@ -14210,28 +14210,54 @@
     },
     "gradient": {
       "eps": 1e-06,
-      "max_relative_error": 0.0
+      "logp": -157.83871876398436,
+      "max_relative_error": 1.5195865898931515e-08,
+      "n_checks": 10
     },
     "mask_feasibility": {
-      "0.2": {
-        "error": "initial state is not feasible: the log density is -inf",
-        "status": "infeasible"
+      "L=1": {
+        "0.2": {
+          "error": "initial state is not feasible: the log density is -inf",
+          "status": "infeasible"
+        },
+        "0.4": {
+          "error": "initial state is not feasible: the log density is -inf",
+          "status": "infeasible"
+        },
+        "0.6": {
+          "error": "initial state is not feasible: the log density is -inf",
+          "status": "infeasible"
+        },
+        "0.8": {
+          "error": "initial state is not feasible: the log density is -inf",
+          "status": "infeasible"
+        },
+        "1.0": {
+          "error": "initial state is not feasible: the log density is -inf",
+          "status": "infeasible"
+        }
       },
-      "0.4": {
-        "error": "initial state is not feasible: the log density is -inf",
-        "status": "infeasible"
-      },
-      "0.6": {
-        "error": "initial state is not feasible: the log density is -inf",
-        "status": "infeasible"
-      },
-      "0.8": {
-        "error": "initial state is not feasible: the log density is -inf",
-        "status": "infeasible"
-      },
-      "1.0": {
-        "error": "initial state is not feasible: the log density is -inf",
-        "status": "infeasible"
+      "L=2": {
+        "0.2": {
+          "error": "initial state is not feasible: the log density is -inf",
+          "status": "infeasible"
+        },
+        "0.4": {
+          "error": "initial state is not feasible: the log density is -inf",
+          "status": "infeasible"
+        },
+        "0.6": {
+          "error": "initial state is not feasible: the log density is -inf",
+          "status": "infeasible"
+        },
+        "0.8": {
+          "error": "initial state is not feasible: the log density is -inf",
+          "status": "infeasible"
+        },
+        "1.0": {
+          "error": "initial state is not feasible: the log density is -inf",
+          "status": "infeasible"
+        }
       }
     },
     "masked_projector": {
