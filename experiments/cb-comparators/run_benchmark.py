@@ -261,7 +261,6 @@ def method_cellot(train: dict, groups: list[dict], x: np.ndarray, data: dict, **
     )
 
     torch.manual_seed(SEED)
-    torch.set_num_threads(8)
     rng = np.random.default_rng(SEED)
     fit = np.flatnonzero(train["fit"])
     ctrl = fit[data["condition"][fit] == 0]
@@ -293,7 +292,7 @@ def method_cellot(train: dict, groups: list[dict], x: np.ndarray, data: dict, **
         }
     )
     (f, g), opts = load_cellot_model(config)
-    n_iters, n_inner = 4000, 10
+    n_iters, n_inner = 1500, 5
     batch = min(256, source.shape[0], target.shape[0])
     for _ in range(n_iters):
         index = torch.randint(0, source.shape[0], (batch,))
@@ -312,13 +311,9 @@ def method_cellot(train: dict, groups: list[dict], x: np.ndarray, data: dict, **
         f.clamp_w()
 
     predictions = {}
-    rng = np.random.default_rng(SEED)
     for group in groups:
-        ctrl = group["ctrl"]
-        if ctrl.size > 200:
-            ctrl = rng.choice(ctrl, size=200, replace=False)
-        cells = torch.tensor(x[ctrl], dtype=torch.float32).requires_grad_(True)
-        treated = g.transport(cells).detach().numpy().clip(min=0.0)
+        cells = torch.tensor(x[group["ctrl"]], dtype=torch.float32).requires_grad_(True)
+        treated = g.transport(cells).detach().numpy()
         predictions[(group["donor"], group["cell_type"])] = {
             "pred": treated.mean(axis=0),
             "kind": "predictive",
