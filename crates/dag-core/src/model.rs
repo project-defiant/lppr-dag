@@ -63,6 +63,11 @@ pub struct BaselineModel<A: AnnotationTerm> {
     prior: BaselinePrior,
     options: BaselineOptions,
     layout: Layout,
+    /// Optional hard inclusion mask of `H0`, row-major `k x g`.
+    ///
+    /// An excluded entry is exactly zero: the loading softmax only
+    /// normalises included entries. `None` is the dense model.
+    h0_mask: Option<Vec<bool>>,
 }
 
 impl<A: AnnotationTerm> BaselineModel<A> {
@@ -131,7 +136,117 @@ impl<A: AnnotationTerm> BaselineModel<A> {
                 phi_prog,
                 dim,
             },
+            h0_mask: None,
         })
+    }
+
+    /// Attach a hard inclusion mask to `H0` (row-major `k x g`).
+    ///
+    /// Every programme must keep at least one included gene and every gene
+    /// at least one included programme, otherwise the column softmax has a
+    /// zero denominator or a programme vanishes from the model.
+    pub fn with_h0_mask(mut self, mask: Vec<bool>) -> Result<Self, DagError> {
+        let k = self.data.n_programmes();
+        let g = self.data.n_genes();
+        if mask.len() != k * g {
+            return Err(DagError::Data(format!(
+                "H0 mask has {} entries, expected {k} x {g}",
+                mask.len()
+            )));
+        }
+        for prog in 0..k {
+            if !mask[prog * g..(prog + 1) * g].iter().any(|z| *z) {
+                return Err(DagError::Data(format!(
+                    "H0 mask leaves programme {prog} empty"
+                )));
+            }
+        }
+        for gene in 0..g {
+            if !(0..k).any(|prog| mask[prog * g + gene]) {
+                return Err(DagError::Data(format!(
+                    "H0 mask leaves gene {gene} without a programme"
+                )));
+            }
+        }
+        self.h0_mask = Some(mask);
+        Ok(self)
+    }
+
+    /// The `H0` inclusion mask, when the model is sparse.
+    pub fn h0_mask(&self) -> Option<&[bool]> {
+        self.h0_mask.as_deref()
+    }
+
+    fn included(&self, prog: usize, gene: usize) -> bool {
+        match &self.h0_mask {
+            Some(mask) => mask[prog * self.data.n_genes() + gene],
+            None => true,
+        }
+    }
+
+    /// Posterior inclusion probability of every `H0` entry under a narrow
+    /// spike, used by the hard-EM mask update.
+    ///
+    /// The spike is the point mass at zero and the slab is the density of a
+    /// positive loading; with `z ~ Bernoulli(h0_pi)` the odds are
+    /// `pi/(1-pi) * N(h0; slab) / N(h0; spike)`.
+    pub fn h0_inclusion_probabilities(&self, h0: &[f64]) -> Vec<f64> {
+        let prior = &self.prior;
+        let log_odds_prior = (prior.h0_pi / (1.0 - prior.h0_pi)).ln();
+        h0.iter()
+            .map(|&value| {
+                let log_odds = log_odds_prior + normal_logp(value, prior.h0_slab)
+                    - normal_logp(value, prior.h0_spike);
+                if log_odds >= 0.0 {
+                    1.0 / (1.0 + (-log_odds).exp())
+                } else {
+                    let e = log_odds.exp();
+                    e / (1.0 + e)
+                }
+            })
+            .collect()
+    }
+
+    /// Hard-EM update of the `H0` mask from the posterior inclusion
+    /// probabilities at `h0`; returns the number of entries that changed.
+    ///
+    /// The update is repaired so that no programme and no gene is left
+    /// empty: the best entry of an emptied row or column is re-included.
+    pub fn update_h0_mask(&mut self, h0: &[f64]) -> usize {
+        let Some(current) = self.h0_mask.clone() else {
+            return 0;
+        };
+        let k = self.data.n_programmes();
+        let g = self.data.n_genes();
+        let odds = self.h0_inclusion_probabilities(h0);
+        let mut updated: Vec<bool> = odds.iter().map(|p| *p > 0.5).collect();
+        for prog in 0..k {
+            if !updated[prog * g..(prog + 1) * g].iter().any(|z| *z) {
+                let best = (0..g)
+                    .max_by(|a, b| {
+                        h0[prog * g + *a]
+                            .partial_cmp(&h0[prog * g + *b])
+                            .unwrap_or(std::cmp::Ordering::Equal)
+                    })
+                    .unwrap_or(0);
+                updated[prog * g + best] = true;
+            }
+        }
+        for gene in 0..g {
+            if !(0..k).any(|prog| updated[prog * g + gene]) {
+                let best = (0..k)
+                    .max_by(|a, b| {
+                        h0[*a * g + gene]
+                            .partial_cmp(&h0[*b * g + gene])
+                            .unwrap_or(std::cmp::Ordering::Equal)
+                    })
+                    .unwrap_or(0);
+                updated[best * g + gene] = true;
+            }
+        }
+        let changed = current.iter().zip(&updated).filter(|(a, b)| a != b).count();
+        self.h0_mask = Some(updated);
+        changed
     }
 
     /// The control-cell data.
@@ -312,13 +427,17 @@ impl<A: AnnotationTerm> BaselineModel<A> {
         for gene in 0..g {
             let mut max = f64::NEG_INFINITY;
             for prog in 0..k {
-                max = max.max(eta[prog * g + gene]);
+                if self.included(prog, gene) {
+                    max = max.max(eta[prog * g + gene]);
+                }
             }
             let mut sum = 0.0;
             for prog in 0..k {
-                let e = (eta[prog * g + gene] - max).exp();
-                h0[prog * g + gene] = e;
-                sum += e;
+                if self.included(prog, gene) {
+                    let e = (eta[prog * g + gene] - max).exp();
+                    h0[prog * g + gene] = e;
+                    sum += e;
+                }
             }
             for prog in 0..k {
                 h0[prog * g + gene] /= sum;
@@ -521,6 +640,13 @@ impl<A: AnnotationTerm> BaselineModel<A> {
         lp += self.annotation.log_prior(p.psi0);
         self.annotation
             .grad_prior(p.psi0, &mut grad[l.psi0..l.psi0 + k * a]);
+        if let Some(mask) = &self.h0_mask {
+            let log_pi = prior.h0_pi.ln();
+            let log_1m_pi = (1.0 - prior.h0_pi).ln();
+            for &z in mask {
+                lp += if z { log_pi } else { log_1m_pi };
+            }
+        }
         let mut d_eps = vec![0.0; k * g];
         for i in 0..k * g {
             let (lse, dl) = spike_slab(eps0[i], prior.eps0_pi, prior.eps0_spike, prior.eps0_slab);
@@ -601,9 +727,16 @@ impl<A: AnnotationTerm> BaselineModel<A> {
         for gene in 0..g {
             let mut dot = 0.0;
             for prog in 0..k {
-                dot += h0[prog * g + gene] * d_h0[prog * g + gene];
+                if self.included(prog, gene) {
+                    dot += h0[prog * g + gene] * d_h0[prog * g + gene];
+                }
             }
             for prog in 0..k {
+                if !self.included(prog, gene) {
+                    // The entry is a structural zero: its logit does not
+                    // enter H0, so the likelihood contributes no gradient.
+                    continue;
+                }
                 let d = h0[prog * g + gene] * (d_h0[prog * g + gene] - dot);
                 d_eta[prog * g + gene] = d;
                 d_phi0[prog] += d;
