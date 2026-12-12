@@ -86,14 +86,14 @@ fn dense_annotation_rejects_wrong_dimensions() {
 #[test]
 fn any_annotation_dispatches_between_variants() {
     use dag_core::annotation::AnyAnnotation;
-    let mut dense = AnyAnnotation::Dense(dense());
+    let dense = AnyAnnotation::Dense(dense());
     assert_eq!(dense.n_terms(), 2);
     assert_eq!(dense.n_genes(), 3);
     let mut logits = vec![0.0; 3];
     dense.add_to_logits(&[1.0, 0.5], 1, &mut logits);
     assert!((logits[0] - 1.0).abs() < 1e-12);
 
-    let mut none = AnyAnnotation::None(NoAnnotation);
+    let none = AnyAnnotation::None(NoAnnotation);
     assert_eq!(none.n_terms(), 0);
     none.add_to_logits(&[], 1, &mut logits);
     assert_eq!(logits, vec![1.0, 1.5, 0.5]);
