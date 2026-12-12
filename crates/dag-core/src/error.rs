@@ -13,3 +13,11 @@ pub enum DagError {
     #[error("sampler: {0}")]
     Sampler(String),
 }
+
+impl nuts_rs::LogpError for DagError {
+    /// All density errors are recoverable: the sampler treats them as
+    /// divergences instead of aborting the chain.
+    fn is_recoverable(&self) -> bool {
+        true
+    }
+}
