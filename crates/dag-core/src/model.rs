@@ -21,20 +21,25 @@ use crate::annotation::AnnotationTerm;
 use crate::data::BaselineData;
 use crate::error::DagError;
 use crate::likelihood::{dlogp_dconcentration, dlogp_dmean, log_pmf};
-use crate::params::{BaselineParams, BaselinePrior};
+use crate::params::{BaselineOptions, BaselineParams, BaselinePrior, Dispersion, MeanLink};
 
 /// Offsets of the parameter blocks inside the unconstrained vector.
+///
+/// `u` has length zero when `U` is fixed and `phi_prog` has length zero
+/// unless the dispersion is per programme, so the same layout serves every
+/// geometry option.
 #[derive(Clone, Copy, Debug)]
-struct Layout {
-    u: usize,
-    gamma: usize,
-    zeta: usize,
-    mu0: usize,
-    phi0: usize,
-    psi0: usize,
-    eps0: usize,
-    log_phi: usize,
-    dim: usize,
+pub(crate) struct Layout {
+    pub(crate) u: usize,
+    pub(crate) gamma: usize,
+    pub(crate) zeta: usize,
+    pub(crate) mu0: usize,
+    pub(crate) phi0: usize,
+    pub(crate) psi0: usize,
+    pub(crate) eps0: usize,
+    pub(crate) log_phi: usize,
+    pub(crate) phi_prog: usize,
+    pub(crate) dim: usize,
 }
 
 /// Borrowed views of the unconstrained vector.
@@ -47,6 +52,7 @@ struct Unpacked<'a> {
     psi0: &'a [f64],
     eps0: &'a [f64],
     log_phi: f64,
+    phi_prog: &'a [f64],
 }
 
 /// Baseline programme model with a pluggable annotation term.
@@ -55,13 +61,26 @@ pub struct BaselineModel<A: AnnotationTerm> {
     data: BaselineData,
     annotation: A,
     prior: BaselinePrior,
+    options: BaselineOptions,
     layout: Layout,
 }
 
 impl<A: AnnotationTerm> BaselineModel<A> {
-    /// Build the model, validating the prior and the annotation alignment.
+    /// Build the model with the baseline geometry, validating the prior and
+    /// the annotation alignment.
     pub fn new(data: BaselineData, annotation: A, prior: BaselinePrior) -> Result<Self, DagError> {
+        Self::new_with_options(data, annotation, prior, BaselineOptions::default())
+    }
+
+    /// Build the model with explicit geometry options.
+    pub fn new_with_options(
+        data: BaselineData,
+        annotation: A,
+        prior: BaselinePrior,
+        options: BaselineOptions,
+    ) -> Result<Self, DagError> {
         prior.validate()?;
+        options.validate(data.n_cells(), data.n_programmes())?;
         if annotation.n_terms() > 0 && annotation.n_genes() != data.n_genes() {
             return Err(DagError::Data(format!(
                 "annotation has {} genes, data has {}",
@@ -75,19 +94,31 @@ impl<A: AnnotationTerm> BaselineModel<A> {
         let b = data.n_batch();
         let a = annotation.n_terms();
         let g = data.n_genes();
+        let u_dim = if options.fixed_u.is_some() {
+            0
+        } else {
+            n * (k - 1)
+        };
+        let phi_prog_dim = if options.dispersion == Dispersion::PerProgramme {
+            k.saturating_sub(1)
+        } else {
+            0
+        };
         let u = 0;
-        let gamma = u + n * (k - 1);
+        let gamma = u + u_dim;
         let zeta = gamma + (k - 1) * (t - 1);
         let mu0 = zeta + k * b;
         let phi0 = mu0 + (k - 1);
         let psi0 = phi0 + (k - 1);
         let eps0 = psi0 + k * a;
         let log_phi = eps0 + (k - 1) * g;
-        let dim = log_phi + 1;
+        let phi_prog = log_phi + 1;
+        let dim = phi_prog + phi_prog_dim;
         Ok(Self {
             data,
             annotation,
             prior,
+            options,
             layout: Layout {
                 u,
                 gamma,
@@ -97,6 +128,7 @@ impl<A: AnnotationTerm> BaselineModel<A> {
                 psi0,
                 eps0,
                 log_phi,
+                phi_prog,
                 dim,
             },
         })
@@ -117,6 +149,34 @@ impl<A: AnnotationTerm> BaselineModel<A> {
         &self.prior
     }
 
+    /// The geometry options.
+    pub fn options(&self) -> &BaselineOptions {
+        &self.options
+    }
+
+    /// Number of free usage coordinates (zero when `U` is fixed).
+    pub(crate) fn u_dim(&self) -> usize {
+        if self.options.fixed_u.is_some() {
+            0
+        } else {
+            self.data.n_cells() * (self.data.n_programmes() - 1)
+        }
+    }
+
+    /// Number of free log-dispersion contrasts.
+    pub(crate) fn phi_programme_dim(&self) -> usize {
+        if self.options.dispersion == Dispersion::PerProgramme {
+            self.data.n_programmes().saturating_sub(1)
+        } else {
+            0
+        }
+    }
+
+    /// Block offsets of the unconstrained vector.
+    pub(crate) fn layout(&self) -> &Layout {
+        &self.layout
+    }
+
     /// Dimension of the unconstrained parameter vector.
     pub fn dim(&self) -> usize {
         self.layout.dim
@@ -125,13 +185,12 @@ impl<A: AnnotationTerm> BaselineModel<A> {
     fn unpack<'a>(&self, theta: &'a [f64]) -> Unpacked<'a> {
         let l = &self.layout;
         let k = self.data.n_programmes();
-        let n = self.data.n_cells();
         let t = self.data.n_cell_type();
         let b = self.data.n_batch();
         let a = self.annotation.n_terms();
         let g = self.data.n_genes();
         Unpacked {
-            u: &theta[l.u..l.u + n * (k - 1)],
+            u: &theta[l.u..l.u + self.u_dim()],
             gamma: &theta[l.gamma..l.gamma + (k - 1) * (t - 1)],
             zeta: &theta[l.zeta..l.zeta + k * b],
             mu0: &theta[l.mu0..l.mu0 + (k - 1)],
@@ -139,7 +198,13 @@ impl<A: AnnotationTerm> BaselineModel<A> {
             psi0: &theta[l.psi0..l.psi0 + k * a],
             eps0: &theta[l.eps0..l.eps0 + (k - 1) * g],
             log_phi: theta[l.log_phi],
+            phi_prog: &theta[l.phi_prog..l.phi_prog + self.phi_programme_dim()],
         }
+    }
+
+    /// Expand the free log-dispersion contrasts to a zero-sum `k`-vector.
+    fn expand_phi_prog(&self, free: &[f64]) -> Vec<f64> {
+        Self::expand_sum_zero(free, self.data.n_programmes())
     }
 
     /// Expand the `(k-1) x g` free loading residuals to the `k x g` matrix
@@ -263,7 +328,13 @@ impl<A: AnnotationTerm> BaselineModel<A> {
     }
 
     /// Usage matrix `U` (`n_cells x k`) with rows summing to one.
+    ///
+    /// When `fixed_u` is set the matrix is returned unchanged; otherwise the
+    /// free softmax logits (last fixed at zero) are mapped to the simplex.
     fn u_matrix(&self, p: &Unpacked) -> Vec<f64> {
+        if let Some(u) = &self.options.fixed_u {
+            return u.clone();
+        }
         let n = self.data.n_cells();
         let k = self.data.n_programmes();
         let mut u = vec![0.0; n * k];
@@ -287,23 +358,57 @@ impl<A: AnnotationTerm> BaselineModel<A> {
         u
     }
 
-    /// Structured mean `m0` (`n_cells x k`) of the usage Dirichlet.
-    fn m0_matrix(&self, p: &Unpacked, mu0: &[f64], gamma: &[f64]) -> Vec<f64> {
+    /// Map one cell's linear predictor `v` to the Dirichlet mean `m0` and the
+    /// chain factor `c` such that `dm0_j/dv_i = c_i (delta_ji - m0_j)`.
+    pub(crate) fn link_mean(&self, v: &[f64]) -> (Vec<f64>, Vec<f64>) {
+        let k = v.len();
+        match self.options.link {
+            MeanLink::Softmax => {
+                let mut m0 = v.to_vec();
+                softmax(&mut m0);
+                let chain = m0.clone();
+                (m0, chain)
+            }
+            MeanLink::Softplus => {
+                let w: Vec<f64> = v.iter().map(|&x| softplus(x)).collect();
+                let sum: f64 = w.iter().sum();
+                let m0: Vec<f64> = w.iter().map(|x| x / sum).collect();
+                let chain: Vec<f64> = v.iter().map(|&x| sigmoid(x) / sum).collect();
+                debug_assert_eq!(m0.len(), k);
+                (m0, chain)
+            }
+        }
+    }
+
+    /// Structured mean `m0` (`n_cells x k`) of the usage Dirichlet and the
+    /// per-cell link chain `c`.
+    fn m0_matrix(
+        &self,
+        p: &Unpacked,
+        mu0: &[f64],
+        gamma: &[f64],
+        chain: &mut Vec<f64>,
+    ) -> Vec<f64> {
         let n = self.data.n_cells();
         let k = self.data.n_programmes();
         let t = self.data.n_cell_type();
         let b = self.data.n_batch();
         let mut m0 = vec![0.0; n * k];
+        chain.clear();
+        chain.resize(n * k, 0.0);
+        let mut v = vec![0.0; k];
         for cell in 0..n {
             let ct = self.data.cell_type(cell);
             for j in 0..k {
-                let mut v = mu0[j] + gamma[j * t + ct];
+                let mut value = mu0[j] + gamma[j * t + ct];
                 for batch in 0..b {
-                    v += self.data.batch(cell, batch) * p.zeta[j * b + batch];
+                    value += self.data.batch(cell, batch) * p.zeta[j * b + batch];
                 }
-                m0[cell * k + j] = v;
+                v[j] = value;
             }
-            softmax(&mut m0[cell * k..(cell + 1) * k]);
+            let (mean, c) = self.link_mean(&v);
+            m0[cell * k..(cell + 1) * k].copy_from_slice(&mean);
+            chain[cell * k..(cell + 1) * k].copy_from_slice(&c);
         }
         m0
     }
@@ -338,7 +443,21 @@ impl<A: AnnotationTerm> BaselineModel<A> {
         let gamma = self.expand_gamma(p.gamma);
         let h0 = self.h0_matrix(&phi0, p.psi0, &eps0);
         let u = self.u_matrix(&p);
-        let m0 = self.m0_matrix(&p, &mu0, &gamma);
+        let mut link_chain = Vec::new();
+        let m0 = self.m0_matrix(&p, &mu0, &gamma, &mut link_chain);
+
+        // ---- Dispersion -------------------------------------------------
+        let per_programme = self.options.dispersion == Dispersion::PerProgramme;
+        let phi_z = if per_programme {
+            self.expand_phi_prog(p.phi_prog)
+        } else {
+            Vec::new()
+        };
+        let phi_k: Vec<f64> = if per_programme {
+            phi_z.iter().map(|z| (p.log_phi + z).exp()).collect()
+        } else {
+            vec![p.log_phi.exp()]
+        };
 
         // ---- U prior (Dirichlet + softmax Jacobian) and m0 chain --------
         let alpha0 = prior.alpha0;
@@ -362,7 +481,7 @@ impl<A: AnnotationTerm> BaselineModel<A> {
                 dot += m0[cell * k + j] * g_j[j];
             }
             for j in 0..k {
-                d_v[cell * k + j] = m0[cell * k + j] * (g_j[j] - dot);
+                d_v[cell * k + j] = link_chain[cell * k + j] * (g_j[j] - dot);
             }
         }
 
@@ -410,11 +529,19 @@ impl<A: AnnotationTerm> BaselineModel<A> {
         }
 
         // ---- Negative-binomial likelihood ------------------------------
-        let phi = p.log_phi.exp();
         let mut d_h0 = vec![0.0; k * g];
         let mut d_phi = 0.0;
+        let mut d_phi_k = vec![0.0; k];
         for cell in 0..n {
             let s = data.size_factor(cell);
+            // Usage-weighted concentration of the cell (equals `phi` when
+            // the dispersion is scalar).
+            let phi_cell = if per_programme {
+                (0..k).map(|j| u[cell * k + j] * phi_k[j]).sum()
+            } else {
+                phi_k[0]
+            };
+            let mut d_phi_cell = 0.0;
             for gene in 0..g {
                 let mut mu = 0.0;
                 for prog in 0..k {
@@ -422,27 +549,52 @@ impl<A: AnnotationTerm> BaselineModel<A> {
                 }
                 let mean = s * mu;
                 let y = data.count(cell, gene);
-                lp += log_pmf(y, mean, phi);
-                let d_mu = dlogp_dmean(y, mean, phi) * s;
-                d_phi += dlogp_dconcentration(y, mean, phi);
+                lp += log_pmf(y, mean, phi_cell);
+                let d_mu = dlogp_dmean(y, mean, phi_cell) * s;
+                d_phi_cell += dlogp_dconcentration(y, mean, phi_cell);
                 for prog in 0..k {
                     d_u[cell * k + prog] += d_mu * h0[prog * g + gene];
                     d_h0[prog * g + gene] += d_mu * u[cell * k + prog];
                 }
             }
+            if per_programme {
+                for j in 0..k {
+                    d_u[cell * k + j] += d_phi_cell * phi_k[j];
+                    d_phi_k[j] += d_phi_cell * u[cell * k + j];
+                }
+            } else {
+                d_phi += d_phi_cell;
+            }
         }
         let z_phi = (p.log_phi - prior.log_phi_mean) / prior.log_phi_sd;
         lp += -0.5 * z_phi * z_phi - (prior.log_phi_sd * (2.0 * std::f64::consts::PI).sqrt()).ln();
-        grad[l.log_phi] += d_phi * phi - z_phi / prior.log_phi_sd;
+        if per_programme {
+            // phi_k = exp(log_phi + z_k) and z sums to zero, so every z_k
+            // moves with log_phi; the free contrast i gets z_i - z_{k-1}.
+            let d_z: Vec<f64> = (0..k).map(|j| d_phi_k[j] * phi_k[j]).collect();
+            let prior_phi_sd = self.options.phi_programme_sd;
+            let sd2 = prior_phi_sd * prior_phi_sd;
+            lp += (0..k)
+                .map(|j| normal_logp(phi_z[j], prior_phi_sd))
+                .sum::<f64>();
+            grad[l.log_phi] += d_z.iter().sum::<f64>() - z_phi / prior.log_phi_sd;
+            for i in 0..k.saturating_sub(1) {
+                grad[l.phi_prog + i] += d_z[i] - d_z[k - 1] - phi_z[i] / sd2 + phi_z[k - 1] / sd2;
+            }
+        } else {
+            grad[l.log_phi] += d_phi * phi_k[0] - z_phi / prior.log_phi_sd;
+        }
 
         // ---- Chain U and H0 through their softmax maps -----------------
-        for cell in 0..n {
-            let mut dot = 0.0;
-            for j in 0..k {
-                dot += u[cell * k + j] * d_u[cell * k + j];
-            }
-            for m in 0..k - 1 {
-                grad[l.u + cell * (k - 1) + m] += u[cell * k + m] * (d_u[cell * k + m] - dot);
+        if self.options.fixed_u.is_none() {
+            for cell in 0..n {
+                let mut dot = 0.0;
+                for j in 0..k {
+                    dot += u[cell * k + j] * d_u[cell * k + j];
+                }
+                for m in 0..k - 1 {
+                    grad[l.u + cell * (k - 1) + m] += u[cell * k + m] * (d_u[cell * k + m] - dot);
+                }
             }
         }
         let mut d_eta = vec![0.0; k * g];
@@ -547,6 +699,25 @@ fn softmax(x: &mut [f64]) {
     }
     for v in x.iter_mut() {
         *v /= sum;
+    }
+}
+
+/// Numerically stable `ln(1 + exp(x))`.
+fn softplus(x: f64) -> f64 {
+    if x > 0.0 {
+        x + (-x).exp().ln_1p()
+    } else {
+        x.exp().ln_1p()
+    }
+}
+
+/// Numerically stable logistic function.
+fn sigmoid(x: f64) -> f64 {
+    if x >= 0.0 {
+        1.0 / (1.0 + (-x).exp())
+    } else {
+        let e = x.exp();
+        e / (1.0 + e)
     }
 }
 
