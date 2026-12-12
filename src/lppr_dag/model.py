@@ -1,0 +1,341 @@
+"""Numpy wrapper around the Rust novel-programme kernel and MAP fitting.
+
+The Rust core owns the density and the gradient; this module adapts Python
+arrays to it and runs a bound-free L-BFGS optimisation.  Usage rows are
+parameterised by their softmax ``V = softmax(Z)`` so the simplex constraint
+holds by construction, and ``phi = exp(log_phi)`` keeps the dispersion
+positive.  The chain rule back to ``(A, Z, log_phi, nu0, gamma1, beta)`` is
+applied in :func:`fit_map`.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, replace
+from typing import Any
+
+import numpy as np
+from scipy.optimize import minimize
+
+
+def core_module() -> Any:
+    """Import the compiled ``lppr_py`` extension."""
+    import lppr_py
+
+    return lppr_py
+
+
+@dataclass(frozen=True)
+class NovelPriors:
+    """Hyper-parameters, mirroring ``lppr_core::novel::NovelPriors``."""
+
+    dirichlet_concentration: float = 4.0
+    novelty_pi0: float = 0.5
+    novelty_slab: float = 1.0
+    novelty_kappa: float = 1.0
+    phi_log_mean: float = 0.0
+    phi_log_sd: float = 1.0
+
+
+@dataclass(frozen=True)
+class State:
+    """Latent parameters as numpy arrays."""
+
+    a: np.ndarray
+    v: np.ndarray
+    phi: float
+    nu0: np.ndarray
+    gamma1: np.ndarray
+    beta: np.ndarray
+
+    def with_(self, **changes: Any) -> "State":
+        return replace(self, **changes)
+
+
+@dataclass(frozen=True)
+class FitConfig:
+    """L-BFGS settings for :func:`fit_map`."""
+
+    max_iter: int = 300
+    ftol: float = 1e-10
+    gtol: float = 1e-6
+
+
+@dataclass(frozen=True)
+class FitResult:
+    """Outcome of a MAP fit."""
+
+    state: State
+    logp: float
+    n_iter: int
+    converged: bool
+
+
+class NovelModel:
+    """Thin numpy facade over one ``lppr_py.NovelModel``."""
+
+    def __init__(self, core: Any) -> None:
+        self._core = core
+        self._state_cls = core_module().NovelState
+        self.n_cells = core.n_cells
+        self.n_genes = core.n_genes
+        self.n_novel = core.n_novel
+        self.n_baseline = core.n_baseline
+        self.n_types = core.n_types
+        self.baseline_rank = core.baseline_rank
+
+    def _core_state(self, state: State) -> Any:
+        return self._state_cls(
+            a=np.asarray(state.a, dtype=float).ravel().tolist(),
+            v=np.asarray(state.v, dtype=float).ravel().tolist(),
+            phi=float(state.phi),
+            nu0=np.asarray(state.nu0, dtype=float).ravel().tolist(),
+            gamma1=np.asarray(state.gamma1, dtype=float).ravel().tolist(),
+            beta=np.asarray(state.beta, dtype=float).ravel().tolist(),
+        )
+
+    def d_h(self, a: np.ndarray) -> np.ndarray:
+        flat = self._core.d_h(np.asarray(a, dtype=float).ravel().tolist())
+        return np.asarray(flat).reshape(self.n_novel, self.n_genes)
+
+    def dirichlet_mean(
+        self,
+        nu0: np.ndarray,
+        gamma1: np.ndarray,
+        beta: np.ndarray,
+        baseline_usage: np.ndarray,
+        cell_type: np.ndarray,
+    ) -> np.ndarray:
+        flat = self._core.dirichlet_mean(
+            np.asarray(nu0).ravel().tolist(),
+            np.asarray(gamma1).ravel().tolist(),
+            np.asarray(beta).ravel().tolist(),
+            np.asarray(baseline_usage).ravel().tolist(),
+            np.asarray(cell_type, dtype=int).ravel().tolist(),
+        )
+        return np.asarray(flat).reshape(self.n_cells, self.n_novel)
+
+    def logp(
+        self,
+        state: State,
+        cell_type: np.ndarray,
+        baseline_usage: np.ndarray,
+        included: np.ndarray,
+    ) -> float:
+        return float(
+            self._core.logp(
+                self._core_state(state),
+                np.asarray(cell_type, dtype=int).ravel().tolist(),
+                np.asarray(baseline_usage).ravel().tolist(),
+                np.asarray(included, dtype=bool).ravel().tolist(),
+            )
+        )
+
+    def logp_grad(
+        self,
+        state: State,
+        cell_type: np.ndarray,
+        baseline_usage: np.ndarray,
+        included: np.ndarray,
+    ) -> tuple[float, State]:
+        value, grad = self._core.logp_grad(
+            self._core_state(state),
+            np.asarray(cell_type, dtype=int).ravel().tolist(),
+            np.asarray(baseline_usage).ravel().tolist(),
+            np.asarray(included, dtype=bool).ravel().tolist(),
+        )
+        return float(value), State(
+            a=np.asarray(grad.a).reshape(self.n_novel, self.n_genes),
+            v=np.asarray(grad.v).reshape(self.n_cells, self.n_novel),
+            phi=float(grad.phi),
+            nu0=np.asarray(grad.nu0),
+            gamma1=np.asarray(grad.gamma1).reshape(self.n_types, self.n_novel),
+            beta=np.asarray(grad.beta).reshape(self.n_baseline, self.n_novel),
+        )
+
+
+def model_from_arrays(
+    *,
+    residual: np.ndarray,
+    size_factor: np.ndarray,
+    treated: np.ndarray,
+    h0: np.ndarray,
+    n_novel: int,
+    n_types: int,
+    priors: NovelPriors,
+) -> NovelModel:
+    """Build the kernel from numpy arrays.
+
+    ``residual`` is ``C x G``, ``size_factor`` is ``C``, ``treated`` is a
+    boolean mask of length ``C`` and ``h0`` is ``K x G``.
+    """
+    residual = np.asarray(residual, dtype=float)
+    core = core_module()
+    inner = core.NovelModel(
+        residual=residual.ravel().tolist(),
+        n_genes=residual.shape[1],
+        size_factor=np.asarray(size_factor, dtype=float).ravel().tolist(),
+        treated=np.asarray(treated, dtype=bool).ravel().tolist(),
+        h0=np.asarray(h0, dtype=float).ravel().tolist(),
+        n_baseline=np.asarray(h0).shape[0],
+        n_novel=n_novel,
+        n_types=n_types,
+        dirichlet_concentration=priors.dirichlet_concentration,
+        novelty_pi0=priors.novelty_pi0,
+        novelty_slab=priors.novelty_slab,
+        novelty_kappa=priors.novelty_kappa,
+        phi_log_mean=priors.phi_log_mean,
+        phi_log_sd=priors.phi_log_sd,
+    )
+    return NovelModel(inner)
+
+
+def _softmax(z: np.ndarray) -> np.ndarray:
+    shifted = z - z.max(axis=1, keepdims=True)
+    exp = np.exp(shifted)
+    out = exp / exp.sum(axis=1, keepdims=True)
+    # The Dirichlet density needs strictly positive usage; a saturated
+    # softmax would otherwise underflow an entry to exactly zero.
+    out = np.maximum(out, 1e-12)
+    return out / out.sum(axis=1, keepdims=True)
+
+
+def fit_map(
+    model: NovelModel,
+    init: State,
+    cell_type: np.ndarray,
+    baseline_usage: np.ndarray,
+    included: np.ndarray,
+    config: FitConfig | None = None,
+) -> FitResult:
+    """Maximise the joint density from ``init`` by backtracking gradient ascent.
+
+    The start must be feasible: the negative-binomial mean has to be
+    non-negative wherever a count is observed, and the usage rows on the
+    simplex.  Infeasible starts raise ``ValueError`` because the density is
+    ``-inf`` there and no gradient exists.
+
+    Each parameter block is normalised before the step so that the loading,
+    softmax and dispersion gradients share one step size; a step is accepted
+    only if it stays feasible and increases the density.
+
+    Raises
+    ------
+    ValueError
+        If ``init`` is infeasible.
+    """
+    config = config or FitConfig()
+    cell_type = np.asarray(cell_type, dtype=int)
+    baseline_usage = np.asarray(baseline_usage, dtype=float)
+    included = np.asarray(included, dtype=bool)
+    # Structural zeros identify the untreated cells: every other row is on
+    # the simplex and therefore has a positive entry.
+    treated = init.v.sum(axis=1) > 0.0
+    n_treated = int(treated.sum())
+    if not np.isfinite(model.logp(init, cell_type, baseline_usage, included)):
+        raise ValueError("initial state is not feasible: the log density is -inf")
+
+    n_novel, n_genes = model.n_novel, model.n_genes
+    n_types, n_baseline = model.n_types, model.n_baseline
+    shapes = {
+        "a": (n_novel, n_genes),
+        "z": (n_treated, n_novel),
+        "log_phi": (1,),
+        "nu0": (n_novel,),
+        "gamma1": (n_types, n_novel),
+        "beta": (n_baseline, n_novel),
+    }
+    offsets = {}
+    start = 0
+    for key, shape in shapes.items():
+        size = int(np.prod(shape))
+        offsets[key] = (start, start + size)
+        start += size
+
+    def unpack(theta: np.ndarray) -> State:
+        a = theta[slice(*offsets["a"])].reshape(shapes["a"])
+        z = theta[slice(*offsets["z"])].reshape(shapes["z"])
+        log_phi = theta[slice(*offsets["log_phi"])][0]
+        nu0 = theta[slice(*offsets["nu0"])]
+        gamma1 = theta[slice(*offsets["gamma1"])].reshape(shapes["gamma1"])
+        beta = theta[slice(*offsets["beta"])].reshape(shapes["beta"])
+        v = np.zeros((model.n_cells, n_novel))
+        v[treated] = _softmax(z)
+        return State(
+            a=a,
+            v=v,
+            phi=float(np.exp(log_phi)),
+            nu0=nu0,
+            gamma1=gamma1,
+            beta=beta,
+        )
+
+    theta0 = np.concatenate(
+        [
+            init.a.ravel(),
+            np.log(np.clip(init.v[treated], 1e-12, None)).ravel(),
+            [np.log(init.phi)],
+            init.nu0.ravel(),
+            init.gamma1.ravel(),
+            init.beta.ravel(),
+        ]
+    )
+
+    def objective(theta: np.ndarray) -> tuple[float, np.ndarray]:
+        state = unpack(theta)
+        value, grad = model.logp_grad(state, cell_type, baseline_usage, included)
+        if not np.isfinite(value):
+            return -np.inf, np.zeros_like(theta)
+        v = state.v[treated]
+        grad_v = grad.v[treated]
+        weighted = (grad_v * v).sum(axis=1, keepdims=True)
+        grad_z = v * (grad_v - weighted)
+        grad_log_phi = np.array([grad.phi * state.phi])
+        grad_theta = np.concatenate(
+            [
+                grad.a.ravel(),
+                grad_z.ravel(),
+                grad_log_phi,
+                grad.nu0.ravel(),
+                grad.gamma1.ravel(),
+                grad.beta.ravel(),
+            ]
+        )
+        return value, grad_theta
+
+    theta = theta0
+    value, grad = objective(theta)
+    step = 1.0
+    n_iter = 0
+    converged = False
+    for _ in range(config.max_iter):
+        n_iter += 1
+        direction = grad.copy()
+        for lo, hi in offsets.values():
+            scale = np.max(np.abs(direction[lo:hi]))
+            if scale > 0.0:
+                direction[lo:hi] /= scale
+        trial = step
+        accepted = False
+        while trial > 1e-10:
+            candidate = theta + trial * direction
+            candidate_value, candidate_grad = objective(candidate)
+            if np.isfinite(candidate_value) and candidate_value > value:
+                improvement = candidate_value - value
+                theta, value, grad = candidate, candidate_value, candidate_grad
+                step = min(trial * 1.5, 10.0)
+                accepted = True
+                break
+            trial *= 0.5
+        if not accepted:
+            converged = True
+            break
+        if improvement < config.ftol * max(1.0, abs(value)):
+            converged = True
+            break
+
+    return FitResult(
+        state=unpack(theta),
+        logp=float(value),
+        n_iter=n_iter,
+        converged=converged,
+    )

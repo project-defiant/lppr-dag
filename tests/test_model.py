@@ -1,0 +1,119 @@
+"""MAP fitting of the constrained novel-programme model."""
+
+from __future__ import annotations
+
+import numpy as np
+
+from lppr_dag.model import FitConfig, fit_map, model_from_arrays
+from lppr_dag.simulate import simulate_novel
+
+
+def _problem(seed: int = 0):
+    rng = np.random.default_rng(seed)
+    n_genes = 18
+    h0 = np.zeros((2, n_genes))
+    h0[0, :3] = [1.0, 0.8, 0.6]
+    h0[1, 3:6] = [0.9, 1.1, 0.7]
+    d_h = np.zeros((1, n_genes))
+    d_h[0, 6:16] = [1.0, 0.6, 0.4, 0.3, 0.2, 0.4, 0.7, 1.0, 0.5, 0.2]
+    simulated = simulate_novel(
+        rng,
+        h0=h0,
+        d_h=d_h,
+        n_cells=60,
+        n_treated=48,
+        n_types=2,
+        phi=10.0,
+    )
+    return simulated
+
+
+def test_simulation_is_positive_and_orthogonal() -> None:
+    sim = _problem()
+    assert np.all(sim.residual >= 0)
+    assert np.all(sim.v[~sim.treated] == 0.0)
+    np.testing.assert_allclose(sim.v[sim.treated].sum(axis=1), 1.0)
+    np.testing.assert_allclose(sim.d_h @ sim.h0.T, 0.0, atol=1e-10)
+    assert np.all(sim.residual[sim.treated] >= 0)
+    assert np.any(sim.residual[sim.treated] > 0)
+
+
+def test_fit_improves_the_logp_and_recovers_the_loading_subspace() -> None:
+    sim = _problem(seed=2)
+    model = model_from_arrays(
+        residual=sim.residual,
+        size_factor=sim.size_factor,
+        treated=sim.treated,
+        h0=sim.h0,
+        n_novel=sim.d_h.shape[0],
+        n_types=sim.n_types,
+        priors=sim.priors,
+    )
+    rng = np.random.default_rng(7)
+    init = sim.initial_state(rng, scale=0.1)
+
+    result = fit_map(
+        model,
+        init,
+        cell_type=sim.cell_type,
+        baseline_usage=sim.baseline_usage,
+        included=np.ones_like(sim.d_h, dtype=bool),
+        config=FitConfig(max_iter=400),
+    )
+
+    assert result.logp > model.logp(init, sim.cell_type, sim.baseline_usage, np.ones_like(sim.d_h, dtype=bool))
+    np.testing.assert_allclose(result.state.v[sim.treated].sum(axis=1), 1.0, atol=1e-8)
+    assert np.all(result.state.v[~sim.treated] == 0.0)
+    assert result.state.phi > 0.0
+
+    # Principal angles between the estimated and true loading subspaces.
+    dh_hat = model.d_h(result.state.a)
+    q_true, _ = np.linalg.qr(sim.d_h.T)
+    q_hat, _ = np.linalg.qr(dh_hat.T)
+    cosines = np.linalg.svd(q_true.T @ q_hat, compute_uv=False)
+    angles = np.degrees(np.arccos(np.clip(cosines, -1.0, 1.0)))
+    assert angles.max() < 15.0, angles
+
+
+def test_fit_is_deterministic_for_a_fixed_start() -> None:
+    sim = _problem(seed=3)
+    model = model_from_arrays(
+        residual=sim.residual,
+        size_factor=sim.size_factor,
+        treated=sim.treated,
+        h0=sim.h0,
+        n_novel=sim.d_h.shape[0],
+        n_types=sim.n_types,
+        priors=sim.priors,
+    )
+    init = sim.initial_state(np.random.default_rng(1), scale=0.1)
+    included = np.ones_like(sim.d_h, dtype=bool)
+    config = FitConfig(max_iter=50)
+
+    first = fit_map(model, init, sim.cell_type, sim.baseline_usage, included, config)
+    second = fit_map(model, init, sim.cell_type, sim.baseline_usage, included, config)
+
+    np.testing.assert_array_equal(first.state.a, second.state.a)
+    assert first.logp == second.logp
+
+
+def test_infeasible_start_is_rejected() -> None:
+    sim = _problem(seed=4)
+    model = model_from_arrays(
+        residual=sim.residual,
+        size_factor=sim.size_factor,
+        treated=sim.treated,
+        h0=sim.h0,
+        n_novel=sim.d_h.shape[0],
+        n_types=sim.n_types,
+        priors=sim.priors,
+    )
+    bad = sim.initial_state(np.random.default_rng(0), scale=0.1)
+    bad = bad.with_(a=-np.abs(bad.a) - 0.5)
+    included = np.ones_like(sim.d_h, dtype=bool)
+    try:
+        fit_map(model, bad, sim.cell_type, sim.baseline_usage, included, FitConfig(max_iter=10))
+    except ValueError as err:
+        assert "feasible" in str(err)
+    else:
+        raise AssertionError("an infeasible start must be rejected")
