@@ -111,3 +111,28 @@ grid, while MAP alone would not exercise the posterior.
 
 **Consequence.** Recovery is checked at the MAP; the sampler has its own
 diagnostic test. The workflow record marks the steps that only MAP can reach.
+
+## 8. The V regression is deferred to the integration task
+
+**Context.** The brief asks for the U (and V) regression, and `docs/dag.md`
+§5 defines stage 3 as regressing both `U` and `V` on `p`, `d`, `t`, with
+`V[c, :] ~ Dirichlet(alpha1 * softmax(nu0 + gamma1[l, t] + delta1[d, p, l] +
+U[c, :] . Beta[:, l]))` and `V = 0` when `p = 0`. This worktree implements
+only the U side.
+
+**Decision.** Do not implement V here. V's generative model is owned by the
+parallel novel-programmes workstream (`feat/novel-programmes`, task N1); the
+V regression is wired in by the integration task after N1 merges. The
+controller ruled this explicitly for round 1.
+
+**Why.** A second, independently written definition of V would duplicate the
+model and could diverge from N1's; a single owner of V's definition keeps the
+DAG consistent. Re-deriving V here would also mean guessing the novel
+programme count `l` and the `U -> V` edge `Beta` before N1 fixes them.
+
+**Consequence.** This stage covers the structured effects on baseline
+programmes only. The integration task must reuse N1's V definition, extend
+the parameter vector with `nu0`, `gamma1`, `delta1` and `Beta`, and re-run the
+workflow gate; until then the V path is a known scope gap, recorded in the
+task report.
+
