@@ -219,6 +219,12 @@ def main() -> None:
     parser.add_argument(
         "--out-json", type=Path, default=ROOT / "docs/tahoe-shared-interactions.json"
     )
+    parser.add_argument(
+        "--readout-scale",
+        type=float,
+        default=None,
+        help="fix the horseshoe scale of the synergy readout (default: estimate it)",
+    )
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--quick", action="store_true")
     args = parser.parse_args()
@@ -286,15 +292,13 @@ def main() -> None:
             "warmup": 2 * args.warmup,
             "seed": args.seed + 100,
         }
+        readout_kind = f"shared:{payload['selected_rank']}"
+        if args.readout_scale is not None:
+            readout_kind += f":{args.readout_scale:g}"
         with ProcessPoolExecutor(max_workers=1) as pool:
             synergy = pool.submit(
                 _synergy_task,
-                (
-                    inputs,
-                    f"shared:{payload['selected_rank']}",
-                    synergy_sampler,
-                    inputs["k"],
-                ),
+                (inputs, readout_kind, synergy_sampler, inputs["k"]),
             ).result()
         payload["synergy_sampler"] = synergy_sampler
         payload["synergy"] = synergy
