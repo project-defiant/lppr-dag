@@ -47,10 +47,10 @@ Per block of the final run (`target_accept = 0.95`, 1,200 warm-up):
 
 | Block | R-hat median / max | Coordinates above 1.01 | ESS median / min | Coordinates below 400 |
 | --- | --- | --- | --- | --- |
-| H0 | 1.007 / 1.106 | 34 / 96 | 748 / 29 | 26 / 96 |
-| U | 1.002 / 1.106 | 33 / 384 | 2,065 / 51 | 26 / 384 |
+| H0 | 1.007 / 1.106 | 34 / 96 | 717 / 29 | 26 / 96 |
+| U | 1.002 / 1.106 | 33 / 384 | 2,007 / 51 | 26 / 384 |
 | gamma | 1.057 / 1.231 | 24 / 24 | 68 / 18 | 24 / 24 |
-| phi | 1.000 / 1.000 | 0 / 1 | 3,200 / 3,200 | 0 / 1 |
+| phi | 1.000 / 1.000 | 0 / 1 | 2,952 / 2,952 | 0 / 1 |
 
 The R-hat < 1.01 / ESS > 400 target is met for `phi` and for the median H0 and
 U coordinate, but **not for every coordinate**, and `gamma` fails it
@@ -90,12 +90,24 @@ diagnostics flag 29 cells where the proxy is unreliable, and the single chain
 had 42 divergences: the panel PSIS value is reported as a diagnostic, not as a
 trustworthy model comparison.
 
+## SBC
+
+The recorded run uses the corrected prior draw (U from its Dirichlet). With 3
+simulations the ranks of the planted `phi` among 100 posterior draws are
+[90, 97, 100]: all near the upper edge, which is exactly the kind of signal
+that needs hundreds of simulations before it means anything. No calibration
+claim is made.
+
 ## Posterior predictive checks
 
-The rejected checks of the recorded run are listed in the JSON. They are the
-mean and variance checks of some cell-type and donor groups: the scalar
-negative-binomial concentration cannot represent gene-specific
-overdispersion. `docs/decisions.md` section 11 records what a
+The rejected checks of the recorded run (p < 0.05) are: cell type 2 zero
+fraction (0.04), cell type 3 variance (0.01), cell type 4 mean (0.02),
+variance (0.02) and zero fraction (0.00), cell type 6 zero fraction (0.00),
+donor 1 zero fraction (0.02), donor 3 zero fraction (0.03) and donor 7 zero
+fraction (0.00); the median p is 0.24 per cell type and 0.68 per donor. The
+mean/variance rejections are what the scalar negative-binomial concentration
+cannot represent (gene-specific overdispersion); the zero-fraction
+rejections say the count model puts the wrong mass at zero. `docs/decisions.md` section 11 records what a
 per-programme or per-gene dispersion would cost.
 
 ## Reading the numbers

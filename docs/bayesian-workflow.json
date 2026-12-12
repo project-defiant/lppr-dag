@@ -4,7 +4,7 @@
       {
         "block": "H0",
         "ess_below_400": 26,
-        "ess_median": 747.945375054145,
+        "ess_median": 716.7181225961376,
         "ess_min": 29.20398097596014,
         "n_params": 96,
         "rhat_above_1_01": 34,
@@ -14,8 +14,8 @@
       {
         "block": "U",
         "ess_below_400": 26,
-        "ess_median": 2065.245532097024,
-        "ess_min": 51.22307229789012,
+        "ess_median": 2006.697398152413,
+        "ess_min": 51.226585240848216,
         "n_params": 384,
         "rhat_above_1_01": 33,
         "rhat_max": 1.1055607066177,
@@ -24,8 +24,8 @@
       {
         "block": "gamma",
         "ess_below_400": 24,
-        "ess_median": 67.98189854129583,
-        "ess_min": 17.945034106827677,
+        "ess_median": 67.98053279691626,
+        "ess_min": 17.945034106827663,
         "n_params": 24,
         "rhat_above_1_01": 24,
         "rhat_max": 1.2308502169894642,
@@ -34,8 +34,8 @@
       {
         "block": "phi",
         "ess_below_400": 0,
-        "ess_median": 3200.0,
-        "ess_min": 3200.0,
+        "ess_median": 2952.269915543759,
+        "ess_min": 2952.269915543759,
         "n_params": 1,
         "rhat_above_1_01": 0,
         "rhat_max": 1.000272738700105,
@@ -44,8 +44,8 @@
     ],
     "combined": {
       "ess_below_400": 50,
-      "ess_median": 532.0177551853816,
-      "ess_min": 9.780039784110519,
+      "ess_median": 532.0177551853818,
+      "ess_min": 9.780039784110516,
       "n_params_checked": 121,
       "rhat_above_1_01": 58,
       "rhat_max": 1.547078274785019,
@@ -431,9 +431,9 @@
   },
   "prior_predictive": {
     "mean_count": {
-      "max": 532.4550795390215,
-      "median": 498.79770059509565,
-      "min": 459.54546171945464
+      "max": 812.0614945613178,
+      "median": 475.86819230352444,
+      "min": 240.09340040081366
     }
   },
   "prior_sensitivity": {
@@ -446,9 +446,9 @@
   "sbc": {
     "caveat": "ranks from a handful of simulations cannot establish calibration",
     "phi_ranks": [
-      93,
-      77,
-      77
+      90,
+      97,
+      100
     ],
     "posterior_draws": 100,
     "simulations": 3
