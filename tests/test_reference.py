@@ -1,0 +1,162 @@
+"""NumPyro reference validation of the baseline model on simulated data."""
+
+from __future__ import annotations
+
+import numpy as np
+import pytest
+
+from lppr_dag.reference import (
+    ControlData,
+    Prior,
+    dim,
+    numpyro_logp,
+    pack,
+    reference_logp,
+    run_mcmc,
+    simulate_counts,
+    unpack,
+)
+
+
+def control_data(counts: np.ndarray | None = None) -> ControlData:
+    n, g, k, t, b, a = 8, 6, 2, 2, 1, 2
+    if counts is None:
+        counts = np.arange(n * g, dtype=np.float64).reshape(n, g) % 5.0
+    annotations = np.array(
+        [
+            [1.0, 0.0],
+            [0.0, 1.0],
+            [0.5, 0.5],
+            [1.0, 1.0],
+            [0.0, 0.0],
+            [0.25, 0.75],
+        ]
+    )
+    return ControlData(
+        counts=counts,
+        size_factors=np.linspace(0.8, 1.6, n),
+        cell_type=np.array([0, 1] * (n // 2)),
+        n_cell_type=t,
+        k=k,
+        donor=np.arange(n) % 2,
+        batch=np.linspace(-0.5, 0.5, n).reshape(n, b),
+        annotations=annotations,
+    )
+
+
+def random_theta(data: ControlData, seed: int = 0) -> np.ndarray:
+    rng = np.random.default_rng(seed)
+    return 0.7 * rng.standard_normal(dim(data))
+
+
+def planted_params(data: ControlData) -> dict[str, np.ndarray]:
+    n, g, k, t, b, a = data.n, data.g, data.k, data.t, data.b, data.a
+    u_free = np.full((n, k - 1), 1.2)
+    u_free[n // 2 :] = -1.2
+    eps0 = np.zeros((k, g))
+    eps0[0, : g // 2] = 2.0
+    eps0[1, : g // 2] = -2.0
+    eps0[0, g // 2 :] = -2.0
+    eps0[1, g // 2 :] = 2.0
+    return {
+        "u_free": u_free,
+        "gamma": np.zeros((k, t)),
+        "zeta": np.zeros((k, b)),
+        "mu0": np.zeros(k),
+        "phi0": np.zeros(k),
+        "psi0": np.zeros((k, a)),
+        "eps0": eps0,
+        "log_phi": np.log(10.0),
+    }
+
+
+def test_numpyro_matches_the_numpy_reference():
+    data = control_data()
+    theta = random_theta(data)
+    assert np.isfinite(reference_logp(theta, data))
+    assert numpyro_logp(theta, data) == pytest.approx(
+        reference_logp(theta, data), rel=1e-10, abs=1e-10
+    )
+
+
+def test_reference_logp_is_reproducible_from_unpack_pack():
+    data = control_data()
+    theta = random_theta(data, seed=3)
+    params = unpack(theta, data)
+    assert np.allclose(pack(params, data), theta)
+
+
+def test_numpyro_recovers_the_planted_loading_matrix():
+    template = control_data()
+    params = planted_params(template)
+    counts = simulate_counts(params, template)
+    data = control_data(counts=counts)
+    mcmc = run_mcmc(data, Prior(), num_warmup=200, num_samples=200, seed=1)
+    samples = mcmc.get_samples()
+    eta = samples["phi0"].mean(axis=0)[:, None] + samples["eps0"].mean(axis=0)
+    h0_post = np.exp(eta - eta.max(axis=0, keepdims=True))
+    h0_post /= h0_post.sum(axis=0, keepdims=True)
+    planted = params["eps0"]
+    planted_h0 = np.exp(planted - planted.max(axis=0, keepdims=True))
+    planted_h0 /= planted_h0.sum(axis=0, keepdims=True)
+    # Programme labels are exchangeable: score the best of the two label
+    # assignments for k = 2.
+    identity = _mean_row_cosine(h0_post, planted_h0)
+    swapped = _mean_row_cosine(h0_post[::-1], planted_h0)
+    assert max(identity, swapped) > 0.7, f"identity={identity}, swapped={swapped}"
+    assert np.mean(np.exp(samples["log_phi"])) > 0.0
+
+
+def _mean_row_cosine(a: np.ndarray, b: np.ndarray) -> float:
+    values = []
+    for row_a, row_b in zip(a, b):
+        values.append(float(np.dot(row_a, row_b) / (np.linalg.norm(row_a) * np.linalg.norm(row_b))))
+    return float(np.mean(values))
+
+
+def test_rust_binding_matches_the_reference_logp():
+    core = pytest.importorskip("lppr_dag._core")
+    data = control_data()
+    theta = random_theta(data, seed=5)
+    model = core.BaselineModel(
+        np.ascontiguousarray(data.counts),
+        np.ascontiguousarray(data.size_factors),
+        np.ascontiguousarray(data.donor),
+        np.ascontiguousarray(data.cell_type),
+        data.n_cell_type,
+        data.k,
+        batch=np.ascontiguousarray(data.batch),
+        annotations=np.ascontiguousarray(data.annotations),
+        annotation_sd=1.0,
+    )
+    assert model.dim() == dim(data)
+    assert model.logp(theta) == pytest.approx(reference_logp(theta, data), rel=1e-10)
+    grad = model.grad(theta)
+    h = 1e-6
+    for i in range(theta.size):
+        plus = theta.copy()
+        minus = theta.copy()
+        plus[i] += h
+        minus[i] -= h
+        fd = (reference_logp(plus, data) - reference_logp(minus, data)) / (2 * h)
+        assert grad[i] == pytest.approx(fd, rel=1e-5, abs=1e-6), f"coordinate {i}"
+
+
+def test_rust_binding_samples():
+    core = pytest.importorskip("lppr_dag._core")
+    data = control_data()
+    model = core.BaselineModel(
+        np.ascontiguousarray(data.counts),
+        np.ascontiguousarray(data.size_factors),
+        np.ascontiguousarray(data.donor),
+        np.ascontiguousarray(data.cell_type),
+        data.n_cell_type,
+        data.k,
+        batch=np.ascontiguousarray(data.batch),
+        annotations=np.ascontiguousarray(data.annotations),
+    )
+    draws = model.sample(draws=20, warmup=20, seed=0, maxdepth=4)
+    assert draws["h0"].shape == (20, data.k * data.g)
+    assert draws["u"].shape == (20, data.n * data.k)
+    assert np.allclose(draws["h0"].reshape(20, data.k, data.g).sum(axis=1), 1.0)
+    assert np.allclose(draws["u"].reshape(20, data.n, data.k).sum(axis=2), 1.0)

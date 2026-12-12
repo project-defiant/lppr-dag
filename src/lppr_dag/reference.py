@@ -1,0 +1,379 @@
+"""NumPy and NumPyro reference implementation of the baseline programme model.
+
+This mirrors the Rust kernel in ``crates/dag-core`` one for one, in the same
+unconstrained coordinates:
+
+``u_free`` (n x k-1), ``gamma`` (k x t), ``zeta`` (k x b), ``mu0`` (k),
+``phi0`` (k), ``psi0`` (k x a), ``eps0`` (k x g), ``log_phi`` (scalar).
+
+It exists so the Rust density and gradient can be validated against an
+independent implementation, and so the model can be fitted with NumPyro.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+from scipy.special import gammaln  # type: ignore[import-untyped]
+
+
+@dataclass(frozen=True)
+class Prior:
+    """Prior hyper-parameters, matching ``dag_core::BaselinePrior``."""
+
+    alpha0: float = 1.0
+    mu0_sd: float = 1.0
+    gamma_sd: float = 1.0
+    zeta_sd: float = 1.0
+    phi0_sd: float = 1.0
+    eps0_pi: float = 0.1
+    eps0_spike: float = 0.05
+    eps0_slab: float = 0.5
+    log_phi_mean: float = float(np.log(2.0))
+    log_phi_sd: float = 1.0
+
+
+@dataclass
+class ControlData:
+    """Control-cell inputs of the baseline model."""
+
+    counts: np.ndarray  # n x g
+    size_factors: np.ndarray  # n
+    cell_type: np.ndarray  # n
+    n_cell_type: int
+    k: int
+    donor: np.ndarray | None = None
+    batch: np.ndarray | None = None  # n x b
+    annotations: np.ndarray | None = None  # g x a
+
+    def __post_init__(self) -> None:
+        self.counts = np.asarray(self.counts, dtype=np.float64)
+        self.size_factors = np.asarray(self.size_factors, dtype=np.float64)
+        self.cell_type = np.asarray(self.cell_type, dtype=np.int64)
+        if self.donor is None:
+            self.donor = np.zeros(self.counts.shape[0], dtype=np.int64)
+        else:
+            self.donor = np.asarray(self.donor, dtype=np.int64)
+        if self.batch is None or self.batch.size == 0:
+            self.batch = np.zeros((self.counts.shape[0], 0))
+        else:
+            self.batch = np.asarray(self.batch, dtype=np.float64)
+        if self.annotations is not None:
+            self.annotations = np.asarray(self.annotations, dtype=np.float64)
+        if self.counts.ndim != 2:
+            raise ValueError("counts must be n_cells x n_genes")
+        if self.counts.shape[0] != self.size_factors.size:
+            raise ValueError("size_factors must have one entry per cell")
+        if self.cell_type.size != self.counts.shape[0]:
+            raise ValueError("cell_type must have one entry per cell")
+
+    @property
+    def n(self) -> int:
+        return self.counts.shape[0]
+
+    @property
+    def g(self) -> int:
+        return self.counts.shape[1]
+
+    @property
+    def t(self) -> int:
+        return self.n_cell_type
+
+    @property
+    def b(self) -> int:
+        return self.batch.shape[1]
+
+    @property
+    def a(self) -> int:
+        return 0 if self.annotations is None else self.annotations.shape[1]
+
+
+BLOCKS = ("u_free", "gamma", "zeta", "mu0", "phi0", "psi0", "eps0", "log_phi")
+
+
+def block_sizes(data: ControlData) -> dict[str, int]:
+    """Number of unconstrained coordinates in each block."""
+    n, g, k, t, b, a = data.n, data.g, data.k, data.t, data.b, data.a
+    return {
+        "u_free": n * (k - 1),
+        "gamma": k * t,
+        "zeta": k * b,
+        "mu0": k,
+        "phi0": k,
+        "psi0": k * a,
+        "eps0": k * g,
+        "log_phi": 1,
+    }
+
+
+def dim(data: ControlData) -> int:
+    """Dimension of the unconstrained parameter vector."""
+    return sum(block_sizes(data).values())
+
+
+def unpack(theta: np.ndarray, data: ControlData) -> dict[str, np.ndarray]:
+    """Split the unconstrained vector into named arrays."""
+    theta = np.asarray(theta, dtype=np.float64)
+    if theta.shape != (dim(data),):
+        raise ValueError(f"theta must have shape ({dim(data)},), got {theta.shape}")
+    n, g, k, t, b, a = data.n, data.g, data.k, data.t, data.b, data.a
+    shapes = {
+        "u_free": (n, k - 1),
+        "gamma": (k, t),
+        "zeta": (k, b),
+        "mu0": (k,),
+        "phi0": (k,),
+        "psi0": (k, a),
+        "eps0": (k, g),
+        "log_phi": (),
+    }
+    out: dict[str, np.ndarray] = {}
+    i = 0
+    for name in BLOCKS:
+        size = int(np.prod(shapes[name])) if shapes[name] else 1
+        out[name] = theta[i : i + size].reshape(shapes[name])
+        i += size
+    return out
+
+
+def pack(params: dict[str, np.ndarray], data: ControlData) -> np.ndarray:
+    """Flatten named arrays into the unconstrained vector."""
+    return np.concatenate([np.asarray(params[name]).reshape(-1) for name in BLOCKS])
+
+
+def softmax(x: np.ndarray, axis: int) -> np.ndarray:
+    """Numerically stable softmax."""
+    shifted = x - np.max(x, axis=axis, keepdims=True)
+    e = np.exp(shifted)
+    return e / np.sum(e, axis=axis, keepdims=True)
+
+
+def normal_logp(x: np.ndarray | float, sd: float) -> np.ndarray | float:
+    """Log density of a zero-mean Normal."""
+    return -0.5 * (np.asarray(x) / sd) ** 2 - np.log(sd * np.sqrt(2.0 * np.pi))
+
+
+def spike_slab_logp(x: np.ndarray, pi: float, spike: float, slab: float) -> np.ndarray:
+    """Log density of ``(1-pi) N(0, spike^2) + pi N(0, slab^2)``."""
+    log_spike = np.log1p(-pi) + normal_logp(x, spike)
+    log_slab = np.log(pi) + normal_logp(x, slab)
+    return np.logaddexp(log_spike, log_slab)
+
+
+def neg_binomial_logpmf(y: np.ndarray, mean: np.ndarray, concentration: float) -> np.ndarray:
+    """Negative-binomial log pmf with a mean parameterisation."""
+    mean = np.asarray(mean, dtype=np.float64)
+    y = np.asarray(y, dtype=np.float64)
+    phi = concentration
+    out = (
+        gammaln(y + phi)
+        - gammaln(phi)
+        - gammaln(y + 1.0)
+        + phi * (np.log(phi) - np.log(phi + mean))
+    )
+    positive = y > 0
+    out = np.where(positive, out + y * (np.log(mean) - np.log(phi + mean)), out)
+    return out
+
+
+def _matrices(
+    params: dict[str, np.ndarray], data: ControlData, prior: Prior
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Derived matrices ``(u, m0, h0, mean)``."""
+    n, k, g = data.n, data.k, data.g
+    u = softmax(
+        np.concatenate([params["u_free"], np.zeros((n, 1))], axis=1), axis=1
+    )
+    v = (
+        params["mu0"][None, :]
+        + params["gamma"][:, data.cell_type].T
+        + data.batch @ params["zeta"].T
+    )
+    m0 = softmax(v, axis=1)
+    eta = params["phi0"][:, None] + params["eps0"]
+    if data.a:
+        eta = eta + params["psi0"] @ data.annotations.T
+    h0 = softmax(eta, axis=0)
+    mean = data.size_factors[:, None] * (u @ h0)
+    return u, m0, h0, mean
+
+
+def reference_logp(
+    theta: np.ndarray, data: ControlData, prior: Prior | None = None
+) -> float:
+    """Unnormalised log posterior, the NumPy counterpart of the Rust kernel."""
+    prior = prior or Prior()
+    params = unpack(theta, data)
+    n, k = data.n, data.k
+    u, m0, _h0, mean = _matrices(params, data, prior)
+    phi = np.exp(params["log_phi"])
+
+    # Usage prior: Dirichlet kernel plus the softmax Jacobian.
+    concentration = prior.alpha0 * m0
+    lp = float(
+        gammaln(prior.alpha0)
+        - gammaln(concentration).sum()
+        + (concentration * np.log(u)).sum()
+    )
+
+    # Priors on the structured usage effects.
+    lp += float(normal_logp(params["mu0"], prior.mu0_sd).sum())
+    lp += float(normal_logp(params["gamma"], prior.gamma_sd).sum())
+    lp += float(normal_logp(params["zeta"], prior.zeta_sd).sum())
+
+    # Priors on the loading structure.
+    lp += float(normal_logp(params["phi0"], prior.phi0_sd).sum())
+    if data.a:
+        lp += float(normal_logp(params["psi0"], 1.0).sum())
+    lp += float(
+        spike_slab_logp(
+            params["eps0"], prior.eps0_pi, prior.eps0_spike, prior.eps0_slab
+        ).sum()
+    )
+    lp += float(normal_logp(params["log_phi"] - prior.log_phi_mean, prior.log_phi_sd))
+
+    # Likelihood.
+    lp += float(neg_binomial_logpmf(data.counts, mean, phi).sum())
+    return lp
+
+
+def numpyro_model(data: ControlData, prior: Prior | None = None) -> None:
+    """NumPyro transcription of the baseline generative model."""
+    import jax.numpy as jnp
+    import numpyro
+    import numpyro.distributions as dist
+    from jax.scipy.special import gammaln as jgammaln
+
+    prior = prior or Prior()
+    n, k, g, t, b, a = data.n, data.k, data.g, data.t, data.b, data.a
+    counts = jnp.asarray(data.counts)
+    size_factors = jnp.asarray(data.size_factors)
+    cell_type = jnp.asarray(data.cell_type)
+    batch = jnp.asarray(data.batch)
+
+    # `u_free` carries no prior of its own: the Dirichlet usage prior and
+    # its softmax Jacobian are added as a factor below.
+    u_free = numpyro.sample(
+        "u_free",
+        dist.ImproperUniform(dist.constraints.real, (), event_shape=(n, k - 1)),
+    )
+    gamma = numpyro.sample(
+        "gamma", dist.Normal(0.0, prior.gamma_sd).expand([k, t]).to_event(2)
+    )
+    zeta = numpyro.sample(
+        "zeta", dist.Normal(0.0, prior.zeta_sd).expand([k, b]).to_event(2)
+    )
+    mu0 = numpyro.sample("mu0", dist.Normal(0.0, prior.mu0_sd).expand([k]).to_event(1))
+    phi0 = numpyro.sample(
+        "phi0", dist.Normal(0.0, prior.phi0_sd).expand([k]).to_event(1)
+    )
+    if a:
+        psi0 = numpyro.sample(
+            "psi0", dist.Normal(0.0, 1.0).expand([k, a]).to_event(2)
+        )
+    mixture = dist.MixtureSameFamily(
+        dist.Categorical(probs=jnp.array([1.0 - prior.eps0_pi, prior.eps0_pi])),
+        dist.Normal(jnp.zeros(2), jnp.array([prior.eps0_spike, prior.eps0_slab])),
+    )
+    eps0 = numpyro.sample("eps0", mixture.expand([k, g]).to_event(2))
+    log_phi = numpyro.sample(
+        "log_phi", dist.Normal(prior.log_phi_mean, prior.log_phi_sd)
+    )
+
+    def softmax(x, axis):
+        e = jnp.exp(x - jnp.max(x, axis=axis, keepdims=True))
+        return e / jnp.sum(e, axis=axis, keepdims=True)
+
+    # Usage prior: Dirichlet kernel plus the softmax Jacobian.
+    u = softmax(jnp.concatenate([u_free, jnp.zeros((n, 1))], axis=1), axis=1)
+    v = mu0[None, :] + gamma[:, cell_type].T + batch @ zeta.T
+    m0 = softmax(v, axis=1)
+    concentration = prior.alpha0 * m0
+    numpyro.factor(
+        "usage_prior",
+        jgammaln(prior.alpha0)
+        - jgammaln(concentration).sum()
+        + (concentration * jnp.log(u)).sum(),
+    )
+
+    # Column-L1 loading matrix and negative-binomial likelihood.
+    eta = phi0[:, None] + eps0
+    if a:
+        eta = eta + psi0 @ jnp.asarray(data.annotations).T
+    h0 = softmax(eta, axis=0)
+    mean = size_factors[:, None] * (u @ h0)
+    phi = jnp.exp(log_phi)
+    logpmf = (
+        jgammaln(counts + phi)
+        - jgammaln(phi)
+        - jgammaln(counts + 1.0)
+        + phi * (jnp.log(phi) - jnp.log(phi + mean))
+    )
+    logpmf = jnp.where(
+        counts > 0,
+        logpmf + counts * (jnp.log(mean) - jnp.log(phi + mean)),
+        logpmf,
+    )
+    numpyro.factor("likelihood", logpmf.sum())
+
+
+def numpyro_logp(
+    theta: np.ndarray, data: ControlData, prior: Prior | None = None
+) -> float:
+    """Joint log density of the NumPyro model at ``theta``."""
+    import jax
+    import numpyro
+    from numpyro.handlers import seed, substitute, trace
+
+    model = substitute(seed(numpyro_model, jax.random.PRNGKey(0)), unpack(theta, data))
+    run = trace(model).get_trace(data, prior)
+    lp = 0.0
+    for site in run.values():
+        if site["type"] == "sample":
+            lp += float(np.asarray(site["fn"].log_prob(site["value"])).sum())
+        elif site["type"] == "factor":
+            lp += float(np.asarray(site["log_factor"]).sum())
+    return lp
+
+
+def run_mcmc(
+    data: ControlData,
+    prior: Prior | None = None,
+    num_warmup: int = 200,
+    num_samples: int = 200,
+    seed: int = 0,
+):
+    """Fit the NumPyro reference model and return the ``MCMC`` object."""
+    import jax
+    import numpyro
+    from numpyro.infer import MCMC, NUTS
+
+    mcmc = MCMC(
+        NUTS(numpyro_model),
+        num_warmup=num_warmup,
+        num_samples=num_samples,
+        progress_bar=False,
+    )
+    mcmc.run(jax.random.PRNGKey(seed), data, prior)
+    return mcmc
+
+
+def predictive_mean(
+    params: dict[str, np.ndarray], data: ControlData, prior: Prior | None = None
+) -> np.ndarray:
+    """Likelihood mean ``s * U H0`` at the given parameters."""
+    return _matrices(params, data, prior or Prior())[3]
+
+
+def simulate_counts(
+    params: dict[str, np.ndarray],
+    data: ControlData,
+    prior: Prior | None = None,
+    seed: int = 0,
+) -> np.ndarray:
+    """Draw a count matrix from the likelihood at ``params``."""
+    mean = predictive_mean(params, data, prior)
+    phi = float(np.exp(params["log_phi"]))
+    rng = np.random.default_rng(seed)
+    return rng.negative_binomial(phi, phi / (phi + mean)).astype(np.float64)
