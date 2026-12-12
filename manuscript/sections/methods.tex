@@ -141,7 +141,14 @@ Control cells are prepared from public datasets: K562 and Kang cells for the
 baseline programmes\cite{kang2018}, and sci-Plex for chemical
 perturbations\cite{sciplex2020}, with the harmonised perturbation collections
 of scPerturb\cite{scperturb2024} as the reference for format and metadata.
-Data stays out of git. No individual-level genetic data is reported.
+Kang cells come from GEO GSE96583 and the frozen gene order is the
+8,248-gene K562 GWPS order of the LPPR projection convention. Raw inputs are
+read-only and are not redistributed: data stays out of git, and the public
+datasets remain under their original licences. The annotation sources are
+pinned by release and checksum (Reactome release 98, GO 2026-08-05, GOA
+human generated 2026-12-02, HGNC complete set of 2026-12-08), and the code in
+this repository is released under MIT or Apache-2.0. No individual-level
+genetic data is reported.
 
 \subsection{Results collection and reproducibility}
 
@@ -152,6 +159,10 @@ documented (\texttt{manuscript/docs/results-schema.md}).
 \texttt{manuscript/scripts/collect\_results.py} validates every file, renders
 one LaTeX table per experiment and per family, converts each
 \texttt{report.md} into an independent supplementary section, and emits
-visibly marked placeholders for experiments that have not landed. The script
-never invents a number: an invalid file is rendered as INVALID with its
-validation error, and a missing family is rendered as PLACEHOLDER.
+visibly marked placeholders for experiments that have not landed. The
+main-text figures are generated from the same adapted results by
+\texttt{manuscript/scripts/make\_figures.py}, which writes vector PDFs to
+\texttt{manuscript/figures/}; a missing record is an error, never an empty
+panel. The script never invents a number: an invalid file is rendered as
+INVALID with its validation error, and a missing family is rendered as
+PLACEHOLDER.

@@ -49,6 +49,24 @@ against confounding by broad mitochondrial and ribosomal terms. The
 implementation is a Rust kernel with the No-U-Turn Sampler\cite{nuts2014,nutsrs}
 and Python bindings, validated against a NumPyro reference.
 
+The paper asks three questions. Which geometry and priors make the baseline
+programme posterior identifiable and samplable, and at what cost in
+calibration (E1)? Which structural choices - a sparse loading matrix, the
+number of programmes, the annotation scale, an observed or latent cell type -
+are supported by the data (E2)? And does the constrained novel-programme
+component recover perturbation-induced programmes better than sequential
+NMF, and does it find known biology in a real interferon response (E3)?
+The contributions are the model itself, written as a DAG so that every
+conditional independence and identifiability claim is explicit; an inference
+stack with a Rust density and gradient, NUTS sampling and a NumPyro
+cross-check; and an evidence base organised as independent experiments whose
+machine-readable results, tables and reports are collected mechanically.
+Negative results are part of that evidence base: the triangular pin is not a
+canonical gauge, the novelty prior does not reliably break the combined
+rotation, and the constrained kernel is infeasible on a dense real $H_0$.
+The Discussion states what the experiments support, what they refute and
+what is still open.
+
 This manuscript reports the model and the evidence for it as an organised
 collection of independent experiments. The results section first records the
 earlier LPPR findings that this work builds on, then the three experiment

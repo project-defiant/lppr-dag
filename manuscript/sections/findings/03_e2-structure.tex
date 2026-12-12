@@ -8,9 +8,81 @@ $k$, fitted over a grid and selected by LOO or stability; the scale of the
 annotation prior and a comparison against a shuffled annotation matrix; and
 cell type as a latent mixture rather than an observed label.
 The question behind the family is not only whether a variant fits better,
-but whether the data support the extra structure at all.
+but whether the data support the extra structure at all. Each hypothesis
+uses one synthetic panel and two NUTS chains (one for H4) of 200 kept draws
+after 300 warm-up at \texttt{target\_accept}$=0.9$; the records are in
+Table~\ref{tab:e2}.
 
 \input{tables/e2}
 
-\pending{interpretation of E2: the supported number of programmes and whether
-the annotation prior informs beyond the likelihood}
+\paragraph{H1 -- a hard spike-and-slab mask on $H_0$.}
+With a planted $k=6$, the dense fits recovered H0 at cosine 0.782 and 0.808
+(ELPD $-6364.4$ and $-6355.6$). The masked fit improved on seed 1 once the
+mask stopped changing: mask fraction 0.872, H0 cosine 0.966 and ELPD
+$-6012.0$, a gain of 344 ELPD over the dense fit. On seed 0 the posterior
+never concentrated enough to exclude a single entry (mask 1.000), and H0
+cosine stayed at 0.794 (ELPD $-6367.0$). At $k=10$ the mask pruned half the
+entries (0.523) without improving H0 cosine (0.784, ELPD $-6384.4$). The mask
+helps where the posterior concentrates and is absent otherwise; the two
+seeds disagree on whether it triggers at all, and the post-mask ELPD is
+optimistically biased because the mask is selected on the same data.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.72\textwidth]{figures/figure_mask_recovery}
+  \caption{\textbf{Figure 2 | H0 recovery under the hard spike-and-slab
+    mask.} H0 cosine of the dense fits (two seeds), the masked fits (two
+    seeds, with the mask fraction below the axis) and the over-specified
+    $k=10$ masked fit. Values are the \texttt{h0\_cosine} and
+    \texttt{mask\_fraction} records of E2 (Table~\ref{tab:e2}).}
+  \label{fig:mask-recovery}
+\end{figure}
+
+\paragraph{H2 -- the number of programmes $k$.}
+Fitting the same planted-$k=6$ panel at $k=4,6,8,10$ gave mean PSIS-LOO
+ELPDs of $-6664.8$, $-6344.7$, $-6656.9$ and $-6604.9$. The planted value is
+the best by 260 to 320 ELPD, about three standard errors of the difference
+(per-run SE of about 70), and it is also the best H0 recovery on one of its
+two seeds. The recorded verdict is \texttt{best\_loo\_k = 6} and
+\texttt{loo\_supported\_range = [6, 6]}. Stability does not discriminate
+(every $k$ is stable at cosine $\geq 0.95$), so the stability range
+$[4, 10]$ is recorded but not used as the supported range. The caveat is the
+Pareto-$k$ diagnostic, above 0.7 in several cells at every $k$ (3.71 at
+$k=6$): the PSIS approximation is strained and the ranking is suggestive,
+not certified.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.62\textwidth]{figures/figure_k_selection}
+  \caption{\textbf{Figure 3 | Programme number selected by PSIS-LOO.} Mean
+    PSIS-LOO ELPD over the $k$ grid, with the planted and selected value
+    $k=6$ highlighted. Values are the \texttt{elpd\_loo\_mean} records of E2
+    (Table~\ref{tab:e2}).}
+  \label{fig:k-selection}
+\end{figure}
+
+\paragraph{H3 -- annotation-prior scale and shuffled control.}
+$H_0$ was generated from a sparse annotation prior, so there is a truth to
+recover. At prior scale \texttt{sd}$=1.0$ the planted terms were recovered
+($\psi$ cosine 0.287 and 0.272, term Jaccard 0.444 and 0.278), while at
+\texttt{sd}$=0.5$ the prior shrank $\psi$ to zero (cosine $-0.364$ and 0.055)
+and at \texttt{sd}$=2.0$ the posterior was too diffuse to pin the terms down
+($-0.058$ and $-0.049$). Every configuration with the true annotation
+matrix beat the no-annotation fit on H0 cosine (0.978 to 0.983 against 0.964),
+and the shuffled control lost that advantage (0.916). The ELPD differences
+(60 to 90) are at most one standard error of the difference, and Pareto-$k$
+is above 0.7 in every configuration, so $\psi$ recovery is the
+discriminating signal: the annotation informs only near \texttt{sd}$=1.0$,
+and the scale must be tuned for the weights to be interpretable.
+
+\paragraph{H4 -- cell type latent versus observed.}
+Given clean usage, the latent mixture recovered the planted types (ARI
+0.957) and $\gamma$ as well as the observed-label model (cosine 0.997 in
+both); permuted labels degraded $\gamma$ to 0.556. Feeding the mixture the
+NUTS posterior-mean $U$ kept the clustering perfect (ARI 1.000) but degraded
+$\gamma$ to 0.359, and the full NUTS fit with observed labels reached only
+0.274. A latent cell type does not change $\gamma$ identifiability: the
+bottleneck is the estimation of $U$. The companion sweep shows that the
+mixture ELBO keeps rising with the number of components (1737.7 at 8
+components against 1700.4 at the true 3) while ARI peaks sharply at 3
+(0.957, against 0.390 at 8), so the ELBO cannot select the number of types.
