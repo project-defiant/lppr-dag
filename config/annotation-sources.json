@@ -1,0 +1,28 @@
+{
+  "sources": [
+    {
+      "name": "reactome",
+      "url": "https://reactome.org/download/98/Ensembl2Reactome_All_Levels.txt",
+      "filename": "Ensembl2Reactome_All_Levels.txt",
+      "release": "Reactome release 98"
+    },
+    {
+      "name": "go-obo",
+      "url": "https://release.geneontology.org/2026-08-05/ontology/go-basic.obo",
+      "filename": "go-basic.obo",
+      "release": "GO release 2026-08-05 (data-version releases/2026-07-26)"
+    },
+    {
+      "name": "goa-human",
+      "url": "https://ftp.ebi.ac.uk/pub/databases/GO/goa/HUMAN/goa_human.gaf.gz",
+      "filename": "goa_human.gaf.gz",
+      "release": "GOA human 2026-12-02 (go-version 2026-11-30)"
+    },
+    {
+      "name": "hgnc",
+      "url": "https://storage.googleapis.com/public-download-files/hgnc/tsv/tsv/hgnc_complete_set.txt",
+      "filename": "hgnc_complete_set.txt",
+      "release": "HGNC complete set, last modified 2026-12-08"
+    }
+  ]
+}
