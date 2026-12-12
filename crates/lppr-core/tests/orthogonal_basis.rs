@@ -183,3 +183,46 @@ fn masked_projection_validates_the_mask_length() {
     let basis = OrthogonalBasis::from_loadings(&h0, 1, 2, 1e-12).unwrap();
     assert!(MaskedProjector::new(&basis, &[true]).is_err());
 }
+
+#[test]
+fn masked_projection_matches_the_independent_pinv_reference() {
+    use lppr_core::linalg::MaskedProjector;
+
+    // Overlapping baseline support: every pair of programmes shares genes.
+    let h0 = [
+        1.0, 2.0, 0.0, 0.0, 1.0, //
+        0.0, 0.0, 1.0, 1.0, 0.0, //
+        0.5, 0.0, 0.0, 1.0, 1.0,
+    ];
+    let basis = OrthogonalBasis::from_loadings(&h0, 3, 5, 1e-12).unwrap();
+    let included = [true, true, false, true, true];
+    let projector = MaskedProjector::new(&basis, &included).unwrap();
+    let a = [0.5, -1.0, 2.0, 0.3, 0.7];
+    let out = projector.project(&a);
+
+    // Reference from numpy: Z - Z Q^T (Q Z Q^T)^+ Q Z applied to a.
+    let reference = [
+        0.304_761_904_761_904_8,
+        -0.076_190_476_190_476_18,
+        0.0,
+        0.0,
+        -0.152_380_952_380_952_34,
+    ];
+    for (o, e) in out.iter().zip(&reference) {
+        assert!(
+            (o - e).abs() < 1e-10,
+            "out {out:?}, reference {reference:?}"
+        );
+    }
+    for k in 0..3 {
+        assert!(
+            dot(&out, row(&h0, 5, k)).abs() < 1e-10,
+            "programme {k}: {}",
+            dot(&out, row(&h0, 5, k))
+        );
+    }
+    let twice = projector.project(&out);
+    for (t, o) in twice.iter().zip(&out) {
+        assert!((t - o).abs() < 1e-10, "idempotency: {t} vs {o}");
+    }
+}

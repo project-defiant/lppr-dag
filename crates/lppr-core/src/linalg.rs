@@ -365,7 +365,15 @@ fn symmetric_eigen(matrix: Vec<f64>, n: usize) -> (Vec<f64>, Vec<f64>) {
         }
     }
     let eigenvalues = (0..n).map(|i| a[i * n + i]).collect();
-    (eigenvalues, v)
+    // Jacobi accumulates V J, whose columns are the eigenvectors.  The
+    // caller wants one eigenvector per row, so transpose on the way out.
+    let mut eigenvectors = vec![0.0; n * n];
+    for i in 0..n {
+        for j in 0..n {
+            eigenvectors[i * n + j] = v[j * n + i];
+        }
+    }
+    (eigenvalues, eigenvectors)
 }
 
 fn dot(a: &[f64], b: &[f64]) -> f64 {
