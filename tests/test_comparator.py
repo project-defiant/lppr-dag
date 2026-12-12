@@ -8,6 +8,7 @@ import pytest
 from lppr_dag.comparator import (
     Split,
     calibration_bins,
+    condition_samples,
     coverage,
     evaluate_prediction,
     group_mean,
@@ -141,3 +142,33 @@ def test_evaluate_prediction_reports_calibration_when_intervals_are_given():
 def test_evaluate_prediction_rejects_shape_mismatch():
     with pytest.raises(ValueError):
         evaluate_prediction(np.zeros(3), np.zeros(4), np.zeros(3))
+
+
+def test_condition_samples_never_pool_conditions():
+    donor = np.array([0, 0, 0, 0, 1, 1])
+    cell_type = np.array([2, 2, 2, 2, 3, 3])
+    condition = np.array([0, 1, 0, 1, 0, 1])
+    labels, is_control = condition_samples(donor, cell_type, condition)
+    # Four distinct samples: the same donor x cell type under two conditions
+    # must not share a label, because D-SPIN reads if_control per sample.
+    assert len(np.unique(labels)) == 4
+    for label in np.unique(labels):
+        assert np.unique(condition[labels == label]).size == 1
+        assert is_control[str(label)] == (condition[labels == label][0] == 0)
+
+
+def test_condition_samples_control_flag_is_per_sample():
+    donor = np.array([0, 0, 0, 0])
+    cell_type = np.array([1, 1, 1, 1])
+    condition = np.array([0, 0, 1, 1])
+    labels, is_control = condition_samples(donor, cell_type, condition)
+    assert is_control["0:1:0"] is True
+    assert is_control["0:1:1"] is False
+    # The pooled label would have made a per-sample annotation read the
+    # first cell only, which is exactly the bug this helper prevents.
+    assert labels[0] != labels[-1]
+
+
+def test_condition_samples_rejects_mismatched_shapes():
+    with pytest.raises(ValueError):
+        condition_samples(np.zeros(2), np.zeros(3), np.zeros(2))

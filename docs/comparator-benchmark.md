@@ -97,7 +97,8 @@ claim.
   abandoned after more than an hour of CPU time each without finishing, so
   the recorded CellOT number is from a deliberately short run. Predictions
   are clipped at zero (log-normalised expression is non-negative, the ICNN
-  gradient is not constrained).
+  gradient is not constrained); the unclipped run had composition rmse 1.098
+  and shift correlation 0.318, so the clip matters for the error comparison.
 
 ### CINEMA-OT (ran)
 
@@ -114,9 +115,15 @@ claim.
 - Source `github.com/JialongJiang/DSPIN` @ 2cc6bb8, installed editable with
   `--no-deps`; program-level model with 20 programs, 3 oNMF repeats, seed 0,
   pseudo-likelihood network inference, `response_relative_to_control` with
-  sample = (donor, cell type) and batch = donor.
+  sample = (donor, cell type, condition) and batch = donor.
 - Leiden clusters (resolution 1) label the cells for the balanced oNMF
   subsampling, as the demo requires a `cluster_key`.
+- The sample unit is condition-specific on purpose: D-SPIN reads
+  `if_control` as a sample-level annotation (first cell of the sample), so a
+  sample that pooled control and treated cells would mark the whole sample
+  with the first cell's condition and the "response" would be a within-donor
+  cell-type deviation rather than a treatment effect. The flag is derived
+  per sample by `lppr_dag.comparator.condition_samples`.
 - The native response is in program space; it is mapped to gene space with
   D-SPIN's own oNMF component matrix (L2-normalised rows), which is the
   bridged observable. It returns point responses only.
@@ -146,10 +153,10 @@ method failed. Values are means over groups; the sd across groups is in
 | method | kind | ctrl-ref rmse | ctrl-ref corr | ctrl-ref shift corr | centroid-ref shift corr | centroid-ref sign agreement | seconds | peak RSS (MB) |
 |---|---|---|---|---|---|---|---|---|
 | M0 | baseline | 0.411 | 0.839 | n/a | 0.314 | 0.651 | 0.01 | 904 |
-| CellOT | predictive | 1.098 | 0.545 | 0.318 | 0.110 | 0.537 | 786 | 982 |
+| CellOT | predictive | 0.878 | 0.615 | 0.382 | 0.149 | 0.562 | 878 | 972 |
 | CellCap | predictive | 1.372 | 0.002 | 0.205 | 0.160 | 0.515 | 490 | 1443 |
 | CINEMA-OT | effect (bridged) | 0.252 | 0.939 | 0.773 | 0.485 | 0.679 | 30 | 2053 |
-| D-SPIN | effect (bridged) | 0.422 | 0.839 | 0.030 | 0.304 | 0.646 | 25 | 2864 |
+| D-SPIN | effect (bridged) | 0.359 | 0.883 | 0.493 | 0.350 | 0.652 | 14 | 2865 |
 
 Calibration could not be scored: none of the methods emits a predictive
 interval, so the coverage column is empty for every row.
@@ -158,23 +165,25 @@ The main comparison is the held-out shift correlation under the control
 reference, the column that asks whether the method recovers the IFN-beta
 response of cells it did not see:
 
-- CINEMA-OT recovers the shift best (0.77), and is also the only method
-  clearly above M0 under the centroid reference (0.49 vs 0.30). Its
-  advantage comes with the largest information set: it estimates each
-  control cell's effect by matching it to the treated cells of the same
-  group.
-- D-SPIN's bridged program response does not recover the shift direction
-  (0.03): its response is a low-dimensional program vector, and mapping it
-  back to genes with its own components produces a vector nearly orthogonal
-  to the observed shift.
+- CINEMA-OT recovers the shift best (0.77), and is the only method clearly
+  above M0 under the centroid reference (0.49 vs 0.31). Its advantage comes
+  with the largest information set: it estimates each control cell's effect
+  by matching it to the treated cells of the same group.
+- D-SPIN is second on shift recovery (0.49) with a bridged program response:
+  its response is a low-dimensional program vector, mapped back to genes
+  with its own components. It also beats M0 on composition error (0.36 vs
+  0.41), and its centroid-reference shift correlation (0.35) is just above
+  M0's systematic-shift baseline (0.31).
 - CellOT and CellCap, the two methods that must predict without the
   evaluated group's treated cells, are both worse than the no-response
-  baseline on composition error and only weakly recover shifts (0.32, 0.21).
-  CellCap's decoded mean is almost uncorrelated with the observed profile.
-- M0's centroid-reference shift correlation (0.30) is the floor a method
+  baseline on composition error (0.88 and 1.37 vs 0.41) and recover shifts
+  less well (0.38, 0.21) than the effect estimators (0.77, 0.49). CellCap's
+  decoded mean is almost uncorrelated with the observed profile; CellOT's is
+  correlated but over-dispersed.
+- M0's centroid-reference shift correlation (0.31) is the floor a method
   must beat to show it adds perturbation-specific structure beyond the
-  systematic control-to-treated difference; under that reference only
-  CINEMA-OT does.
+  systematic control-to-treated difference; CINEMA-OT (0.49) and D-SPIN
+  (0.35) clear it, CellOT (0.11) and CellCap (0.16) do not.
 
 ## Reading notes
 
@@ -191,8 +200,9 @@ response of cells it did not see:
   treated cells of the same group, so its lead is expected from the
   information set and does not by itself show that it generalises better.
 - D-SPIN's native observable is a low-dimensional program response. Bridged
-  to genes with its own components it is indistinguishable from M0 on
-  composition and does not recover the direction of the held-out shift.
+  to genes with its own components it recovers a moderate part of the
+  held-out shift (0.49) and beats M0 on composition error, but it is a
+  per-sample effect estimate, not a prediction for a new cell.
 - CellOT and CellCap are the only methods that predict without the group's
   treated cells; their numbers are the fair comparison for the
   perturbation-prediction question.

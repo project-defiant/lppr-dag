@@ -85,6 +85,37 @@ def group_mean(x: np.ndarray, groups: np.ndarray) -> tuple[np.ndarray, np.ndarra
     return means, levels
 
 
+def condition_samples(
+    donor: np.ndarray,
+    cell_type: np.ndarray,
+    condition: np.ndarray,
+    control: int = 0,
+) -> tuple[np.ndarray, dict[str, bool]]:
+    """Condition-pure sample labels and their per-sample control flag.
+
+    Methods such as D-SPIN take ``if_control`` as a *sample-level*
+    annotation and read it from the first cell of the sample. A sample label
+    that pools conditions therefore silently marks a whole mixed sample with
+    the first cell's condition. The label here includes the condition, and
+    the flag is derived once per sample, so the two cannot disagree.
+    """
+    donor = _labels_array(donor)
+    cell_type = _labels_array(cell_type)
+    condition = _labels_array(condition)
+    if not (donor.shape == cell_type.shape == condition.shape):
+        raise ValueError("donor, cell_type and condition must have the same shape")
+    labels = np.array(
+        [f"{d}:{t}:{c}" for d, t, c in zip(donor, cell_type, condition)]
+    )
+    is_control: dict[str, bool] = {}
+    for label in np.unique(labels):
+        values = np.unique(condition[labels == label])
+        if values.size != 1:
+            raise ValueError(f"sample {label} mixes conditions {values.tolist()}")
+        is_control[str(label)] = bool(values[0] == control)
+    return labels, is_control
+
+
 def library_normalise(counts: np.ndarray, target: float = 1e4) -> np.ndarray:
     """Scale every cell to ``target`` total counts (a dense cell x gene matrix)."""
     counts = np.asarray(counts, dtype=float)

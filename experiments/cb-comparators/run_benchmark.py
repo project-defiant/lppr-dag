@@ -45,6 +45,7 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from lppr_dag.comparator import (  # noqa: E402
+    condition_samples,
     evaluate_prediction,
     stratified_split,
 )
@@ -209,15 +210,16 @@ def method_dspin(train: dict, groups: list[dict], x: np.ndarray, data: dict, **_
     predictions = {}
     fit = train["fit"]
     subset = np.flatnonzero(fit)
+    sample_ids, is_control = condition_samples(
+        data["donor"][subset], data["cell_type"][subset], data["condition"][subset]
+    )
     adata = ad.AnnData(
         X=x[subset],
         obs=pd.DataFrame(
             {
-                "sample_id": [
-                    f"{d}:{t}" for d, t in zip(data["donor"][subset], data["cell_type"][subset])
-                ],
+                "sample_id": sample_ids,
                 "batch": [str(d) for d in data["donor"][subset]],
-                "if_control": data["condition"][subset] == 0,
+                "if_control": [is_control[str(s)] for s in sample_ids],
             },
             index=[str(i) for i in subset],
         ),
@@ -237,7 +239,7 @@ def method_dspin(train: dict, groups: list[dict], x: np.ndarray, data: dict, **_
     responses = np.asarray(model.relative_responses)
     components = np.asarray(model._onmf_summary.components_)
     for group in groups:
-        key = f"{group['donor']}:{group['cell_type']}"
+        key = f"{group['donor']}:{group['cell_type']}:1"
         if key not in sample_names:
             continue
         # D-SPIN's native response is program-space; map it to gene space
@@ -313,7 +315,9 @@ def method_cellot(train: dict, groups: list[dict], x: np.ndarray, data: dict, **
     predictions = {}
     for group in groups:
         cells = torch.tensor(x[group["ctrl"]], dtype=torch.float32).requires_grad_(True)
-        treated = g.transport(cells).detach().numpy()
+        # Log-normalised expression is non-negative but the ICNN gradient of
+        # the potential is not constrained, so negatives are clipped.
+        treated = g.transport(cells).detach().numpy().clip(min=0.0)
         predictions[(group["donor"], group["cell_type"])] = {
             "pred": treated.mean(axis=0),
             "kind": "predictive",
