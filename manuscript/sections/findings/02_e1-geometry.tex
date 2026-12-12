@@ -1,0 +1,17 @@
+% ================================================================
+\subsection{E1 -- Geometry, priors and convergence of the baseline model}
+% ================================================================
+
+E1 varies the geometry and the prior structure of the baseline model while
+holding the data fixed. The hypotheses are: the softmax link against a
+linear-normalised mean (simplex boundary, divergences, $\gamma$ ESS); a
+per-programme dispersion against one scalar $\phi$ (posterior predictive
+$p$-values, ESS); a non-centred parameterisation, tighter regularised priors
+and an NNLS-initialised $U$ (ESS for $\gamma$ and $H_0$); and fixing $U$ to its
+projection instead of sampling it (fit against calibration).
+Every hypothesis is recorded, including the ones that fail.
+
+\input{tables/e1}
+
+\pending{interpretation of E1: which hypothesis changed the diagnostics and
+at what cost}

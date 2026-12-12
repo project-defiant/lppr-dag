@@ -1,0 +1,33 @@
+% ================================================================
+\subsection{Earlier LPPR findings and the baseline programme model}
+% ================================================================
+
+This work reuses the data preparation, the frozen gene order and the
+programme-level modelling conventions of the earlier LPPR proof of concept,
+which is reported elsewhere. What is recorded in this repository is the
+baseline-programme stage: control cells identify the loading matrix $H_0$ and
+the per-cell usage $U$, under a negative-binomial likelihood, a Dirichlet
+usage prior and spike-and-slab annotation priors on the loadings.
+
+The Bayesian workflow record at the time of writing
+(\texttt{docs/bayesian-workflow.md}, \texttt{docs/bayesian-workflow.json} and
+\texttt{docs/loo.json}) reports that $H_0$ recovery on planted data is strong
+and that the loading matrix is column-normalised by construction. The final
+diagnostic run (four chains of 800 draws, \texttt{target\_accept}$=0.95$)
+recorded a median split R-hat of 1.010 and a maximum of 1.55, a median ESS of
+532, and 15, 65, 136 and 85 divergences in the four chains. The $H_0$ block
+converged for its median coordinate (R-hat 1.007, ESS 717), while the
+cell-type effect $\gamma$ did not (median R-hat 1.057, median ESS 68). On
+synthetic data, PSIS-LOO agreed with exact leave-one-cell-out to 0.12 (well
+inside the 5.7 standard error); on the Kang panel, 29 of 128 cells had
+Pareto-$k$ above 0.7, so that panel value is reported as a diagnostic rather
+than as a trustworthy model comparison.
+
+These findings motivate the three experiment families. E1 attacks the
+geometry and the priors behind the remaining divergences and the weak
+$\gamma$ identifiability; E2 asks which structural choices are supported by
+the data; E3 tests the novel-programme component on planted truth and on
+treated cells.
+
+\pending{a consolidated table of the earlier LPPR findings once the LPPR
+proof-of-concept record is imported into this repository}

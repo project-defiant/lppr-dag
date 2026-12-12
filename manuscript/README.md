@@ -37,7 +37,7 @@ sections/
   titleblock.tex            Title, author placeholder, abstract
   introduction.tex
   results.tex               Results driver
-  results/
+  findings/
     01_earlier-findings.tex Earlier LPPR findings and the baseline model
     02_e1-geometry.tex      Experiment family E1
     03_e2-structure.tex     Experiment family E2

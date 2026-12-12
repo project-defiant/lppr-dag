@@ -31,7 +31,7 @@ check-tex:
 	  exit 1; }
 
 $(TARGET).pdf: check-tex $(TARGET).tex references.bib naturestyle.bst \
-               $(wildcard sections/*.tex) $(wildcard sections/results/*.tex) \
+               $(wildcard sections/*.tex) $(wildcard sections/findings/*.tex) \
                $(wildcard tables/*.tex) $(wildcard reports/*.tex)
 	$(PDFLATEX) -interaction=nonstopmode -halt-on-error $(TARGET).tex
 	$(BIBTEX) $(TARGET)

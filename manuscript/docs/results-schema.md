@@ -71,7 +71,7 @@ manuscript/reports/<experiment-id>.tex  converted report.md
 manuscript/reports/all.tex              \input of every report
 ```
 
-The family tables are included by `sections/results/*.tex` in the main
+The family tables are included by `sections/findings/*.tex` in the main
 manuscript; the index and the reports are included by the Supplementary
 Information. Generated files are committed, so the manuscript builds from a
 checkout that has no experiment worktrees.
