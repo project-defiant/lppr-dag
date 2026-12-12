@@ -1,0 +1,110 @@
+"""The seven-step Bayesian workflow gate for the baseline programme model.
+
+Every stage of LPPR-DAG records the same gate (see ``docs/dag.md`` section 5):
+prior predictive, fake data, simulation-based calibration (SBC), posterior
+predictive checks (PPC), sampler diagnostics, exact LOO and prior
+sensitivity. This module is the single source of the step names and renders
+the record as a Markdown table.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+STEPS: tuple[str, ...] = (
+    "Prior predictive",
+    "Fake data",
+    "SBC",
+    "PPC",
+    "Diagnostics",
+    "Exact LOO",
+    "Prior sensitivity",
+)
+
+STATUSES: tuple[str, ...] = ("done", "partial", "deferred")
+
+
+@dataclass(frozen=True)
+class StepRecord:
+    """What was done for one workflow step and where the evidence lives."""
+
+    step: str
+    status: str
+    evidence: str
+    notes: str = ""
+
+    def __post_init__(self) -> None:
+        if self.step not in STEPS:
+            raise ValueError(f"unknown workflow step {self.step!r}")
+        if self.status not in STATUSES:
+            raise ValueError(f"unknown status {self.status!r}")
+
+
+def table(records: list[StepRecord]) -> str:
+    """Render the records as a Markdown table ordered like :data:`STEPS`."""
+    by_step = {record.step: record for record in records}
+    lines = [
+        "| Step | Status | Evidence | Notes |",
+        "| --- | --- | --- | --- |",
+    ]
+    for step in STEPS:
+        record = by_step.get(step)
+        if record is None:
+            lines.append(f"| {step} | deferred | - | not recorded |")
+        else:
+            lines.append(
+                f"| {step} | {record.status} | {record.evidence} | {record.notes} |"
+            )
+    return "\n".join(lines)
+
+
+def default_records() -> list[StepRecord]:
+    """The record of the baseline-programme task."""
+    return [
+        StepRecord(
+            "Prior predictive",
+            "done",
+            "`crates/dag-core/tests/simulate.rs`, `docs/bayesian-workflow.json`",
+            "Prior draws are valid simplices and the implied counts are finite.",
+        ),
+        StepRecord(
+            "Fake data",
+            "done",
+            "`crates/dag-core/tests/sampler.rs`, `tests/test_reference.py`, "
+            "`docs/bayesian-workflow.json`",
+            "Planted H0 recovered by NUTS and by the NumPyro reference; gamma "
+            "contrast recovered with the correct sign.",
+        ),
+        StepRecord(
+            "SBC",
+            "partial",
+            "`scripts/run_baseline_diagnostics.py --sbc-sims`",
+            "Rank test harness exists; a small number of simulations is run, "
+            "not enough for a calibration claim.",
+        ),
+        StepRecord(
+            "PPC",
+            "done",
+            "`docs/bayesian-workflow.json`",
+            "Mean, variance and zero fraction per cell type and per donor.",
+        ),
+        StepRecord(
+            "Diagnostics",
+            "done",
+            "`docs/bayesian-workflow.json`",
+            "Divergences and split R-hat / ESS of the sampler draws.",
+        ),
+        StepRecord(
+            "Exact LOO",
+            "deferred",
+            "-",
+            "Exact leave-one-cell-out needs one refit per held-out cell; "
+            "deferred until the model is fast enough on the full panel.",
+        ),
+        StepRecord(
+            "Prior sensitivity",
+            "done",
+            "`docs/bayesian-workflow.json`",
+            "Two slab scales compared by the cosine of the H0 posterior mean.",
+        ),
+    ]

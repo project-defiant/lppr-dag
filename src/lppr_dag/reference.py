@@ -377,3 +377,25 @@ def simulate_counts(
     phi = float(np.exp(params["log_phi"]))
     rng = np.random.default_rng(seed)
     return rng.negative_binomial(phi, phi / (phi + mean)).astype(np.float64)
+
+
+def sample_prior_params(
+    data: ControlData, prior: Prior | None = None, seed: int = 0
+) -> dict[str, np.ndarray]:
+    """Draw one parameter set from the prior (the Python counterpart of the
+    Rust ``BaselineModel::sample_prior``)."""
+    prior = prior or Prior()
+    rng = np.random.default_rng(seed)
+    k, g, t, b, a = data.k, data.g, data.t, data.b, data.a
+    slab = rng.random((k, g)) < prior.eps0_pi
+    eps0 = rng.normal(0.0, np.where(slab, prior.eps0_slab, prior.eps0_spike))
+    return {
+        "u_free": rng.normal(0.0, 1.0, (data.n, k - 1)),
+        "gamma": rng.normal(0.0, prior.gamma_sd, (k, t)),
+        "zeta": rng.normal(0.0, prior.zeta_sd, (k, b)),
+        "mu0": rng.normal(0.0, prior.mu0_sd, k),
+        "phi0": rng.normal(0.0, prior.phi0_sd, k),
+        "psi0": rng.normal(0.0, 1.0, (k, a)),
+        "eps0": eps0,
+        "log_phi": np.array(rng.normal(prior.log_phi_mean, prior.log_phi_sd)),
+    }
