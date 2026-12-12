@@ -89,6 +89,10 @@ def check_file(path: Path, root: Path, errors: list[str], warnings: list[str],
         if in_verbatim:
             if f"\\end{{{in_verbatim}}}" in line:
                 in_verbatim = None
+                # The matching \begin was pushed before verbatim mode was
+                # entered; pop it so it is not reported as never closed.
+                if environments and environments[-1][0] in VERBATIM_ENVIRONMENTS:
+                    environments.pop()
             continue
 
         for match in re.finditer(r"\\(begin|end)\{([^}]+)\}", line):
