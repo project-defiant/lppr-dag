@@ -208,7 +208,7 @@ def prior_sensitivity(
             np.random.default_rng(seed),
         )
         fit = fit_map(model, init, cell_type, baseline_usage, included)
-        d_h = model.d_h(fit.state.a)
+        d_h = model.d_h(fit.state.a, included)
         if reference is None:
             reference = d_h
             angle = 0.0

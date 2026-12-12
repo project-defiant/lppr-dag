@@ -32,7 +32,14 @@ def _reference_logp(
 ) -> float:
     """Independent numpy/scipy transcription of the joint density."""
     q, _ = np.linalg.qr(h0.T)
-    dh = a @ (np.eye(h0.shape[1]) - q @ q.T)
+    included = np.asarray(included, dtype=bool).reshape(a.shape)
+    dh = np.empty_like(a)
+    for l in range(a.shape[0]):
+        keep = included[l]
+        masked = np.where(keep, a[l], 0.0)
+        h = q[keep].T @ q[keep]
+        u = np.linalg.pinv(h) @ (q.T @ masked)
+        dh[l] = masked - np.where(keep, q @ u, 0.0)
     n_cells, n_genes = residual.shape
     n_novel = a.shape[0]
 
@@ -165,7 +172,7 @@ def test_logp_matches_an_independent_reference() -> None:
         beta=np.array([[0.2, -0.3], [0.1, 0.5]]),
         baseline_usage=np.array([[0.5, 0.2], [0.1, 0.7], [0.4, 0.4], [0.0, 0.0]]),
         cell_type=np.array([0, 1, 0, 1]),
-        included=np.array(included, dtype=bool).reshape(2, 5),
+        included=included,
         alpha1=4.0,
         pi0=0.4,
         tau=1.5,
@@ -184,9 +191,13 @@ def test_d_h_is_orthogonal_and_gradient_matches_finite_differences() -> None:
     baseline_usage = [0.5, 0.2, 0.1, 0.7, 0.4, 0.4, 0.0, 0.0]
     included = [True, False, True, True, False, True, True, False, True, True]
 
-    dh = np.array(model.d_h(state.a)).reshape(2, 5)
+    included = [True, False, True, True, False, True, True, False, True, True]
+    dh = np.array(model.d_h(state.a, included)).reshape(2, 5)
     h0 = np.array([[1.0, 0, 0, 0, 0], [0, 1.0, 0, 0, 0]])
     np.testing.assert_allclose(dh @ h0.T, 0.0, atol=1e-12)
+    for i, keep in enumerate(included):
+        if not keep:
+            assert dh.ravel()[i] == 0.0
 
     value, grad = model.logp_grad(
         state,

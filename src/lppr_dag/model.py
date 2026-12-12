@@ -68,6 +68,7 @@ class FitResult:
     logp: float
     n_iter: int
     converged: bool
+    included: np.ndarray
 
 
 class NovelModel:
@@ -108,9 +109,24 @@ class NovelModel:
             beta=np.asarray(state.beta, dtype=float).ravel().tolist(),
         )
 
-    def d_h(self, a: np.ndarray) -> np.ndarray:
-        flat = self._core.d_h(np.asarray(a, dtype=float).ravel().tolist())
+    def d_h(self, a: np.ndarray, included: np.ndarray | None = None) -> np.ndarray:
+        """Novel loadings; excluded entries are identically zero."""
+        if included is None:
+            included = np.ones((self.n_novel, self.n_genes), dtype=bool)
+        flat = self._core.d_h(
+            np.asarray(a, dtype=float).ravel().tolist(),
+            np.asarray(included, dtype=bool).ravel().tolist(),
+        )
         return np.asarray(flat).reshape(self.n_novel, self.n_genes)
+
+    def inclusion_probabilities(self) -> np.ndarray:
+        """Prior inclusion probability of each gene (shared by programmes)."""
+        return np.asarray(self._core.inclusion_probabilities())
+
+    @property
+    def novelty_slab(self) -> float:
+        """Slab scale of the novelty prior."""
+        return float(self._core.novelty_slab())
 
     def dirichlet_mean(
         self,
@@ -265,31 +281,16 @@ def _softmax(z: np.ndarray) -> np.ndarray:
     return out / out.sum(axis=1, keepdims=True)
 
 
-def fit_map(
+def _fit_once(
     model: NovelModel,
     init: State,
     cell_type: np.ndarray,
     baseline_usage: np.ndarray,
     included: np.ndarray,
-    config: FitConfig | None = None,
+    config: FitConfig,
 ) -> FitResult:
-    """Maximise the joint density from ``init`` by backtracking gradient ascent.
-
-    The start must be feasible: the negative-binomial mean has to be
-    non-negative wherever a count is observed, and the usage rows on the
-    simplex.  Infeasible starts raise ``ValueError`` because the density is
-    ``-inf`` there and no gradient exists.
-
-    Each parameter block is normalised before the step so that the loading,
-    softmax and dispersion gradients share one step size; a step is accepted
-    only if it stays feasible and increases the density.
-
-    Raises
-    ------
-    ValueError
-        If ``init`` is infeasible.
-    """
-    config = config or FitConfig()
+    """One gradient-ascent run with the inclusion mask held fixed."""
+    config = config
     cell_type = np.asarray(cell_type, dtype=int)
     baseline_usage = np.asarray(baseline_usage, dtype=float)
     included = np.asarray(included, dtype=bool)
@@ -404,4 +405,127 @@ def fit_map(
         logp=float(value),
         n_iter=n_iter,
         converged=converged,
+        included=np.asarray(included, dtype=bool),
+    )
+
+
+def posterior_inclusion(
+    d_h: np.ndarray,
+    pi: np.ndarray,
+    slab_scale: float,
+    spike_scale: float,
+) -> np.ndarray:
+    """Posterior inclusion probability of each entry under a narrow spike.
+
+    The kernel makes the spike an exact point mass, so a hard-EM update needs
+    a width for the spike to decide whether an entry should re-enter.  This
+    is the usual spike-and-slab posterior odds with a Gaussian spike of
+    ``spike_scale``.
+    """
+    d_h = np.asarray(d_h, dtype=float)
+    pi = np.broadcast_to(np.asarray(pi, dtype=float), d_h.shape)
+    if not (0.0 < slab_scale and 0.0 < spike_scale):
+        raise ValueError("slab_scale and spike_scale must be positive")
+    if np.any(pi <= 0.0) or np.any(pi >= 1.0):
+        raise ValueError("pi must be strictly between 0 and 1")
+    log_slab = -0.5 * np.log(2.0 * np.pi * slab_scale**2) - 0.5 * d_h**2 / slab_scale**2
+    log_spike = -0.5 * np.log(2.0 * np.pi * spike_scale**2) - 0.5 * d_h**2 / spike_scale**2
+    log_odds = np.log(pi / (1.0 - pi)) + log_slab - log_spike
+    return 1.0 / (1.0 + np.exp(-log_odds))
+
+
+def _feasible_mask(
+    model: NovelModel,
+    state: State,
+    current: np.ndarray,
+    proposed: np.ndarray,
+    posterior: np.ndarray,
+) -> np.ndarray:
+    """Re-include entries until the masked mean is a valid NB mean.
+
+    A hard spike can zero every loading at a gene that still has counts, which
+    makes the density identically zero.  Candidate exclusions are re-included
+    in decreasing posterior order until the mean is non-negative and positive
+    wherever a count is observed.  The current mask is feasible, so the
+    procedure always terminates.
+    """
+
+    def feasible(mask: np.ndarray) -> bool:
+        d_h = model.d_h(state.a, mask)
+        residual, size_factor, treated = model.data()
+        mu = size_factor[:, None] * (state.v @ d_h)
+        mu = mu[treated]
+        residual = residual[treated]
+        return not np.any(mu < 0.0) and not np.any((mu == 0.0) & (residual > 0.0))
+
+    mask = proposed.copy()
+    if feasible(mask):
+        return mask
+    candidates = np.flatnonzero(current & ~mask)
+    order = candidates[np.argsort(posterior.ravel()[candidates])[::-1]]
+    for index in order:
+        mask.ravel()[index] = True
+        if feasible(mask):
+            return mask
+    return current
+
+
+def fit_map(
+    model: NovelModel,
+    init: State,
+    cell_type: np.ndarray,
+    baseline_usage: np.ndarray,
+    included: np.ndarray,
+    config: FitConfig | None = None,
+    *,
+    update_inclusion: bool = False,
+    spike_scale: float = 0.1,
+    n_em: int = 3,
+) -> FitResult:
+    """Maximise the joint density from ``init`` by backtracking gradient ascent.
+
+    The start must be feasible: the negative-binomial mean has to be
+    non-negative wherever a count is observed, and the usage rows on the
+    simplex.  Infeasible starts raise ``ValueError`` because the density is
+    ``-inf`` there and no gradient exists.
+
+    Each parameter block is normalised before the step so that the loading,
+    softmax and dispersion gradients share one step size; a step is accepted
+    only if it stays feasible and increases the density.
+
+    With ``update_inclusion`` the spike-and-slab indicators are re-estimated
+    between gradient runs by hard EM: an entry is included when its posterior
+    odds under a spike of width ``spike_scale`` exceed one half.  Because the
+    prior inclusion probability depends on the gene's baseline loading, this
+    makes the novelty prior affect the fit rather than only the constant
+    terms of the density.
+
+    Raises
+    ------
+    ValueError
+        If ``init`` is infeasible.
+    """
+    config = config or FitConfig()
+    included = np.asarray(included, dtype=bool).copy()
+    result = _fit_once(model, init, cell_type, baseline_usage, included, config)
+    if not update_inclusion:
+        return result
+    slab = model.novelty_slab
+    for _ in range(max(n_em - 1, 0)):
+        d_h = model.d_h(result.state.a, included)
+        pi = np.broadcast_to(model.inclusion_probabilities(), d_h.shape)
+        posterior = posterior_inclusion(d_h, pi, slab, spike_scale)
+        updated = _feasible_mask(model, result.state, included, posterior > 0.5, posterior)
+        if np.array_equal(updated, included):
+            break
+        included = updated
+        result = _fit_once(
+            model, result.state, cell_type, baseline_usage, included, config
+        )
+    return FitResult(
+        state=result.state,
+        logp=result.logp,
+        n_iter=result.n_iter,
+        converged=result.converged,
+        included=included,
     )

@@ -27,7 +27,7 @@ and never enter the likelihood):
 ```text
 R[c, g] ~ NegBinomial(s[c] * sum_l V[c, l] dH[l, g], phi)
 V[c, :] ~ Dirichlet(alpha1 * softmax(nu0 + gamma1[t[c], :] + U[c, :] Beta))
-dH = A P,   P = I - Q Q^T,   Q Q^T = projector on row(H0)
+dH = A P_z,  P_z = Z - Z Q^T (Q Z Q^T)^+ Q Z,  Z = diag(z)
 z[l, g] ~ Bernoulli(pi_g),   pi_g = sigmoid(logit(pi0) + kappa * novelty_g)
 dH[l, g] | z = 1 ~ Normal(0, tau^2),   dH[l, g] | z = 0 = 0
 phi ~ LogNormal(phi_log_mean, phi_log_sd^2)
@@ -35,6 +35,16 @@ phi ~ LogNormal(phi_log_mean, phi_log_sd^2)
 
 `novelty_g = 1 - ||H0[:, g]|| / max_g ||H0[:, g]||`, so a gene that already
 loads on the baseline is a priori less likely to appear again.
+
+The spike is a point mass, not a flat penalty: `P_z` projects onto the
+intersection of `row(H0)^perp` and the coordinate subspace of included
+entries, so an excluded entry is identically zero for every raw coordinate.
+The indicators are a discrete parameter. `lppr_dag.model.fit_map` can update
+them by hard EM (`update_inclusion=True`): given the current `dH`, an entry is
+included when its posterior odds under a narrow spike (`spike_scale`) exceed
+one half, and the mask is then repaired by re-including entries until the
+negative-binomial mean remains valid. The gene-dependent `pi_g` enters that
+decision, which is what lets the novelty prior change the inferred model.
 
 The kernel is `crates/lppr-core/src/novel.rs`; `lppr_dag.model` wraps it for
 numpy and `crates/lppr-py` exposes it to Python through PyO3.

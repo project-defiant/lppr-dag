@@ -92,3 +92,94 @@ fn dimension_mismatch_is_an_error() {
     let h0 = [1.0, 0.0, 0.0];
     assert!(OrthogonalBasis::from_loadings(&h0, 2, 3, 1e-12).is_err());
 }
+
+#[test]
+fn masked_projection_is_zero_on_excluded_genes() {
+    use lppr_core::linalg::MaskedProjector;
+
+    let h0 = [
+        1.0, 2.0, 0.0, 0.0, 1.0, //
+        0.0, 0.0, 1.0, 1.0, 0.0,
+    ];
+    let basis = OrthogonalBasis::from_loadings(&h0, 2, 5, 1e-12).unwrap();
+    let included = [true, false, true, true, false];
+    let projector = MaskedProjector::new(&basis, &included).unwrap();
+    assert_eq!(projector.n_genes(), 5);
+    assert!(projector.dimension() >= 1);
+
+    let a = [0.5, -1.0, 2.0, 0.3, 0.7];
+    let out = projector.project(&a);
+    assert_eq!(out[1], 0.0);
+    assert_eq!(out[4], 0.0);
+    for k in 0..2 {
+        assert!(dot(&out, row(&h0, 5, k)).abs() < 1e-12);
+    }
+    let twice = projector.project(&out);
+    for (t, o) in twice.iter().zip(&out) {
+        assert!((t - o).abs() < 1e-12);
+    }
+}
+
+#[test]
+fn masked_project_grad_matches_finite_difference() {
+    use lppr_core::linalg::MaskedProjector;
+
+    let h0 = [0.3, -1.0, 0.7, 2.0, 0.0, 0.4];
+    let basis = OrthogonalBasis::from_loadings(&h0, 2, 3, 1e-12).unwrap();
+    let included = [true, false, true];
+    let projector = MaskedProjector::new(&basis, &included).unwrap();
+    let a = [0.2, -0.5, 1.0];
+    let g = [1.0, -2.0, 0.5];
+
+    let objective = |x: &[f64]| dot(&projector.project(x), &g);
+    let mut analytic = g.to_vec();
+    projector.project_grad(&mut analytic);
+
+    let eps = 1e-6;
+    for i in 0..a.len() {
+        let mut plus = a;
+        plus[i] += eps;
+        let mut minus = a;
+        minus[i] -= eps;
+        let fd = (objective(&plus) - objective(&minus)) / (2.0 * eps);
+        assert!(
+            (fd - analytic[i]).abs() < 1e-6,
+            "entry {i}: fd {fd} vs {analytic:?}"
+        );
+    }
+}
+
+#[test]
+fn masking_every_gene_leaves_a_zero_dimensional_space() {
+    use lppr_core::linalg::MaskedProjector;
+
+    let h0 = [1.0, 0.0];
+    let basis = OrthogonalBasis::from_loadings(&h0, 1, 2, 1e-12).unwrap();
+    let projector = MaskedProjector::new(&basis, &[false, false]).unwrap();
+    assert_eq!(projector.dimension(), 0);
+    assert_eq!(projector.project(&[1.0, 2.0]), vec![0.0, 0.0]);
+}
+
+#[test]
+fn masked_projection_without_exclusions_is_the_plain_projection() {
+    use lppr_core::linalg::MaskedProjector;
+
+    let h0 = [1.0, 2.0, 0.0, 0.0, 1.0];
+    let basis = OrthogonalBasis::from_loadings(&h0, 1, 5, 1e-12).unwrap();
+    let projector = MaskedProjector::new(&basis, &[true; 5]).unwrap();
+    let a = [0.5, -1.0, 2.0, 0.3, 0.7];
+    let plain = basis.project(&a, 1);
+    let masked = projector.project(&a);
+    for (p, m) in plain.iter().zip(&masked) {
+        assert!((p - m).abs() < 1e-12);
+    }
+}
+
+#[test]
+fn masked_projection_validates_the_mask_length() {
+    use lppr_core::linalg::MaskedProjector;
+
+    let h0 = [1.0, 0.0];
+    let basis = OrthogonalBasis::from_loadings(&h0, 1, 2, 1e-12).unwrap();
+    assert!(MaskedProjector::new(&basis, &[true]).is_err());
+}

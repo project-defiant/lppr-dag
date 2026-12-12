@@ -108,7 +108,7 @@ fn check_fd(name: &str, analytic: f64, fd: f64) {
 fn d_h_is_orthogonal_to_h0_by_construction() {
     let m = model();
     let s = state();
-    let dh = m.d_h(&s.a).unwrap();
+    let dh = m.d_h(&s.a, &[true; 10]).unwrap();
     let h = h0();
     for l in 0..N_NOVEL {
         for k in 0..N_BASELINE {
@@ -118,6 +118,42 @@ fn d_h_is_orthogonal_to_h0_by_construction() {
             assert!(inner.abs() < 1e-12, "programme {l} baseline {k}: {inner}");
         }
     }
+}
+
+#[test]
+fn excluded_entries_are_identically_zero() {
+    let m = model();
+    let s = state();
+    let mask = included();
+    let dh = m.d_h(&s.a, &mask).unwrap();
+    for (i, keep) in mask.iter().enumerate() {
+        if !keep {
+            assert_eq!(dh[i], 0.0, "entry {i} should be pinned at zero");
+        }
+    }
+    let h = h0();
+    for l in 0..N_NOVEL {
+        for k in 0..N_BASELINE {
+            let inner: f64 = (0..N_GENES)
+                .map(|g| dh[l * N_GENES + g] * h[k * N_GENES + g])
+                .sum();
+            assert!(inner.abs() < 1e-12);
+        }
+    }
+
+    // An excluded raw coordinate cannot influence the density at all: the
+    // spike is a point mass, not a flat density.
+    let before = m.logp(&s, &cell_type(), &baseline_usage(), &mask).unwrap();
+    let mut moved = s.clone();
+    for (i, keep) in mask.iter().enumerate() {
+        if !keep {
+            moved.a[i] += 10.0;
+        }
+    }
+    let after = m
+        .logp(&moved, &cell_type(), &baseline_usage(), &mask)
+        .unwrap();
+    assert!((before - after).abs() < 1e-12);
 }
 
 #[test]

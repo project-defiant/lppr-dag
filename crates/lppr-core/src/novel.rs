@@ -16,10 +16,12 @@
 //! ```
 //!
 //! `dH` is constrained to be orthogonal to `H0`.  Instead of a penalty the
-//! kernel works with raw coordinates `A` and returns `dH = A P`, where `P`
-//! projects onto the orthogonal complement of the row space of `H0` (see
-//! [`crate::linalg`]).  The constraint holds by construction and the gradient
-//! chain rule is another application of `P`.
+//! kernel works with raw coordinates `A` and returns `dH = A P_z`, where
+//! `P_z` projects onto the orthogonal complement of the row space of `H0`
+//! (see [`crate::linalg`]) intersected with the coordinate subspace of the
+//! entries the spike-and-slab has included.  The orthogonality constraint and
+//! the spike both hold by construction, and the gradient chain rule is
+//! another application of the same projector.
 //!
 //! The novelty prior is a spike-and-slab on the entries of `dH`.  The
 //! inclusion probability of a gene decreases with its baseline loading, so a
@@ -33,7 +35,7 @@
 
 use std::fmt;
 
-use crate::linalg::{BasisError, OrthogonalBasis};
+use crate::linalg::{BasisError, MaskedProjector, OrthogonalBasis};
 use crate::special::{digamma, lgamma};
 
 /// Errors raised by the novel-programme model.
@@ -382,6 +384,12 @@ impl NovelModel {
         self.basis.rank()
     }
 
+    /// Slab scale `tau` of the novelty prior.
+    #[must_use]
+    pub fn novelty_slab(&self) -> f64 {
+        self.priors.novelty_slab
+    }
+
     /// Prior inclusion probability of programme entries on `gene`.
     ///
     /// Genes that already load on `H0` get a lower probability, by
@@ -393,14 +401,44 @@ impl NovelModel {
         1.0 / (1.0 + (-x).exp())
     }
 
-    /// Novel loadings `dH = A P`, `n_novel x n_genes`, row-major.
+    /// Novel loadings `dH = A P_z`, `n_novel x n_genes`, row-major.
+    ///
+    /// `included` is the `n_novel x n_genes` spike-and-slab mask.  Excluded
+    /// entries are identically zero: the projection is onto the orthogonal
+    /// complement of `H0` intersected with the coordinate subspace of
+    /// included genes, so the spike is a point mass rather than a flat
+    /// density.
     ///
     /// # Errors
     ///
-    /// Returns [`NovelError::DimensionMismatch`] if `a` has the wrong length.
-    pub fn d_h(&self, a: &[f64]) -> Result<Vec<f64>, NovelError> {
+    /// Returns [`NovelError::DimensionMismatch`] if `a` or `included` has
+    /// the wrong length.
+    pub fn d_h(&self, a: &[f64], included: &[bool]) -> Result<Vec<f64>, NovelError> {
         check_len("a", a.len(), self.n_novel * self.n_genes)?;
-        Ok(self.basis.project(a, self.n_novel))
+        check_len("included", included.len(), self.n_novel * self.n_genes)?;
+        let projectors = self.projectors(included)?;
+        Ok(self.project_loadings(a, &projectors))
+    }
+
+    fn projectors(&self, included: &[bool]) -> Result<Vec<MaskedProjector>, NovelError> {
+        (0..self.n_novel)
+            .map(|l| {
+                MaskedProjector::new(
+                    &self.basis,
+                    &included[l * self.n_genes..(l + 1) * self.n_genes],
+                )
+                .map_err(NovelError::Basis)
+            })
+            .collect()
+    }
+
+    fn project_loadings(&self, a: &[f64], projectors: &[MaskedProjector]) -> Vec<f64> {
+        let mut out = vec![0.0; a.len()];
+        for (l, projector) in projectors.iter().enumerate() {
+            let row = projector.project(&a[l * self.n_genes..(l + 1) * self.n_genes]);
+            out[l * self.n_genes..(l + 1) * self.n_genes].copy_from_slice(&row);
+        }
+        out
     }
 
     /// Dirichlet mean `softmax(nu0 + gamma1[t] + U Beta)`, `n_cells x n_novel`.
@@ -468,7 +506,7 @@ impl NovelModel {
         included: &[bool],
     ) -> Result<LogpParts, NovelError> {
         self.check_state(state, cell_type, baseline_usage, included)?;
-        let dh = self.d_h(&state.a)?;
+        let dh = self.d_h(&state.a, included)?;
         Ok(LogpParts {
             likelihood: self.likelihood(&dh, &state.v, state.phi),
             dirichlet: self.dirichlet(state, cell_type, baseline_usage)?,
@@ -505,7 +543,8 @@ impl NovelModel {
         )?;
         check_len("grad.beta", grad.beta.len(), self.n_baseline * self.n_novel)?;
 
-        let dh = self.d_h(&state.a)?;
+        let projectors = self.projectors(included)?;
+        let dh = self.project_loadings(&state.a, &projectors);
         let mut grad_dh = vec![0.0; dh.len()];
 
         // A negative-binomial mean must be positive.  If the loadings push
@@ -634,9 +673,11 @@ impl NovelModel {
             - 0.5 * z * z;
         grad_phi += -1.0 / phi - z / (self.priors.phi_log_sd * phi);
 
-        // dH = A P, so dL/dA = (dL/ddH) P.
+        // dH = A P_z, so dL/dA = (dL/ddH) P_z, row by row.
         grad.a.copy_from_slice(&grad_dh);
-        self.basis.project_grad(&mut grad.a, self.n_novel);
+        for (l, projector) in projectors.iter().enumerate() {
+            projector.project_grad(&mut grad.a[l * self.n_genes..(l + 1) * self.n_genes]);
+        }
         grad.phi = grad_phi;
 
         Ok(likelihood + dirichlet + novelty + phi_prior)

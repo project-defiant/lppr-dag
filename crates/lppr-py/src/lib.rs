@@ -179,8 +179,18 @@ impl NovelModel {
         self.inner.inclusion_probability(gene)
     }
 
-    fn d_h(&self, a: Vec<f64>) -> PyResult<Vec<f64>> {
-        self.inner.d_h(&a).map_err(to_py_err)
+    fn d_h(&self, a: Vec<f64>, included: Vec<bool>) -> PyResult<Vec<f64>> {
+        self.inner.d_h(&a, &included).map_err(to_py_err)
+    }
+
+    fn novelty_slab(&self) -> f64 {
+        self.inner.novelty_slab()
+    }
+
+    fn inclusion_probabilities(&self) -> Vec<f64> {
+        (0..self.inner.n_genes())
+            .map(|gene| self.inner.inclusion_probability(gene))
+            .collect()
     }
 
     fn dirichlet_mean(

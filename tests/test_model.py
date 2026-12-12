@@ -4,7 +4,13 @@ from __future__ import annotations
 
 import numpy as np
 
-from lppr_dag.model import FitConfig, fit_map, model_from_arrays
+from lppr_dag.model import (
+    FitConfig,
+    NovelPriors,
+    fit_map,
+    model_from_arrays,
+    posterior_inclusion,
+)
 from lppr_dag.simulate import simulate_novel
 
 
@@ -117,3 +123,83 @@ def test_infeasible_start_is_rejected() -> None:
         assert "feasible" in str(err)
     else:
         raise AssertionError("an infeasible start must be rejected")
+
+
+def _two_programme_problem(seed: int = 11):
+    rng = np.random.default_rng(seed)
+    n_genes = 18
+    h0 = np.zeros((2, n_genes))
+    h0[0, :3] = [1.0, 0.8, 0.6]
+    h0[1, 3:6] = [0.9, 1.1, 0.7]
+    d_h = np.zeros((2, n_genes))
+    d_h[0, 6:10] = [1.0, 0.6, 0.4, 0.3]
+    d_h[1, 10:16] = [0.4, 0.7, 1.0, 0.5, 0.3, 0.6]
+    return simulate_novel(
+        rng, h0=h0, d_h=d_h, n_cells=80, n_treated=64, n_types=2, phi=10.0
+    )
+
+
+def test_excluded_entries_are_zero_through_the_binding() -> None:
+    sim = _problem(seed=5)
+    model = model_from_arrays(
+        residual=sim.residual,
+        size_factor=sim.size_factor,
+        treated=sim.treated,
+        h0=sim.h0,
+        n_novel=sim.d_h.shape[0],
+        n_types=sim.n_types,
+        priors=sim.priors,
+    )
+    mask = np.ones_like(sim.d_h, dtype=bool)
+    mask[0, 0] = False
+    mask[0, 6] = False
+    dh = model.d_h(np.ones_like(sim.d_h), mask)
+    assert dh[0, 0] == 0.0
+    assert dh[0, 6] == 0.0
+    assert np.any(dh[0, 7:] != 0.0)
+
+
+def test_posterior_inclusion_uses_the_gene_probability() -> None:
+    d_h = np.array([[0.2, 0.2]])
+    pi = np.array([[0.2, 0.8]])
+    posterior = posterior_inclusion(d_h, pi, slab_scale=1.0, spike_scale=0.1)
+    assert posterior[0, 0] < posterior[0, 1]
+    zero = posterior_inclusion(np.zeros((1, 2)), np.full((1, 2), 0.5), 1.0, 0.1)
+    assert np.all(zero < 0.5)
+
+
+def test_gene_dependent_novelty_changes_inference_when_indicators_update() -> None:
+    sim = _two_programme_problem()
+    masks = {}
+    loadings = {}
+    for kappa in (0.0, 3.0):
+        priors = NovelPriors(novelty_kappa=kappa)
+        model = model_from_arrays(
+            residual=sim.residual,
+            size_factor=sim.size_factor,
+            treated=sim.treated,
+            h0=sim.h0,
+            n_novel=2,
+            n_types=2,
+            priors=priors,
+        )
+        result = fit_map(
+            model,
+            sim.initial_state(np.random.default_rng(7), scale=0.5),
+            sim.cell_type,
+            sim.baseline_usage,
+            np.ones_like(sim.d_h, dtype=bool),
+            FitConfig(max_iter=300),
+            update_inclusion=True,
+            spike_scale=0.3,
+            n_em=3,
+        )
+        masks[kappa] = result.included
+        loadings[kappa] = model.d_h(result.state.a, result.included)
+
+    assert not np.array_equal(masks[0.0], masks[3.0])
+    assert not np.allclose(loadings[0.0], loadings[3.0])
+    # The novelty prior keeps entries on genes without baseline loading more
+    # often than the flat prior does.
+    non_baseline = sim.h0.sum(axis=0) == 0.0
+    assert masks[3.0][:, non_baseline].mean() >= masks[0.0][:, non_baseline].mean()

@@ -208,7 +208,7 @@ def exact_loo_joint(
             included,
             config,
         )
-        loadings = np.vstack([h0, fold_model.d_h(fold_fit.state.a)])
+        loadings = np.vstack([h0, fold_model.d_h(fold_fit.state.a, included)])
         loglik[fold] = _profile_usage(
             residual[cell], size_factor[cell], loadings, fold_fit.state.phi
         )

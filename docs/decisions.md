@@ -7,16 +7,19 @@ consequence. The design authority is `docs/dag.md`.
 
 **Context.** `dH` must satisfy `dH H0^T = 0`.
 
-**Decision.** Parameterise `dH = A P` with `P = I - Q Q^T`, where `Q` is an
-orthonormal basis of the row space of `H0`. The gradient is `dL/dA =
-(dL/ddH) P` because `P` is symmetric and idempotent.
+**Decision.** Parameterise `dH = A P_z` with `P_z = Z - Z Q^T (Q Z Q^T)^+ Q Z`,
+where `Q` is an orthonormal basis of the row space of `H0` and `Z` is the
+diagonal spike-and-slab mask. With all entries included `P_z` is the plain
+projector `I - Q Q^T`. The gradient is `dL/dA = (dL/ddH) P_z` because `P_z`
+is symmetric and idempotent.
 
 **Why.** A penalty would leave the constraint approximately satisfied and
 add a weight to tune. The projection makes it exact for every `A`, and the
 chain rule costs one extra projection.
 
 **Consequence.** The loadings live in a linear space that contains signed
-vectors, and the basis must be rebuilt if `H0` changes.
+vectors, the mask changes the subspace, and the pseudo-inverse is needed when
+the included genes do not cover the row space of `H0`.
 
 ## 2. Signed novel loadings
 
@@ -61,14 +64,22 @@ fractional NB value is a quasi-likelihood. Both are reported
 `H0`.
 
 **Decision.** `pi_g = sigmoid(logit(pi0) + kappa * novelty_g)` depends on
-the gene only, and the inclusion indicators are an input to the kernel.
+the gene only, and the inclusion indicators are an input to the kernel. The
+spike is enforced structurally (`P_z` zeroes excluded entries exactly), and
+`fit_map` can update the indicators by hard EM from their posterior odds
+under a narrow spike.
 
 **Why.** The prior expresses a property of the gene relative to `H0`, not of
 a particular programme, and keeping the indicators explicit lets the kernel
-expose an exact gradient for fixed indicators.
+expose an exact gradient for fixed indicators. Hard EM is the honest update
+when the spike is a point mass: the posterior of an entry with non-zero
+loading is degenerate, so a narrow-spike approximation is used only to
+decide inclusion.
 
-**Consequence.** Sampling or updating the indicators is a discrete step left
-to the caller; the MAP demo fixes them to all included.
+**Consequence.** Indicator updates need a feasible repair: a mask that
+zeroes every loading at a gene with counts makes the density identically
+zero, so entries are re-included until the mean is valid. With all
+indicators fixed to one, `pi_g` still only contributes a constant.
 
 ## 5. Optimisation in unconstrained coordinates
 
