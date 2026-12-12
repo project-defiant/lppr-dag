@@ -622,3 +622,46 @@ The statistically natural choice is per-gene; the cheapest useful step is
 per-programme. The alternative in `docs/dag.md` section 7 - a Poisson
 likelihood with a cell-level random effect - moves the overdispersion into the
 latent scale instead and is a larger model change.
+
+## 12. Hard spike-and-slab mask on H0, not a wider smooth prior
+
+**Context.** H1 asks whether sparsity placed directly on the loading matrix
+`H0` - rather than only on its residual `eps0` - improves recovery and
+interpretability.
+
+**Decision.** A binary mask `z[k,g]` enters the column softmax:
+`H0[k,g] = z[k,g] exp(eta[k,g]) / sum_j z[j,g] exp(eta[j,g])`. Excluded entries
+are exact zeros, the likelihood gradient of their logits is zero, and the mask
+carries a Bernoulli prior. The mask is fixed inside a NUTS run and updated
+between runs by hard EM on the posterior odds
+`pi/(1-pi) * N(H0; slab) / N(H0; spike)`, with a repair that keeps every
+programme and every gene non-empty.
+
+**Why.** A point mass reports "this entry is absent", which is the
+interpretability claim under test; a smooth spike only shrinks and never
+excludes. Keeping the mask out of the NUTS state avoids a discontinuous target.
+
+**Consequence.** The posterior is conditional on the mask (a hard-EM
+approximation, not a full posterior over `z`), so the experiment compares
+masked and dense fits as two approximations, and the mask itself is recorded.
+The all-included mask reproduces the dense model up to the Bernoulli constant.
+
+## 13. Latent cell type as a finite Dirichlet mixture with a uniform weight
+
+**Context.** H4 asks whether treating the cell type as latent changes the
+identifiability of `gamma`.
+
+**Decision.** With an unobserved type the usage prior is
+`U[c] ~ sum_t pi_t Dirichlet(alpha0 * softmax(mu0 + gamma[:,t]))` with
+`pi_t = 1/t` fixed. Responsibilities are updated in an E-step and `mu0`,
+`gamma` in a gradient M-step; `r` one-hot gives the observed-label model
+exactly. `gamma` is scored after double-centring and component matching.
+
+**Why.** The uniform weight is symmetric like the observed design, and a
+learned `pi` would add another label-switching direction without adding
+information. The M-step is the same code for both models, so a difference in
+recovery is attributable to the labels, not to the optimiser.
+
+**Consequence.** The mixture is identified only up to a permutation of the
+components (a `t!` gauge), and a component with no cells collapses; the
+experiment reports ARI and matched `gamma` cosine rather than raw labels.
