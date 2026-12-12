@@ -1,0 +1,58 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 330 240] /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> /Contents 4 0 R >>
+endobj
+4 0 obj
+<< /Length 1254 >>
+stream
+BT /F2 10.00 Tf 0.000 g 33.40 218.00 Td (E2 H2 - programme number k selected by PSIS-LOO) Tj ET
+0.60 w 0.200 G 55.00 45.00 m 55.00 185.00 l S
+0.60 w 0.200 G 55.00 45.00 m 295.00 45.00 l S
+0.60 w 0.200 G 52.00 45.00 m 55.00 45.00 l S
+BT /F1 7.00 Tf 0.250 g 31.80 42.50 Td (-6765) Tj ET
+0.60 w 0.200 G 52.00 115.00 m 55.00 115.00 l S
+BT /F1 7.00 Tf 0.250 g 31.80 112.50 Td (-6505) Tj ET
+0.60 w 0.200 G 52.00 185.00 m 55.00 185.00 l S
+BT /F1 7.00 Tf 0.250 g 31.80 182.50 Td (-6245) Tj ET
+BT /F1 7.00 Tf 0.250 g 51.00 193.00 Td (mean ELPD) Tj ET
+0.620 0.620 0.620 rg 64.00 45.00 42.00 26.92 re f
+BT /F1 6.50 Tf 0.150 g 73.17 74.42 Td (-6664.8) Tj ET
+BT /F1 7.50 Tf 0.250 g 75.25 32.00 Td (k = 4) Tj ET
+0.800 0.400 0.100 rg 124.00 45.00 42.00 113.08 re f
+BT /F1 6.50 Tf 0.150 g 133.17 160.58 Td (-6344.7) Tj ET
+BT /F1 7.50 Tf 0.250 g 135.25 32.00 Td (k = 6) Tj ET
+0.620 0.620 0.620 rg 184.00 45.00 42.00 29.06 re f
+BT /F1 6.50 Tf 0.150 g 193.17 76.56 Td (-6656.9) Tj ET
+BT /F1 7.50 Tf 0.250 g 195.25 32.00 Td (k = 8) Tj ET
+0.620 0.620 0.620 rg 244.00 45.00 42.00 43.05 re f
+BT /F1 6.50 Tf 0.150 g 253.17 90.55 Td (-6604.9) Tj ET
+BT /F1 7.50 Tf 0.250 g 253.30 32.00 Td (k = 10) Tj ET
+BT /F1 7.00 Tf 0.350 g 122.22 18.00 Td (planted k = 6; best LOO k = 6) Tj ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+6 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000251 00000 n 
+0000001557 00000 n 
+0000001627 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+1702
+%%EOF

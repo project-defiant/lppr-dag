@@ -3,15 +3,87 @@
 % ================================================================
 
 E1 varies the geometry and the prior structure of the baseline model while
-holding the data fixed. The hypotheses are: the softmax link against a
+holding the data fixed. The panel is the Kang 2018 untreated PBMC control
+set (128 cells, 32 genes, $k=3$), sampled with four chains of 400 kept draws
+after 800 warm-up at \texttt{target\_accept}$=0.95$, plus one planted data set
+for recovery. The hypotheses are: the softmax link against a
 linear-normalised mean (simplex boundary, divergences, $\gamma$ ESS); a
 per-programme dispersion against one scalar $\phi$ (posterior predictive
 $p$-values, ESS); a non-centred parameterisation, tighter regularised priors
 and an NNLS-initialised $U$ (ESS for $\gamma$ and $H_0$); and fixing $U$ to its
 projection instead of sampling it (fit against calibration).
-Every hypothesis is recorded, including the ones that fail.
+Every hypothesis is recorded, including the ones that fail; the records are
+in Table~\ref{tab:e1}, and the independent report is reproduced in the
+Supplementary Information.
 
 \input{tables/e1}
 
-\pending{interpretation of E1: which hypothesis changed the diagnostics and
-at what cost}
+\paragraph{H1 -- softplus link against softmax.}
+The alternative mean link (\texttt{m0 = softplus(v) / sum softplus(v)}) reduced
+the total divergences on the Kang panel from 174 to 40 in the first seed set
+(249 to 83 in the replication), raised the median H0 ESS from 321 to 471 and
+the median $\gamma$ ESS from 21 to 30, and lowered the maximum $\gamma$ R-hat
+from 1.843 to 1.691. The 48 posterior predictive checks were unchanged (9
+rejected in both configurations), and planted recovery improved (H0 cosine
+0.864 to 0.890, $\gamma$ contrast 0.664 to 0.694). The link is supported on
+mixing and divergences at no calibration cost, but it is not a cure: every
+one of the 24 $\gamma$ coordinates still fails the R-hat $<1.01$ / ESS $>400$
+target.
+
+\paragraph{H2 -- per-programme dispersion.}
+A concentration per programme, mixed by usage, lowered the divergences from
+174 to 129 and the rejected posterior predictive checks from 9 to 6 of 48,
+and doubled the median $\gamma$ ESS (21 to 50); the posterior means of the
+three programme concentrations were 1.39, 2.12 and 2.44 against a scalar mean
+of 1.93, so the model does use the heterogeneity. The dispersion contrasts
+themselves did not converge (maximum R-hat 1.689, ESS 8 to 83, all three
+coordinates failing), and the dominant zero-fraction rejections remained.
+The hypothesis is not supported as stated: the check improvement cannot be
+attributed to a converged $\phi_k$.
+
+\paragraph{H3 -- tighter regularising priors.}
+Two knobs were run separately. With \texttt{alpha0}$=20$ the divergences fell
+to 102 but the median $\gamma$ ESS was only 33, the median $U$ ESS collapsed
+from 1,159 to 593, and planted $\gamma$ recovery nearly halved (0.664 to
+0.352); the configuration is rejected. With \texttt{gamma\_sd}$=0.25$ the
+maximum $\gamma$ R-hat fell to 1.307, the median $\gamma$ ESS rose to 82 and
+the divergences to 83, while the 9 rejected checks were unchanged and
+$\gamma$ recovery did not improve (0.629 against 0.664). It is supported for
+convergence only: the posterior is narrower because the prior shrinks
+$\gamma$, not because the data identify it better.
+
+\paragraph{H4 -- fixing $U$ instead of sampling it.}
+Fixing $U$ at the per-cell NNLS projection removed all divergences (from 174)
+and made $\gamma$ the only fully converged block ($\gamma$ R-hat max 1.005,
+ESS min 1,219), but 25 of 48 posterior predictive checks were rejected
+and the posterior mean of $\phi$ collapsed to 0.744 against 1.93. Fixing $U$
+at the baseline posterior mean was worse: 42 of 48 checks rejected, maximum
+H0 R-hat 1.833 and $\phi$ 0.177. The near-perfect planted recovery (H0 cosine
+0.977, $\gamma$ 0.828) is the same over-confidence. Fixing $U$ is rejected as
+an inference model and kept as a diagnostic.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\textwidth]{figures/figure_link_diagnostics}
+  \caption{\textbf{Figure 1 | Diagnostics of the mean link.} Total NUTS
+    divergences, maximum split R-hat and minimum ESS of the Kang control
+    panel for the softmax baseline (grey) and the softplus link (orange),
+    four chains of 400 kept draws after 800 warm-up. Values are the records
+    \texttt{divergences\_total}, \texttt{rhat\_max} and \texttt{ess\_min} of
+    E1 (Table~\ref{tab:e1}), drawn by
+    \texttt{manuscript/scripts/make\_figures.py}.}
+  \label{fig:link-diagnostics}
+\end{figure}
+
+Taken together, the numbers show that divergences and calibration are
+anti-correlated across these variants: the configuration with the fewest
+divergences (fixed $U$) has the worst posterior predictive checks, and the
+one with unchanged checks (softplus) has the second-fewest. The failure of
+$\gamma$ is structural rather than a missing gauge: $U$ is free per cell, so
+$\gamma$ enters only through the Dirichlet mean, and it is ``fixed'' only
+when it is effectively removed from the sampling problem or shrunk. The one
+actionable improvement is the mean link; promoting it to the model of record
+would require adding it to the NumPyro transcription and re-running the full
+workflow gate. Per-programme dispersion does not fix the checks, because the
+zero-fraction rejections are a feature of the count model, not of the
+dispersion scale.

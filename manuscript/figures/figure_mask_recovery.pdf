@@ -1,0 +1,67 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 330 240] /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> /Contents 4 0 R >>
+endobj
+4 0 obj
+<< /Length 1718 >>
+stream
+BT /F2 10.00 Tf 0.000 g 22.20 218.00 Td (E2 H1 - H0 recovery with a hard spike-and-slab mask) Tj ET
+0.60 w 0.200 G 55.00 60.00 m 55.00 185.00 l S
+0.60 w 0.200 G 55.00 60.00 m 295.00 60.00 l S
+0.60 w 0.200 G 52.00 60.00 m 55.00 60.00 l S
+BT /F1 7.00 Tf 0.250 g 35.44 57.50 Td (0.00) Tj ET
+0.60 w 0.200 G 52.00 89.76 m 55.00 89.76 l S
+BT /F1 7.00 Tf 0.250 g 35.44 87.26 Td (0.25) Tj ET
+0.60 w 0.200 G 52.00 119.52 m 55.00 119.52 l S
+BT /F1 7.00 Tf 0.250 g 35.44 117.02 Td (0.50) Tj ET
+0.60 w 0.200 G 52.00 149.29 m 55.00 149.29 l S
+BT /F1 7.00 Tf 0.250 g 35.44 146.79 Td (0.75) Tj ET
+0.60 w 0.200 G 52.00 179.05 m 55.00 179.05 l S
+BT /F1 7.00 Tf 0.250 g 35.44 176.55 Td (1.00) Tj ET
+BT /F1 7.00 Tf 0.250 g 51.00 193.00 Td (H0 cosine) Tj ET
+0.620 0.620 0.620 rg 62.20 60.00 33.60 93.14 re f
+BT /F1 6.50 Tf 0.150 g 70.55 155.64 Td (0.782) Tj ET
+BT /F1 7.00 Tf 0.250 g 62.62 32.00 Td (dense, s0) Tj ET
+0.620 0.620 0.620 rg 110.20 60.00 33.60 96.15 re f
+BT /F1 6.50 Tf 0.150 g 118.55 158.65 Td (0.808) Tj ET
+BT /F1 7.00 Tf 0.250 g 110.62 32.00 Td (dense, s1) Tj ET
+0.160 0.380 0.600 rg 158.20 60.00 33.60 94.52 re f
+BT /F1 6.50 Tf 0.150 g 166.55 157.02 Td (0.794) Tj ET
+BT /F1 7.00 Tf 0.250 g 156.80 32.00 Td (masked, s0) Tj ET
+BT /F1 6.50 Tf 0.450 g 158.10 21.00 Td (mask 1.000) Tj ET
+0.160 0.380 0.600 rg 206.20 60.00 33.60 115.04 re f
+BT /F1 6.50 Tf 0.150 g 214.55 177.54 Td (0.966) Tj ET
+BT /F1 7.00 Tf 0.250 g 204.80 32.00 Td (masked, s1) Tj ET
+BT /F1 6.50 Tf 0.450 g 206.10 21.00 Td (mask 0.872) Tj ET
+0.700 0.160 0.160 rg 254.20 60.00 33.60 93.39 re f
+BT /F1 6.50 Tf 0.150 g 262.55 155.89 Td (0.784) Tj ET
+BT /F1 7.00 Tf 0.250 g 260.08 32.00 Td (k = 10) Tj ET
+BT /F1 6.50 Tf 0.450 g 254.10 21.00 Td (mask 0.523) Tj ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+6 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000251 00000 n 
+0000002021 00000 n 
+0000002091 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+2166
+%%EOF

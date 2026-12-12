@@ -10,9 +10,70 @@ credible sets, LOO); ask whether more than one novel programme is recoverable
 after the triangular rotation is pinned; test on interferon-$\beta$-treated
 Kang cells whether the discovered programmes correspond to known
 interferon-stimulated genes; and probe robustness of the masked projector on
-overlapping support and under different noise levels.
+overlapping support and under different noise levels. The records are in
+Table~\ref{tab:e3}.
 
 \input{tables/e3}
 
-\pending{interpretation of E3: which novel programmes are recoverable and
-whether they match the interferon response}
+\paragraph{H1 -- joint model against sequential NMF and unconstrained.}
+On a planted panel (40 genes, 90 cells, 66 treated, $K=3$ baseline and one
+novel programme, 5 seeds) exact leave-one-out over all treated cells favours
+the joint model in 323 of 330 folds, with a mean total difference of $+563$
+nats over sequential NMF (range 436 to 648). The usage correlation with the
+truth is 1.000 for the joint fit against 0.927 for sequential, while the
+loading angle is comparable (4.13 against 3.88 degrees). The hard-EM mask
+attained sensitivity, specificity and precision of 1.0 on every seed (14 of
+14 true entries included, no false inclusion). The likelihood is invariant
+to the combined $H_0$/$dH$ rotation (maximum absolute difference
+$9.1\times10^{-13}$), but the novelty prior preferred the fitted split in
+only 2 of 5 seeds: the exact-LOO comparison is decisive, the constraint
+itself is untested here because the novel support lies outside $H_0$ (the
+projector is then the identity), and the prior does not reliably break the
+rotation.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.6\textwidth]{figures/figure_loo_joint_sequential}
+  \caption{\textbf{Figure 4 | Exact LOO, joint model against sequential
+    NMF.} Mean total held-out log-likelihood difference (joint minus
+    sequential) over 330 treated-cell folds, with the number of folds the
+    joint model wins. Values are the \texttt{loo\_difference\_mean} and
+    \texttt{loo\_joint\_wins} records of E3 (Table~\ref{tab:e3}).}
+  \label{fig:loo-joint-sequential}
+\end{figure}
+
+\paragraph{H2 -- multi-programme recovery and the triangular pin.}
+With three planted novel programmes, the angles to the truth were 6.1, 18.0
+and 87.2 degrees in the ``hard'' configuration and 5.4, 10.2 and 60.8
+degrees in the ``clean'' one: only the dominant directions recover, and the
+weakest programme does not. The post-hoc triangular pin made cross-restart
+agreement worse (minimum row correlation 0.90 to 0.57 for hard, 0.99 to 0.43
+for clean), left 28\% and 42\% of the pinned usage negative (inadmissible for
+the Dirichlet model), and did not recover the individual rows even with
+oracle pivots. A triangular constraint has to be imposed during estimation
+to identify the rows; rotating afterwards just picks a representative that
+depends on the starting solution.
+
+\paragraph{H3 -- interferon-$\beta$ Kang cells: are the novel programmes ISGs?}
+On 200 treated and 200 untreated Kang cells with $K=4$ baseline and $L=2$
+novel programmes, the ISG AUROC was 0.753 for all three feasible arms (H0-only
+projection, sequential NMF and the unconstrained kernel): the kernel's novel
+programme adds nothing over the plain projection for ISG discovery. The ISG
+set is nonetheless enriched in the residual (precision@20 of 0.40 against a
+base rate of 0.137), but the ISG response itself is weak in this panel
+(AUROC of $|\log_2 \mathrm{FC}|$ for ISG membership 0.61). The constrained
+arm was infeasible on this dense real $H_0$, and the unconstrained fit
+estimated $\phi=0.029$ while including 2,948 of 3,000 entries. The real-data
+evidence for the novel component is inconclusive, leaning negative.
+
+\paragraph{H4 -- robustness: masked projector, spike, gradient, noise.}
+The masked projector was numerically exact: maximum orthogonality violation
+$1.1\times10^{-14}$ and excluded entries exactly 0. Moving excluded raw
+coordinates to $10^3$ changed $dH$ by exactly 0.0, and the masked gradient
+agreed with finite differences to a maximum relative error of
+$1.5\times10^{-8}$ over 10 checks. The loading angle at noise levels
+$\phi=1,5,20,100$ was 9.4, 6.7, 4.2 and 6.3 degrees: recovery degrades at low
+dispersion, where the counts are noisiest. The kernel's feasibility
+requirement, not the projector, is the real limit on dense $H_0$: the
+initial state was infeasible for every mask fraction tested at both $L=1$ and
+$L=2$.

@@ -1,0 +1,49 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 220] /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> /Contents 4 0 R >>
+endobj
+4 0 obj
+<< /Length 781 >>
+stream
+BT /F2 10.00 Tf 0.000 g 15.60 198.00 Td (E3 H1 - exact LOO, joint model vs sequential NMF) Tj ET
+0.60 w 0.200 G 55.00 55.00 m 55.00 175.00 l S
+0.60 w 0.200 G 55.00 55.00 m 245.00 55.00 l S
+0.60 w 0.200 G 52.00 55.00 m 55.00 55.00 l S
+BT /F1 7.00 Tf 0.250 g 46.36 52.50 Td (0) Tj ET
+0.60 w 0.200 G 52.00 101.15 m 55.00 101.15 l S
+BT /F1 7.00 Tf 0.250 g 39.08 98.65 Td (282) Tj ET
+0.60 w 0.200 G 52.00 147.31 m 55.00 147.31 l S
+BT /F1 7.00 Tf 0.250 g 39.08 144.81 Td (563) Tj ET
+BT /F1 7.00 Tf 0.250 g 51.00 183.00 Td (nats) Tj ET
+0.800 0.400 0.100 rg 110.10 55.00 79.80 92.31 re f
+BT /F1 6.50 Tf 0.150 g 143.24 149.81 Td (+563) Tj ET
+BT /F1 7.50 Tf 0.250 g 114.90 32.00 Td (joint - sequential) Tj ET
+BT /F1 7.00 Tf 0.350 g 84.48 18.00 Td (joint wins 323 of 330 held-out folds) Tj ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+6 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000251 00000 n 
+0000001083 00000 n 
+0000001153 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+1228
+%%EOF

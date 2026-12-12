@@ -5,9 +5,9 @@ PYTHON   ?= python3
 TARGET    = manuscript
 SUPP      = supplementary
 
-.PHONY: all pdf supplementary tables reports check test clean check-tex adapt
+.PHONY: all pdf supplementary tables reports check test clean check-tex adapt figures
 
-all: tables pdf supplementary
+all: tables figures pdf supplementary
 
 pdf: $(TARGET).pdf
 supplementary: $(SUPP).pdf
@@ -27,6 +27,10 @@ adapt:
 	$(PYTHON) scripts/adapt_results.py
 
 reports: tables
+
+# Main-text figures: results/*.json -> figures/*.pdf (stdlib-only PDF writer).
+figures: adapt
+	$(PYTHON) scripts/make_figures.py
 
 # ----------------------------------------------------------------
 # Compilation
@@ -55,7 +59,7 @@ $(SUPP).pdf: check-tex $(SUPP).tex references.bib naturestyle.bst \
 # ----------------------------------------------------------------
 # Compile-free checks (work without TeX Live)
 # ----------------------------------------------------------------
-check: tables
+check: tables figures
 	$(PYTHON) scripts/check_latex.py
 	$(PYTHON) -m unittest discover -s tests -v
 

@@ -9,31 +9,67 @@ are one generative model rather than a chain of post-hoc analyses. The DAG is
 the design document: each edge is a modelling decision, and each conditional
 independence is an identifiability claim that can be tested.
 
-The evidence at this stage is deliberately partial. The baseline programme
-model recovers planted loading matrices well and its sampler is validated
-against a NumPyro reference, but the cell-type effect remains weakly
-identified and divergences remain in real-data chains; a scalar dispersion is
-not enough to pass every posterior predictive check. The novel-programme
-component is demonstrated at one programme and constrained by orthogonality
-and a novelty prior. The structural effects pass their fake-data and prior
-sensitivity checks, with single-chain diagnostics. The three experiment
-families in this manuscript are designed to turn each of these observations
-into a recorded, falsifiable hypothesis.
+The experiments support a small number of concrete claims. The mean link is
+the one geometry change that improved sampling without damaging calibration:
+the softplus link cut the total divergences from 174 to 40, raised the median
+H0 and $\gamma$ ESS (321 to 471 and 21 to 30), and left the 48 posterior
+predictive checks unchanged at 9 rejected. On a synthetic panel the number
+of programmes is selected cleanly at the planted $k=6$, better than every
+neighbour by 260 to 320 ELPD at a per-run standard error of about 70. The
+annotation prior carries information only near its unit scale, where the
+planted terms are recovered (term Jaccard 0.444 and 0.278) and the shuffled
+control loses the loading advantage (H0 cosine 0.916 against 0.983). A
+latent cell type is as good as an observed one when usage is clean ($\gamma$
+cosine 0.997 for both, ARI 0.957), and the joint novel-programme model beats
+sequential NMF on exact leave-one-out in 323 of 330 folds by 563 nats.
 
-\pending{a synthesis of the E1--E3 results: what changed, what failed, and
-what the model now claims}
+The same experiments refute or bound several attractive ideas. A
+per-programme dispersion is not supported: its contrasts do not converge
+(maximum R-hat 1.689, ESS 8 to 83), so the small posterior predictive gain
+cannot be attributed to a converged estimate. Tighter usage priors
+(\texttt{alpha0}$=20$) nearly halve planted $\gamma$ recovery (0.664 to
+0.352) and collapse the median $U$ ESS (1,159 to 593); shrinking $\gamma$
+improves its R-hat by narrowing the posterior, not by identifying the effect.
+Fixing $U$ removes every divergence but rejects 25 of 48 posterior predictive
+checks (42 of 48 when fixed at the posterior mean), so it is a diagnostic,
+not an inference model. The triangular pin is not a gauge: cross-restart
+agreement falls from 0.90 to 0.57 (hard) and 0.99 to 0.43 (clean) and 28 to
+42\% of the pinned usage is negative. The novelty prior does not reliably
+break the combined $H_0$/$dH$ rotation (2 of 5 seeds), and the constrained
+kernel cannot be initialised on a dense real $H_0$ at either $L=1$ or $L=2$.
+On the interferon-$\beta$ panel the novel programme finds no more ISGs than
+the plain $H_0$ projection (AUROC 0.753 for all three feasible arms).
 
-Several decisions remain open and are stated rather than hidden: whether the
-novel-programme constraint should be orthogonality plus a novelty prior or
-the sequential baseline, whether the count likelihood needs per-gene
-overdispersion, whether cell type should be latent, and how many programmes
-$k$ and $l$ the data support. Each is an experiment in the collection, and
-each answer, positive or negative, is recorded.
+These results come with honest limitations. The baseline cell-type effect
+remains weakly identified, divergences remain in real-data chains, one scalar
+dispersion leaves posterior predictive checks rejected, and the failure of
+$\gamma$ is structural: $U$ is free per cell, so $\gamma$ enters only through
+the Dirichlet mean. PSIS-LOO's Pareto-$k$ diagnostic fails in most of the
+structural comparisons, so those ELPD rankings are suggestive rather than
+certified. The structural and novel-programme experiments are synthetic MAP
+or short-chain studies - one panel per hypothesis, two chains, no SBC - and
+the novel stage has no posterior sampler at all. The real-data ISG comparison
+is underpowered because the ISG set itself is weakly differential in the
+selected panel, and the constrained model cannot currently be fitted there.
+No claim in this paper rests on a number that is not recorded in the
+committed results, tables, reports or documentation.
+
+Three lines of work follow. First, identifiability theory: a triangular
+constraint must be part of the parameterisation during estimation, not a
+post-hoc rotation, and the model needs a parameterisation whose mean is
+positive by construction so that dense $H_0$ is feasible. Second, a
+comparator benchmark: exact LOO against sequential NMF and unconstrained
+fits should be extended beyond the planted panel, with a stronger
+interferon-stimulated-gene panel and a held-out mask-selection protocol, so
+that the novel-programme claim can be tested on real data rather than
+argued from simulation. Third, scale-up: the full 8,248-gene order, more
+donors and cell types, per-gene dispersion with a non-centred
+parameterisation, and the many-chain runs that SBC and the workflow gate
+require. Each of these is already an experiment in the collection, and each
+answer, positive or negative, is recorded.
 
 The infrastructure reported here is part of the contribution. Results are
-machine-readable, tables are generated from them, independent reports are
-reproduced as supplementary sections, and every uncollected or invalid entry
-is visibly marked. A reader can therefore tell the difference between a
-result that was not obtained and a result that was.
-
-\pending{limitations of the current evidence and the scope of the claims}
+machine-readable, tables and figures are generated from them, independent
+reports are reproduced as supplementary sections, and every uncollected or
+invalid entry is visibly marked. A reader can therefore tell the difference
+between a result that was not obtained and a result that was.
