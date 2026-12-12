@@ -14,7 +14,7 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 import numpy as np
-from scipy.optimize import minimize
+from scipy.optimize import minimize, minimize_scalar
 
 
 def core_module() -> Any:
@@ -351,7 +351,9 @@ def _fit_once(
         state = unpack(theta)
         value, grad = model.logp_grad(state, cell_type, baseline_usage, included)
         if not np.isfinite(value):
-            return -np.inf, np.zeros_like(theta)
+            # A finite penalty keeps L-BFGS on the feasible side; the
+            # initial point is checked to be feasible before we start.
+            return 1e300, np.zeros_like(theta)
         v = state.v[treated]
         grad_v = grad.v[treated]
         weighted = (grad_v * v).sum(axis=1, keepdims=True)
@@ -367,38 +369,53 @@ def _fit_once(
                 grad.beta.ravel(),
             ]
         )
-        return value, grad_theta
+        return -value, -grad_theta
 
-    theta = theta0
-    value, grad = objective(theta)
-    step = 1.0
-    n_iter = 0
-    converged = False
-    for _ in range(config.max_iter):
-        n_iter += 1
-        direction = grad.copy()
-        for lo, hi in offsets.values():
-            scale = np.max(np.abs(direction[lo:hi]))
-            if scale > 0.0:
-                direction[lo:hi] /= scale
-        trial = step
-        accepted = False
-        while trial > 1e-10:
-            candidate = theta + trial * direction
-            candidate_value, candidate_grad = objective(candidate)
-            if np.isfinite(candidate_value) and candidate_value > value:
-                improvement = candidate_value - value
-                theta, value, grad = candidate, candidate_value, candidate_grad
-                step = min(trial * 1.5, 10.0)
-                accepted = True
-                break
-            trial *= 0.5
-        if not accepted:
-            converged = True
-            break
-        if improvement < config.ftol * max(1.0, abs(value)):
-            converged = True
-            break
+    initial_value = -objective(theta0)[0]
+    result = minimize(
+        objective,
+        theta0,
+        jac=True,
+        method="L-BFGS-B",
+        options={
+            "maxiter": config.max_iter,
+            "ftol": config.ftol,
+            "gtol": config.gtol,
+        },
+    )
+    if np.isfinite(result.fun) and result.fun < 1e299:
+        theta = result.x
+        value = -float(result.fun)
+        converged = bool(result.success)
+        n_iter = int(result.nit)
+    else:
+        # The line search ended on an infeasible point: keep the start.
+        theta = theta0
+        value = float(initial_value)
+        converged = False
+        n_iter = 0
+
+    # The joint line search can stall on the feasibility boundary of the
+    # negative-binomial mean, which leaves the scalar dispersion far from its
+    # optimum even though only the loadings are constrained.  Profile
+    # log(phi) exactly at the end: it is one-dimensional and does not change
+    # the mean, so this is a cheap coordinate-ascent step no matter where the
+    # loading blocks stopped.
+    lo, hi = offsets["log_phi"]
+    log_phi = theta[lo]
+    phi_result = minimize_scalar(
+        lambda x: objective(np.concatenate([theta[:lo], [x], theta[hi:]]))[0],
+        bounds=(log_phi - 4.0, log_phi + 4.0),
+        method="bounded",
+        options={"xatol": 1e-5},
+    )
+    if np.isfinite(phi_result.fun) and phi_result.fun < 1e299:
+        candidate = theta.copy()
+        candidate[lo] = phi_result.x
+        candidate_value = -float(phi_result.fun)
+        if candidate_value > value:
+            theta = candidate
+            value = candidate_value
 
     return FitResult(
         state=unpack(theta),
@@ -482,16 +499,18 @@ def fit_map(
     spike_scale: float = 0.1,
     n_em: int = 3,
 ) -> FitResult:
-    """Maximise the joint density from ``init`` by backtracking gradient ascent.
+    """Maximise the joint density from ``init`` with L-BFGS-B.
 
     The start must be feasible: the negative-binomial mean has to be
     non-negative wherever a count is observed, and the usage rows on the
     simplex.  Infeasible starts raise ``ValueError`` because the density is
     ``-inf`` there and no gradient exists.
 
-    Each parameter block is normalised before the step so that the loading,
-    softmax and dispersion gradients share one step size; a step is accepted
-    only if it stays feasible and increases the density.
+    The optimiser works on the unconstrained coordinates ``(A, Z, log phi,
+    nu0, gamma1, Beta)`` and receives the analytic gradient chained through
+    the softmax of ``V`` and the exponential of ``phi``.  Infeasible trial
+    points are scored with a large finite penalty so the line search stays in
+    the support of the density.
 
     With ``update_inclusion`` the spike-and-slab indicators are re-estimated
     between gradient runs by hard EM: an entry is included when its posterior

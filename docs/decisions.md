@@ -721,3 +721,80 @@ the gradients of every variant.
 **Consequence.** A variant promoted to the model of record must also be added
 to `numpyro_model` and re-pass the workflow gate.
 
+Non-obvious choices in the E3 novel-programme experiments
+(`experiments/e3-novel/`), with the reason and the consequence.
+
+## 1. Real data is read read-only from the sibling worktrees
+
+**Context.** The Kang raw files live in `feat/baseline-programmes/data` and
+the annotation matrix in `feat/annotation-priors/data`; both directories are
+git-ignored and the brief forbids modifying other worktrees.
+
+**Decision.** `h3_kang_isg.py` takes the two paths as arguments (defaults in
+its docstring) and reads them in place. Nothing is copied and nothing is
+written outside this worktree.
+
+**Why.** Copying multi-gigabyte data would duplicate it and could drift from
+the worktree that owns it; reading is not modifying.
+
+**Consequence.** H3 is reproducible only where those worktrees exist; the
+report records the exact paths and the experiment stays out of the data
+dependency of the package.
+
+## 2. The triangular pin is a diagnostic, not a gauge
+
+**Context.** H2 asks whether multi-programme recovery improves after a
+triangular rotation pinning of `(dH, V)`.
+
+**Decision.** Keep `triangular_pin` as a post-hoc diagnostic that rotates the
+pivot block to lower triangular form (positive diagonal) while preserving
+`V dH`, and report the negative usage fraction next to the row correlations.
+
+**Why.** A gauge fixing must not depend on the starting representative.
+Post-hoc triangularisation does: pinning two rotation-equivalent solutions
+gives different rows, and the pinned `V` need not stay on the simplex.
+
+**Consequence.** The recorded result is negative - cross-restart agreement
+*falls* after pinning (0.90 -> 0.57 hard, 0.99 -> 0.43 clean) and 28-42% of the
+pinned usage is negative. A triangular constraint that actually identifies
+the rows has to be part of the parameterisation during estimation.
+
+## 3. H3 records every arm, including the refused one
+
+**Context.** The constrained kernel cannot be initialised on a dense real
+`H0` with `L = 2` (the mean-positivity requirement on the projected start).
+At `L = 1` the failure has a clean explanation (`V > 0` forces `dH >= 0`,
+impossible against a dense positive `H0`), but H3 uses two programmes and
+that sign argument does not apply; H4's feasibility check also refuses at
+`L = 2`.
+
+**Decision.** Run three feasible arms (H0-only projection, sequential NMF,
+unconstrained kernel) and wrap the constrained arm in a `try` that records
+`{"status": "infeasible", "error": ...}` in `results.json`.  Record the
+feasibility check for both `L = 1` and `L = 2` instead of attributing the
+refusal to the single-programme case.
+
+**Why.** The brief requires every experiment including negatives; silently
+dropping the arm would hide the central real-data limitation of the model,
+and an incorrect causal explanation is worse than no explanation.
+
+**Consequence.** The verdict separates "no added value for ISG discovery"
+(all feasible arms tie at AUROC 0.753) from "the constrained model does not
+run on dense H0 at the programme counts tested".
+
+## 4. Gradient checks start from a feasible state and fail on NaN
+
+**Context.** The first H4 gradient check built an infeasible state: `logp`
+was `-inf`, every gradient entry was zero and every finite difference was
+NaN.  `max(worst, nan)` silently returned the previous worst, so the record
+claimed an exact gradient.
+
+**Decision.** Build the checked state from a simulated feasible one, require
+`logp` to be finite, and raise on any non-finite finite difference before
+taking the maximum.
+
+**Why.** A numerical check that cannot fail is worse than no check.
+
+**Consequence.** H4 reports a real maximum relative error (`1.5e-8`) and a
+test in `tests/test_model.py` pins the feasible-state finite-difference
+agreement at the library level.
