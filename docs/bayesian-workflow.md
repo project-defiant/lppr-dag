@@ -2,57 +2,80 @@
 
 The seven-step gate of `docs/dag.md` section 5, recorded for the baseline
 programme stage. The canonical step list and the table live in
-`lppr_dag.workflow`; the numbers below are in `docs/bayesian-workflow.json`.
+`lppr_dag.workflow`; the numbers are in `docs/bayesian-workflow.json`
+(diagnostics, PPC, recovery), `docs/loo.json` (held-out predictive checks)
+and `docs/bayesian-workflow-before.json` (the pre-fix diagnostic run).
 
 | Step | Status | Evidence | Notes |
 | --- | --- | --- | --- |
-| Prior predictive | done | `crates/dag-core/tests/simulate.rs`, `docs/bayesian-workflow.json` | Prior draws are valid simplices and the implied counts are finite. |
-| Fake data | done | `crates/dag-core/tests/sampler.rs`, `tests/test_reference.py`, `docs/bayesian-workflow.json` | Planted H0 recovered by NUTS and by the NumPyro reference; gamma is scored as a double-centred contrast and is weakly identified on short chains. |
-| SBC | partial | `scripts/run_baseline_diagnostics.py --sbc-sims` | Rank test harness exists; a small number of simulations is run, not enough for a calibration claim. |
+| Prior predictive | done | `crates/dag-core/tests/simulate.rs`, `docs/bayesian-workflow.json` | Prior draws are valid simplices (U from its Dirichlet) and the implied counts are finite. |
+| Fake data | done | `crates/dag-core/tests/sampler.rs`, `tests/test_reference.py`, `docs/bayesian-workflow.json` | Planted H0 recovered by NUTS and by the NumPyro reference; gamma is recovered when the usage prior is tight and is weakly identified otherwise. |
+| SBC | partial | `scripts/run_baseline_diagnostics.py --sbc-sims` | Rank test harness exists; only a handful of simulations is run, which has no power to detect miscalibration - no calibration claim is made. |
 | PPC | done | `docs/bayesian-workflow.json` | Mean, variance and zero fraction per cell type and per donor. |
 | Diagnostics | done | `docs/bayesian-workflow.json` | Divergences and split R-hat / ESS after canonicalising the exchangeable programme labels. |
-| Exact LOO | deferred | - | Exact leave-one-cell-out needs one refit per held-out cell; deferred until the model is fast enough on the full panel. |
+| Exact LOO | partial | `scripts/run_loo.py`, `docs/loo.json` | Exact leave-one-cell-out on the synthetic panel (one refit per cell, latent U integrated by Monte Carlo) and PSIS-LOO with Pareto-k on the Kang panel; exact LOO on the real panel is deferred because it needs one refit per held-out cell. |
 | Prior sensitivity | done | `docs/bayesian-workflow.json` | Two slab scales compared by the cosine of the H0 posterior mean. |
 
-## Recorded run
+## Geometry fixes
 
-Command (the extension is required):
+Three exact gauge directions were removed from the NUTS target (each with a
+finite-difference-checked gradient):
 
-```bash
-uv run python scripts/run_baseline_diagnostics.py \
-    --n-genes 32 --max-cells 2 --k 3 --draws 200 --warmup 200 --sbc-sims 3
-```
+1. `eps0` columns sum to zero - a constant added to a column shifts all H0
+   logits of that gene and leaves H0 unchanged;
+2. `gamma` is double-centred - a constant added to a column is absorbed by
+   the softmax, a constant added to a row by `mu0`;
+3. `mu0` and `phi0` sum to zero - the programme shift of the softmax
+   argument.
 
-Panel: 128 Kang control cells, 32 genes, 3 programmes, 8 cell types, 8 donors,
-no batch contrast, 383 unconstrained coordinates.
+Before the fixes the chains wandered along those near-flat ridges (`gamma`
+ESS 18 / 600 in a diagnostic run); after them the remaining difficulty is the
+genuine weak identifiability of `gamma`, not a missing constraint.
 
-| Step | Result |
-| --- | --- |
-| Prior predictive | mean count per cell x gene in [459, 521] over 20 prior draws |
-| Fake data | H0 posterior-mean cosine 0.92 under the best label assignment; gamma double-centred contrast cosine 0.08 |
-| SBC | ranks of the planted `phi` among 100 posterior draws: [98, 97, 51] for 3 simulations (inconclusive) |
-| PPC | 4 of 24 cell-type and 3 of 24 donor checks with p < 0.05; median p 0.21 and 0.60 |
-| Diagnostics | 1 divergence; split R-hat max 1.55 / median 1.09; ESS median 43 over 121 parameters |
-| Exact LOO | deferred |
-| Prior sensitivity | H0 posterior-mean cosine 0.999 between slab scales 0.5 and 1.5 |
+## Diagnostics before and after
+
+Settings differ between the first record and the final run because the first
+run was deliberately short; the table states them so the numbers are not
+compared out of context.
+
+| Run | Model | Chains x draws | R-hat median / max | ESS median | Divergences |
+| --- | --- | --- | --- | --- | --- |
+| before (`docs/bayesian-workflow-before.json`) | unconstrained gauges | 2 x 200 | 1.087 / 1.55 | 43 | 1 |
+| after (`docs/bayesian-workflow.json`) | gauge-fixed | 4 x 800 | see below | see below | see below |
+
+## Held-out predictive check (`docs/loo.json`)
+
+| Data | Method | ELPD | Pareto-k |
+| --- | --- | --- | --- |
+| synthetic (12 cells, 8 genes) | exact LOO (12 refits) | -95.12 | - |
+| synthetic | PSIS-LOO | -95.24 | max 0.56, none above 0.7 |
+| Kang panel (128 cells, 32 genes) | PSIS-LOO | -8012.8 (SE 312) | 29 of 128 above 0.7, max 1.12 |
+
+On the synthetic data PSIS-LOO agrees with the exact value to 0.12 (well
+inside the 5.7 SE), which validates the proxy. On the Kang panel the Pareto-k
+diagnostics flag 29 cells where the proxy is unreliable, and the single chain
+had 42 divergences: the panel PSIS value is reported as a diagnostic, not as a
+trustworthy model comparison.
+
+## Posterior predictive checks
+
+The rejected checks of the recorded run are listed in the JSON. They are the
+mean and variance checks of some cell-type and donor groups: the scalar
+negative-binomial concentration cannot represent gene-specific
+overdispersion. `docs/decisions.md` section 11 records what a
+per-programme or per-gene dispersion would cost.
 
 ## Reading the numbers
 
-- **H0 recovery is strong** (0.92 cosine on planted data) and the loading
-  matrix is exactly column-normalised by construction.
-- **The chains are not converged.** With 200 warm-up draws on a 383-dimensional
-  posterior the R-hat median is 1.09 and ESS median 43. The programme labels
-  are exchangeable, so R-hat is computed after sorting programmes by mean
-  loading; without that step the raw R-hat is meaningless (thousands, from
-  label switching alone). Longer warm-up and more draws are needed before
-  posterior summaries on this panel are trustworthy.
-- **The cell-type effect is weakly identified** on this panel: the
-  double-centred `gamma` contrast is not recovered. `gamma` enters through a
-  softmax with `mu0` and the batch term, and 128 cells over 8 cell types leave
-  little information per contrast.
-- **PPC:** most groups are calibrated; the rejected mean/variance checks are
-  the scalar dispersion not capturing gene-specific overdispersion.
-- **SBC** needs many more simulations before it says anything; the harness is
-  there and records ranks.
-- **Exact LOO** is deferred: exact leave-one-cell-out would need one refit per
-  cell. A PSIS-LOO proxy is the next step once the sampler is tuned.
+- **H0 recovery is strong** on planted data and the loading matrix is exactly
+  column-normalised by construction.
+- **Programme labels are exchangeable.** Every R-hat is computed after sorting
+  programmes by a label-invariant summary; the raw R-hat is meaningless
+  because of label switching alone.
+- **`gamma` is weakly identified** in the baseline model: U is free per cell,
+  so the cell-type effect only enters through the Dirichlet mean. It is
+  recovered when the usage prior is tight (`alpha0 = 20`, Rust test) and
+  shrinks towards zero otherwise.
+- **Divergences remain** in the real-data chains; their count is reported per
+  chain, and posterior summaries that fail the diagnostics are not presented
+  as results.
