@@ -34,6 +34,7 @@ sys.path.insert(0, str(HERE))
 import planted as P  # noqa: E402
 from core import load_core  # noqa: E402
 from lppr_dag.loo import pointwise_log_lik, psis_loo  # noqa: E402
+from lppr_dag.selection import k_selection_summary  # noqa: E402
 
 RESULTS = HERE / "results.json"
 
@@ -117,7 +118,8 @@ def _masked_rounds(core, panel: P.Planted, k: int, args, seed: int) -> list[dict
         run = model.sample(
             draws=args.draws,
             warmup=args.warmup,
-            seed=seed * 1000 + round_index,
+            # Same chain across rounds: the mask changes, not the seed.
+            seed=seed,
             maxdepth=args.maxdepth,
             target_accept=args.target_accept,
         )
@@ -163,7 +165,14 @@ def _masked_rounds(core, panel: P.Planted, k: int, args, seed: int) -> list[dict
 def run_h1(core, args) -> dict:
     panel = P.planted_panel(seed=7, k=6, n_cells=48, n_genes=30, n_types=3)
     k, g = panel.k, panel.g
-    out: dict = {"panel": {"n": panel.n, "g": g, "k": k, "t": panel.t}}
+    out: dict = {
+        "panel": {"n": panel.n, "g": g, "k": k, "t": panel.t},
+        "protocol": {
+            "mask_rounds": args.mask_rounds,
+            "seed": "fixed per chain across mask rounds",
+            "caveat": "the mask is selected on the same data as the reported LOO",
+        },
+    }
 
     dense_rows = []
     for seed in args.seeds:
@@ -243,13 +252,7 @@ def run_h2(core, args) -> dict:
                 "stability_cosine": pairwise_stability(h0_means),
             }
         )
-    best = max(out["grid"], key=lambda row: row["mean_elpd_loo"])
-    stable = [row["k"] for row in out["grid"] if row["stability_cosine"] >= 0.9]
-    out["verdict"] = {
-        "best_loo_k": best["k"],
-        "stable_k": stable,
-        "supported_range": [min(stable), max(stable)] if stable else [],
-    }
+    out["verdict"] = k_selection_summary(out["grid"])
     return out
 
 
