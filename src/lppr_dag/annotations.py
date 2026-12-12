@@ -22,17 +22,28 @@ be tested on small fixtures without the real downloads.
 
 from __future__ import annotations
 
+import csv
 import gzip
-from dataclasses import dataclass, field
+import json
+from dataclasses import dataclass
 from pathlib import Path
-from typing import IO, Iterable, Iterator
+from typing import IO, Iterable, Iterator, Mapping
+
+import numpy as np
+from scipy import sparse
 
 __all__ = [
+    "AnnotationMatrix",
+    "AnnotationTerm",
+    "GeneOrder",
     "GOTerm",
     "ReactomeTerm",
+    "TermGenes",
+    "build_annotation_matrix",
     "parse_gaf",
     "parse_go_obo",
     "parse_reactome",
+    "read_gene_order",
 ]
 
 
@@ -201,3 +212,263 @@ def parse_gaf(path: Path | str, taxon: str = "taxon:9606") -> dict[str, set[str]
         if symbol and go_id:
             annotations.setdefault(go_id, set()).add(symbol)
     return annotations
+
+
+# ---------------------------------------------------------------------------
+# Gene order
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class GeneOrder:
+    """The frozen gene order (Ensembl ids, optionally with symbols)."""
+
+    gene_ids: tuple[str, ...]
+    gene_names: tuple[str, ...] = ()
+
+    @property
+    def index(self) -> dict[str, int]:
+        """Map Ensembl id -> row position."""
+        return {gene_id: i for i, gene_id in enumerate(self.gene_ids)}
+
+
+def read_gene_order(path: Path | str) -> GeneOrder:
+    """Read the frozen LPPR gene-order TSV.
+
+    The file has a header with ``position`` (1-based), ``gene_id`` (Ensembl)
+    and ``gene_name``.  Row order is the authoritative order and is preserved
+    exactly; duplicate gene ids are an error because every downstream matrix
+    indexes genes by position.
+    """
+    with Path(path).open("r", encoding="utf-8", newline="") as handle:
+        reader = csv.DictReader(handle, delimiter="\t")
+        if reader.fieldnames is None or "gene_id" not in reader.fieldnames:
+            raise ValueError(f"{path}: expected a TSV header containing 'gene_id'")
+        has_names = "gene_name" in reader.fieldnames
+        gene_ids: list[str] = []
+        gene_names: list[str] = []
+        seen: set[str] = set()
+        for row_no, row in enumerate(reader, start=2):
+            gene_id = (row.get("gene_id") or "").strip()
+            if not gene_id:
+                raise ValueError(f"{path}:{row_no}: empty gene_id")
+            if gene_id in seen:
+                raise ValueError(f"{path}:{row_no}: duplicate gene_id {gene_id!r}")
+            seen.add(gene_id)
+            gene_ids.append(gene_id)
+            gene_names.append((row.get("gene_name") or "").strip() if has_names else "")
+    if not gene_ids:
+        raise ValueError(f"{path}: empty gene order")
+    return GeneOrder(gene_ids=tuple(gene_ids), gene_names=tuple(gene_names))
+
+
+# ---------------------------------------------------------------------------
+# Annotation matrix A
+# ---------------------------------------------------------------------------
+
+_SOURCE_RANK = {"reactome": 0, "go": 1}
+
+
+@dataclass(frozen=True)
+class TermGenes:
+    """One annotation term with its genes, before gene-order alignment."""
+
+    term_id: str
+    name: str
+    genes: frozenset[str]
+    source: str
+    aspect: str | None = None
+
+
+@dataclass(frozen=True)
+class AnnotationTerm:
+    """Metadata for one retained column of ``A``."""
+
+    term_id: str
+    name: str
+    source: str
+    n_genes: int
+    aspect: str | None = None
+    aliases: tuple[str, ...] = ()
+
+
+@dataclass
+class AnnotationMatrix:
+    """Sparse binary gene x term matrix aligned to a frozen gene order."""
+
+    gene_ids: tuple[str, ...]
+    matrix: sparse.csr_matrix
+    terms: tuple[AnnotationTerm, ...]
+    coverage: Mapping[str, int]
+
+    @property
+    def n_genes_with_term(self) -> int:
+        """Number of genes annotated by at least one retained term."""
+        return int(self.coverage["all"])
+
+    def save(self, path: Path | str) -> None:
+        """Write the matrix and its metadata to a compressed ``.npz`` file."""
+        meta = [
+            {
+                "term_id": t.term_id,
+                "name": t.name,
+                "source": t.source,
+                "n_genes": t.n_genes,
+                "aspect": t.aspect,
+                "aliases": list(t.aliases),
+            }
+            for t in self.terms
+        ]
+        np.savez_compressed(
+            path,
+            data=self.matrix.data,
+            indices=self.matrix.indices,
+            indptr=self.matrix.indptr,
+            shape=np.asarray(self.matrix.shape),
+            gene_ids=np.asarray(self.gene_ids),
+            terms=np.asarray(json.dumps(meta)),
+            coverage=np.asarray(json.dumps(dict(self.coverage))),
+        )
+
+    @classmethod
+    def load(cls, path: Path | str) -> AnnotationMatrix:
+        """Read a matrix written by :meth:`save`."""
+        with np.load(path, allow_pickle=False) as payload:
+            matrix = sparse.csr_matrix(
+                (payload["data"], payload["indices"], payload["indptr"]),
+                shape=tuple(int(v) for v in payload["shape"]),
+            )
+            terms = tuple(
+                AnnotationTerm(
+                    term_id=item["term_id"],
+                    name=item["name"],
+                    source=item["source"],
+                    n_genes=int(item["n_genes"]),
+                    aspect=item["aspect"],
+                    aliases=tuple(item["aliases"]),
+                )
+                for item in json.loads(str(payload["terms"]))
+            )
+            coverage = {k: int(v) for k, v in json.loads(str(payload["coverage"])).items()}
+            return cls(
+                gene_ids=tuple(str(g) for g in payload["gene_ids"]),
+                matrix=matrix,
+                terms=terms,
+                coverage=coverage,
+            )
+
+
+def build_annotation_matrix(
+    terms: Iterable[TermGenes],
+    gene_order: GeneOrder | Iterable[str],
+    *,
+    min_genes: int = 5,
+    max_genes: int = 500,
+    deduplicate: bool = True,
+    guard_term_ids: Iterable[str] = (),
+) -> AnnotationMatrix:
+    """Align terms to ``gene_order`` and build the sparse binary matrix ``A``.
+
+    Steps, in order:
+
+    1. map Ensembl ids onto the frozen order, dropping genes outside it;
+    2. keep terms with ``min_genes <= n_genes <= max_genes`` (guard terms
+       bypass the upper bound so that broad confounder sets can be retained);
+    3. optionally merge terms with identical aligned gene sets, recording the
+       dropped ids as aliases on the retained term;
+    4. emit a deterministic ``uint8`` CSR matrix, columns sorted by
+       (guard status, source, term id).
+    """
+    gene_ids = gene_order.gene_ids if isinstance(gene_order, GeneOrder) else tuple(gene_order)
+    index = {gene_id: i for i, gene_id in enumerate(gene_ids)}
+    guards = frozenset(guard_term_ids)
+
+    # Merge repeated (source, term_id) records defensively.
+    merged: dict[tuple[str, str], TermGenes] = {}
+    for term in terms:
+        key = (term.source, term.term_id)
+        if key in merged:
+            previous = merged[key]
+            merged[key] = TermGenes(
+                term_id=term.term_id,
+                name=previous.name,
+                genes=previous.genes | term.genes,
+                source=term.source,
+                aspect=previous.aspect or term.aspect,
+            )
+        else:
+            merged[key] = term
+
+    aligned: list[tuple[TermGenes, frozenset[int]]] = []
+    for term in merged.values():
+        rows = frozenset(index[g] for g in term.genes if g in index)
+        if not rows:
+            continue
+        if term.term_id not in guards and not (min_genes <= len(rows) <= max_genes):
+            continue
+        aligned.append((term, rows))
+
+    aligned.sort(
+        key=lambda item: (
+            0 if item[0].term_id in guards else 1,
+            _SOURCE_RANK.get(item[0].source, 99),
+            item[0].term_id,
+        )
+    )
+
+    kept_terms: list[AnnotationTerm] = []
+    kept_rows: list[frozenset[int]] = []
+    canonical: dict[frozenset[int], int] = {}
+    for term, rows in aligned:
+        if deduplicate and rows in canonical:
+            position = canonical[rows]
+            previous = kept_terms[position]
+            kept_terms[position] = AnnotationTerm(
+                term_id=previous.term_id,
+                name=previous.name,
+                source=previous.source,
+                n_genes=previous.n_genes,
+                aspect=previous.aspect,
+                aliases=previous.aliases + (f"{term.source}:{term.term_id}",),
+            )
+            continue
+        canonical[rows] = len(kept_terms)
+        kept_terms.append(
+            AnnotationTerm(
+                term_id=term.term_id,
+                name=term.name,
+                source=term.source,
+                n_genes=len(rows),
+                aspect=term.aspect,
+            )
+        )
+        kept_rows.append(rows)
+
+    n_genes = len(gene_ids)
+    n_terms = len(kept_terms)
+    if n_terms:
+        row_idx = np.concatenate([np.fromiter(rows, dtype=np.int64) for rows in kept_rows])
+        col_idx = np.concatenate(
+            [np.full(len(rows), j, dtype=np.int64) for j, rows in enumerate(kept_rows)]
+        )
+        matrix = sparse.csr_matrix(
+            (np.ones(row_idx.size, dtype=np.uint8), (row_idx, col_idx)),
+            shape=(n_genes, n_terms),
+            dtype=np.uint8,
+        )
+    else:
+        matrix = sparse.csr_matrix((n_genes, 0), dtype=np.uint8)
+
+    coverage: dict[str, int] = {source: 0 for source in _SOURCE_RANK}
+    coverage.update({source: 0 for source in {t.source for t in merged.values()}})
+    for source in sorted({t.source for t in kept_terms}):
+        cols = [j for j, t in enumerate(kept_terms) if t.source == source]
+        coverage[source] = int(np.count_nonzero(np.asarray(matrix[:, cols].sum(axis=1)).ravel()))
+    coverage["all"] = int(np.count_nonzero(np.asarray(matrix.sum(axis=1)).ravel())) if n_terms else 0
+
+    return AnnotationMatrix(
+        gene_ids=gene_ids,
+        matrix=matrix,
+        terms=tuple(kept_terms),
+        coverage=coverage,
+    )
