@@ -1,0 +1,15 @@
+[package]
+name = "lppr-py"
+description = "PyO3 bindings for the LPPR-DAG baseline programme model"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "lppr_dag_core"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+dag-core = { workspace = true }
+pyo3 = { workspace = true, features = ["extension-module"] }
+numpy = { workspace = true }
