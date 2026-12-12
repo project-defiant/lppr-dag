@@ -1,6 +1,6 @@
 [package]
 name = "lppr-py"
-description = "PyO3 bindings for lppr-core"
+description = "PyO3 bindings for the LPPR-DAG core"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

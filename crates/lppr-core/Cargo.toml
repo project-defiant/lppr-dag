@@ -3,7 +3,7 @@ name = "lppr-core"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Density, gradient, identifiability report and NUTS sampler for LPPR-DAG"
+description = "Density, gradient and identifiability kernels, novel-programme model and NUTS sampler for LPPR-DAG"
 
 [dependencies]
 nuts-rs = { workspace = true }
