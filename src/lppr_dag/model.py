@@ -73,15 +73,30 @@ class FitResult:
 class NovelModel:
     """Thin numpy facade over one ``lppr_py.NovelModel``."""
 
-    def __init__(self, core: Any) -> None:
+    def __init__(
+        self,
+        core: Any,
+        residual: np.ndarray | None = None,
+        size_factor: np.ndarray | None = None,
+        treated: np.ndarray | None = None,
+    ) -> None:
         self._core = core
         self._state_cls = core_module().NovelState
+        self._residual = residual
+        self._size_factor = size_factor
+        self._treated = treated
         self.n_cells = core.n_cells
         self.n_genes = core.n_genes
         self.n_novel = core.n_novel
         self.n_baseline = core.n_baseline
         self.n_types = core.n_types
         self.baseline_rank = core.baseline_rank
+
+    def data(self) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """The ``(residual, size_factor, treated)`` arrays the model was built from."""
+        if self._residual is None or self._size_factor is None or self._treated is None:
+            raise ValueError("this model was built without data arrays")
+        return self._residual, self._size_factor, self._treated
 
     def _core_state(self, state: State) -> Any:
         return self._state_cls(
@@ -186,7 +201,7 @@ def model_from_arrays(
         phi_log_mean=priors.phi_log_mean,
         phi_log_sd=priors.phi_log_sd,
     )
-    return NovelModel(inner)
+    return NovelModel(inner, residual, size_factor, np.asarray(treated, dtype=bool))
 
 
 def initial_state_from_residual(
