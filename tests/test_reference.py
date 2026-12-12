@@ -58,10 +58,10 @@ def planted_params(data: ControlData) -> dict[str, np.ndarray]:
     eps0[0, g // 2 :] = -2.0
     return {
         "u_free": u_free,
-        "gamma": np.zeros((k, t)),
+        "gamma": np.zeros((k - 1, t - 1)),
         "zeta": np.zeros((k, b)),
-        "mu0": np.zeros(k),
-        "phi0": np.zeros(k),
+        "mu0": np.zeros(k - 1),
+        "phi0": np.zeros(k - 1),
         "psi0": np.zeros((k, a)),
         "eps0": eps0,
         "log_phi": np.log(10.0),
@@ -91,9 +91,9 @@ def test_numpyro_recovers_the_planted_loading_matrix():
     data = control_data(counts=counts)
     mcmc = run_mcmc(data, Prior(), num_warmup=200, num_samples=200, seed=1)
     samples = mcmc.get_samples()
-    from lppr_dag.reference import expand_eps0
+    from lppr_dag.reference import expand_eps0, expand_sum_zero
 
-    eta = samples["phi0"].mean(axis=0)[:, None] + expand_eps0(
+    eta = expand_sum_zero(samples["phi0"].mean(axis=0), data.k)[:, None] + expand_eps0(
         samples["eps0"].mean(axis=0), data.k
     )
     h0_post = np.exp(eta - eta.max(axis=0, keepdims=True))
@@ -162,3 +162,15 @@ def test_rust_binding_samples():
     assert draws["u"].shape == (20, data.n * data.k)
     assert np.allclose(draws["h0"].reshape(20, data.k, data.g).sum(axis=1), 1.0)
     assert np.allclose(draws["u"].reshape(20, data.n, data.k).sum(axis=2), 1.0)
+
+
+def test_sample_prior_params_matches_the_layout():
+    from lppr_dag.reference import sample_prior_params
+
+    data = control_data()
+    params = sample_prior_params(data, seed=0)
+    theta = pack(params, data)
+    assert theta.shape == (dim(data),)
+    assert np.all(np.isfinite(theta))
+    assert params["eps0"].shape == (data.k - 1, data.g)
+    assert params["gamma"].shape == (data.k - 1, data.t - 1)

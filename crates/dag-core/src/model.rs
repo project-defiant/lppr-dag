@@ -77,10 +77,10 @@ impl<A: AnnotationTerm> BaselineModel<A> {
         let g = data.n_genes();
         let u = 0;
         let gamma = u + n * (k - 1);
-        let zeta = gamma + k * t;
+        let zeta = gamma + (k - 1) * (t - 1);
         let mu0 = zeta + k * b;
-        let phi0 = mu0 + k;
-        let psi0 = phi0 + k;
+        let phi0 = mu0 + (k - 1);
+        let psi0 = phi0 + (k - 1);
         let eps0 = psi0 + k * a;
         let log_phi = eps0 + (k - 1) * g;
         let dim = log_phi + 1;
@@ -132,10 +132,10 @@ impl<A: AnnotationTerm> BaselineModel<A> {
         let g = self.data.n_genes();
         Unpacked {
             u: &theta[l.u..l.u + n * (k - 1)],
-            gamma: &theta[l.gamma..l.gamma + k * t],
+            gamma: &theta[l.gamma..l.gamma + (k - 1) * (t - 1)],
             zeta: &theta[l.zeta..l.zeta + k * b],
-            mu0: &theta[l.mu0..l.mu0 + k],
-            phi0: &theta[l.phi0..l.phi0 + k],
+            mu0: &theta[l.mu0..l.mu0 + (k - 1)],
+            phi0: &theta[l.phi0..l.phi0 + (k - 1)],
             psi0: &theta[l.psi0..l.psi0 + k * a],
             eps0: &theta[l.eps0..l.eps0 + (k - 1) * g],
             log_phi: theta[l.log_phi],
@@ -169,6 +169,66 @@ impl<A: AnnotationTerm> BaselineModel<A> {
             }
         }
         eps0
+    }
+
+    /// Expand `n - 1` free coordinates to an `n`-vector summing to zero.
+    ///
+    /// The softmax argument of a programme is unchanged by adding a constant
+    /// to every entry, so the level of `mu0` (or `phi0`) is a gauge that the
+    /// prior alone would pin. The last entry is minus the sum of the others.
+    fn expand_sum_zero(free: &[f64], n: usize) -> Vec<f64> {
+        let mut out = vec![0.0; n];
+        for (value, &f) in out.iter_mut().take(n.saturating_sub(1)).zip(free) {
+            *value = f;
+        }
+        if n > 1 {
+            out[n - 1] = -free.iter().sum::<f64>();
+        }
+        out
+    }
+
+    /// Expand the `(k-1) x (t-1)` free cell-type effects to `k x t` with zero
+    /// row and column sums.
+    ///
+    /// The softmax argument `mu0_j + gamma[j,t]` is unchanged by adding a
+    /// constant to a whole `gamma` column (absorbed by the softmax) or a
+    /// whole row (absorbed by `mu0`), so the identifiable content is the
+    /// interaction, of dimension `(k-1)(t-1)`.
+    fn expand_gamma(&self, free: &[f64]) -> Vec<f64> {
+        let k = self.data.n_programmes();
+        let t = self.data.n_cell_type();
+        let mut gamma = vec![0.0; k * t];
+        for j in 0..k.saturating_sub(1) {
+            for ct in 0..t.saturating_sub(1) {
+                gamma[j * t + ct] = free[j * (t - 1) + ct];
+            }
+        }
+        for j in 0..k.saturating_sub(1) {
+            let sum: f64 = (0..t.saturating_sub(1)).map(|ct| gamma[j * t + ct]).sum();
+            if t > 0 {
+                gamma[j * t + t - 1] = -sum;
+            }
+        }
+        for ct in 0..t {
+            let sum: f64 = (0..k.saturating_sub(1)).map(|j| gamma[j * t + ct]).sum();
+            if k > 0 {
+                gamma[(k - 1) * t + ct] = -sum;
+            }
+        }
+        gamma
+    }
+
+    /// Chain a gradient on the expanded `gamma` back to the free block.
+    fn chain_gamma(&self, d_gamma: &[f64], free_grad: &mut [f64]) {
+        let k = self.data.n_programmes();
+        let t = self.data.n_cell_type();
+        for j in 0..k.saturating_sub(1) {
+            for ct in 0..t.saturating_sub(1) {
+                free_grad[j * (t - 1) + ct] +=
+                    d_gamma[j * t + ct] - d_gamma[j * t + t - 1] - d_gamma[(k - 1) * t + ct]
+                        + d_gamma[(k - 1) * t + t - 1];
+            }
+        }
     }
 
     /// Loading matrix `H0` (`k x n_genes`) from its logits, with every gene
@@ -228,7 +288,7 @@ impl<A: AnnotationTerm> BaselineModel<A> {
     }
 
     /// Structured mean `m0` (`n_cells x k`) of the usage Dirichlet.
-    fn m0_matrix(&self, p: &Unpacked) -> Vec<f64> {
+    fn m0_matrix(&self, p: &Unpacked, mu0: &[f64], gamma: &[f64]) -> Vec<f64> {
         let n = self.data.n_cells();
         let k = self.data.n_programmes();
         let t = self.data.n_cell_type();
@@ -237,7 +297,7 @@ impl<A: AnnotationTerm> BaselineModel<A> {
         for cell in 0..n {
             let ct = self.data.cell_type(cell);
             for j in 0..k {
-                let mut v = p.mu0[j] + p.gamma[j * t + ct];
+                let mut v = mu0[j] + gamma[j * t + ct];
                 for batch in 0..b {
                     v += self.data.batch(cell, batch) * p.zeta[j * b + batch];
                 }
@@ -273,9 +333,12 @@ impl<A: AnnotationTerm> BaselineModel<A> {
 
         // ---- H0 and U in the constrained space -------------------------
         let eps0 = self.expand_eps0(p.eps0);
-        let h0 = self.h0_matrix(p.phi0, p.psi0, &eps0);
+        let phi0 = Self::expand_sum_zero(p.phi0, k);
+        let mu0 = Self::expand_sum_zero(p.mu0, k);
+        let gamma = self.expand_gamma(p.gamma);
+        let h0 = self.h0_matrix(&phi0, p.psi0, &eps0);
         let u = self.u_matrix(&p);
-        let m0 = self.m0_matrix(&p);
+        let m0 = self.m0_matrix(&p, &mu0, &gamma);
 
         // ---- U prior (Dirichlet + softmax Jacobian) and m0 chain --------
         let alpha0 = prior.alpha0;
@@ -304,14 +367,16 @@ impl<A: AnnotationTerm> BaselineModel<A> {
         }
 
         // ---- Priors on the structured usage effects --------------------
-        lp += normal_logp_many(p.mu0, prior.mu0_sd);
-        lp += normal_logp_many(p.gamma, prior.gamma_sd);
+        lp += normal_logp_many(&mu0, prior.mu0_sd);
+        lp += normal_logp_many(&gamma, prior.gamma_sd);
         lp += normal_logp_many(p.zeta, prior.zeta_sd);
+        let mut d_mu0 = vec![0.0; k];
+        let mut d_gamma = vec![0.0; k * t];
         for j in 0..k {
-            grad[l.mu0 + j] -= p.mu0[j] / (prior.mu0_sd * prior.mu0_sd);
+            d_mu0[j] -= mu0[j] / (prior.mu0_sd * prior.mu0_sd);
         }
         for i in 0..k * t {
-            grad[l.gamma + i] -= p.gamma[i] / (prior.gamma_sd * prior.gamma_sd);
+            d_gamma[i] -= gamma[i] / (prior.gamma_sd * prior.gamma_sd);
         }
         for i in 0..k * b {
             grad[l.zeta + i] -= p.zeta[i] / (prior.zeta_sd * prior.zeta_sd);
@@ -320,8 +385,8 @@ impl<A: AnnotationTerm> BaselineModel<A> {
             let ct = data.cell_type(cell);
             for j in 0..k {
                 let dv = d_v[cell * k + j];
-                grad[l.mu0 + j] += dv;
-                grad[l.gamma + j * t + ct] += dv;
+                d_mu0[j] += dv;
+                d_gamma[j * t + ct] += dv;
                 for batch in 0..b {
                     grad[l.zeta + j * b + batch] += data.batch(cell, batch) * dv;
                 }
@@ -329,9 +394,10 @@ impl<A: AnnotationTerm> BaselineModel<A> {
         }
 
         // ---- Priors on the loading structure ---------------------------
+        let mut d_phi0 = vec![0.0; k];
         for prog in 0..k {
-            lp += normal_logp(p.phi0[prog], prior.phi0_sd);
-            grad[l.phi0 + prog] -= p.phi0[prog] / (prior.phi0_sd * prior.phi0_sd);
+            lp += normal_logp(phi0[prog], prior.phi0_sd);
+            d_phi0[prog] -= phi0[prog] / (prior.phi0_sd * prior.phi0_sd);
         }
         lp += self.annotation.log_prior(p.psi0);
         self.annotation
@@ -388,7 +454,7 @@ impl<A: AnnotationTerm> BaselineModel<A> {
             for prog in 0..k {
                 let d = h0[prog * g + gene] * (d_h0[prog * g + gene] - dot);
                 d_eta[prog * g + gene] = d;
-                grad[l.phi0 + prog] += d;
+                d_phi0[prog] += d;
                 d_eps[prog * g + gene] += d;
             }
         }
@@ -400,6 +466,11 @@ impl<A: AnnotationTerm> BaselineModel<A> {
                 grad[l.eps0 + prog * g + gene] += d_eps[prog * g + gene] - last;
             }
         }
+        for prog in 0..k.saturating_sub(1) {
+            grad[l.mu0 + prog] += d_mu0[prog] - d_mu0[k - 1];
+            grad[l.phi0 + prog] += d_phi0[prog] - d_phi0[k - 1];
+        }
+        self.chain_gamma(&d_gamma, &mut grad[l.gamma..l.gamma + (k - 1) * (t - 1)]);
 
         Ok((lp, grad))
     }
@@ -424,14 +495,18 @@ impl<A: AnnotationTerm> BaselineModel<A> {
             )));
         }
         let p = self.unpack(theta);
+        let k = self.data.n_programmes();
         let eps0 = self.expand_eps0(p.eps0);
+        let phi0 = Self::expand_sum_zero(p.phi0, k);
+        let mu0 = Self::expand_sum_zero(p.mu0, k);
+        let gamma = self.expand_gamma(p.gamma);
         Ok(BaselineParams {
-            h0: self.h0_matrix(p.phi0, p.psi0, &eps0),
+            h0: self.h0_matrix(&phi0, p.psi0, &eps0),
             u: self.u_matrix(&p),
-            gamma: p.gamma.to_vec(),
+            gamma,
             zeta: p.zeta.to_vec(),
-            mu0: p.mu0.to_vec(),
-            phi0: p.phi0.to_vec(),
+            mu0,
+            phi0,
             psi0: p.psi0.to_vec(),
             eps0,
             phi: p.log_phi.exp(),

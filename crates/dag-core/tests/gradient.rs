@@ -114,3 +114,24 @@ fn loading_residual_columns_sum_to_zero() {
         assert!(sum.abs() < 1e-12, "eps0 column {gene} sums to {sum}");
     }
 }
+
+#[test]
+fn structured_effects_are_gauge_fixed() {
+    // gamma has zero row and column sums, mu0 and phi0 sum to zero: the
+    // additive shifts of the softmax arguments are removed by construction.
+    let model = model();
+    let params = model.constrain(&theta(model.dim())).unwrap();
+    let k = model.data().n_programmes();
+    let t = model.data().n_cell_type();
+    let gamma = &params.gamma;
+    for prog in 0..k {
+        let row: f64 = (0..t).map(|ct| gamma[prog * t + ct]).sum();
+        assert!(row.abs() < 1e-12, "gamma row {prog} sums to {row}");
+    }
+    for ct in 0..t {
+        let col: f64 = (0..k).map(|prog| gamma[prog * t + ct]).sum();
+        assert!(col.abs() < 1e-12, "gamma column {ct} sums to {col}");
+    }
+    assert!(params.mu0.iter().sum::<f64>().abs() < 1e-12);
+    assert!(params.phi0.iter().sum::<f64>().abs() < 1e-12);
+}

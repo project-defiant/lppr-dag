@@ -10,18 +10,27 @@ simplices (`U` rows and `H0` columns).
 
 **Decision.** `U[c,:] = softmax(u[c,1..k-1], 0)` with the last logit fixed at
 zero, and `H0[:,g] = softmax_k(phi0 + psi0 A[g,:] + eps0[:,g])` gene by gene.
-`gamma`, `mu0`, `phi0` stay unconstrained, `phi = exp(log_phi)`.
+Every remaining additive gauge is removed by construction:
+
+- `eps0` columns sum to zero (the per-gene shift of the H0 logits),
+- `gamma` is double-centred, zero row and column sums (the cell-type shift is
+  absorbed by the softmax and the programme shift by `mu0`),
+- `mu0` and `phi0` sum to zero (the programme shift of the softmax argument).
+
+`phi = exp(log_phi)`.
 
 **Why.** The `k` softmax logits of a row have an exact additive gauge that the
 Dirichlet prior on `U` cannot pin, so one coordinate must be fixed or the
 posterior is improper. The per-gene softmax of `H0` enforces the column-L1
-constraint exactly instead of through a penalty. The additive gauges of
-`gamma`, `mu0` and `phi0` are pinned by their Normal priors, which keeps the
-gradient simple at the cost of a prior-dependent location of those effects.
+constraint exactly instead of through a penalty. The other gauges were first
+left to the priors; NUTS then wandered along the resulting near-flat ridges
+(`gamma` ESS 18/600 in a diagnostic run), so they are now removed exactly.
+The gradients are chained through each constraint and checked by finite
+differences.
 
 **Consequence.** Contrasts of `gamma` and differences of `H0` rows are
-identified; the absolute levels of `gamma` are not, so they are reported as
-contrasts.
+identified; the free `gamma` block has `(k-1)(t-1)` coordinates and is
+reported as a double-centred contrast.
 
 ## 2. Negative binomial in mean parameterisation
 

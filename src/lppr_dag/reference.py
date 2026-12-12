@@ -97,10 +97,10 @@ def block_sizes(data: ControlData) -> dict[str, int]:
     n, g, k, t, b, a = data.n, data.g, data.k, data.t, data.b, data.a
     return {
         "u_free": n * (k - 1),
-        "gamma": k * t,
+        "gamma": (k - 1) * (t - 1),
         "zeta": k * b,
-        "mu0": k,
-        "phi0": k,
+        "mu0": k - 1,
+        "phi0": k - 1,
         "psi0": k * a,
         "eps0": (k - 1) * g,
         "log_phi": 1,
@@ -120,10 +120,10 @@ def unpack(theta: np.ndarray, data: ControlData) -> dict[str, np.ndarray]:
     n, g, k, t, b, a = data.n, data.g, data.k, data.t, data.b, data.a
     shapes = {
         "u_free": (n, k - 1),
-        "gamma": (k, t),
+        "gamma": (k - 1, t - 1),
         "zeta": (k, b),
-        "mu0": (k,),
-        "phi0": (k,),
+        "mu0": (k - 1,),
+        "phi0": (k - 1,),
         "psi0": (k, a),
         "eps0": (k - 1, g),
         "log_phi": (),
@@ -140,6 +140,24 @@ def unpack(theta: np.ndarray, data: ControlData) -> dict[str, np.ndarray]:
 def pack(params: dict[str, np.ndarray], data: ControlData) -> np.ndarray:
     """Flatten named arrays into the unconstrained vector."""
     return np.concatenate([np.asarray(params[name]).reshape(-1) for name in BLOCKS])
+
+
+def expand_sum_zero(free: np.ndarray, n: int) -> np.ndarray:
+    """Expand ``n - 1`` free coordinates to an ``n``-vector summing to zero."""
+    out = np.zeros(n)
+    out[: n - 1] = free
+    if n > 1:
+        out[n - 1] = -np.sum(free)
+    return out
+
+
+def expand_gamma(free: np.ndarray, k: int, t: int) -> np.ndarray:
+    """Expand ``(k-1) x (t-1)`` free effects to a double-centred ``k x t``."""
+    gamma = np.zeros((k, t))
+    gamma[: k - 1, : t - 1] = free
+    gamma[: k - 1, t - 1] = -gamma[: k - 1, : t - 1].sum(axis=1)
+    gamma[k - 1, :] = -gamma[: k - 1, :].sum(axis=0)
+    return gamma
 
 
 def expand_eps0(eps0_free: np.ndarray, k: int) -> np.ndarray:
@@ -197,13 +215,15 @@ def _matrices(
     u = softmax(
         np.concatenate([params["u_free"], np.zeros((n, 1))], axis=1), axis=1
     )
+    mu0 = expand_sum_zero(params["mu0"], k)
+    gamma = expand_gamma(params["gamma"], k, data.t)
     v = (
-        params["mu0"][None, :]
-        + params["gamma"][:, data.cell_type].T
+        mu0[None, :]
+        + gamma[:, data.cell_type].T
         + data.batch @ params["zeta"].T
     )
     m0 = softmax(v, axis=1)
-    eta = params["phi0"][:, None] + expand_eps0(params["eps0"], k)
+    eta = expand_sum_zero(params["phi0"], k)[:, None] + expand_eps0(params["eps0"], k)
     if data.a:
         eta = eta + params["psi0"] @ data.annotations.T
     h0 = softmax(eta, axis=0)
@@ -230,12 +250,15 @@ def reference_logp(
     )
 
     # Priors on the structured usage effects.
-    lp += float(normal_logp(params["mu0"], prior.mu0_sd).sum())
-    lp += float(normal_logp(params["gamma"], prior.gamma_sd).sum())
+    mu0 = expand_sum_zero(params["mu0"], k)
+    gamma = expand_gamma(params["gamma"], k, data.t)
+    phi0 = expand_sum_zero(params["phi0"], k)
+    lp += float(normal_logp(mu0, prior.mu0_sd).sum())
+    lp += float(normal_logp(gamma, prior.gamma_sd).sum())
     lp += float(normal_logp(params["zeta"], prior.zeta_sd).sum())
 
     # Priors on the loading structure.
-    lp += float(normal_logp(params["phi0"], prior.phi0_sd).sum())
+    lp += float(normal_logp(phi0, prior.phi0_sd).sum())
     if data.a:
         lp += float(normal_logp(params["psi0"], 1.0).sum())
     lp += float(
@@ -273,15 +296,34 @@ def numpyro_model(data: ControlData, prior: Prior | None = None) -> None:
         "u_free",
         dist.ImproperUniform(dist.constraints.real, (), event_shape=(n, k - 1)),
     )
-    gamma = numpyro.sample(
-        "gamma", dist.Normal(0.0, prior.gamma_sd).expand([k, t]).to_event(2)
+    # Gauge-fixed effects: the free coordinates are (k-1)(t-1) / k-1 / k-1
+    # dimensional, and the Normal priors act on the expanded values.
+    gamma_free = numpyro.sample(
+        "gamma",
+        dist.ImproperUniform(dist.constraints.real, (), event_shape=(k - 1, t - 1)),
     )
     zeta = numpyro.sample(
         "zeta", dist.Normal(0.0, prior.zeta_sd).expand([k, b]).to_event(2)
     )
-    mu0 = numpyro.sample("mu0", dist.Normal(0.0, prior.mu0_sd).expand([k]).to_event(1))
-    phi0 = numpyro.sample(
-        "phi0", dist.Normal(0.0, prior.phi0_sd).expand([k]).to_event(1)
+    mu0_free = numpyro.sample(
+        "mu0", dist.ImproperUniform(dist.constraints.real, (), event_shape=(k - 1,))
+    )
+    phi0_free = numpyro.sample(
+        "phi0", dist.ImproperUniform(dist.constraints.real, (), event_shape=(k - 1,))
+    )
+    gamma = jnp.zeros((k, t)).at[: k - 1, : t - 1].set(gamma_free)
+    gamma = gamma.at[: k - 1, t - 1].set(-gamma[: k - 1, : t - 1].sum(axis=1))
+    gamma = gamma.at[k - 1, :].set(-gamma[: k - 1, :].sum(axis=0))
+    mu0 = jnp.concatenate([mu0_free, -mu0_free.sum(keepdims=True)])
+    phi0 = jnp.concatenate([phi0_free, -phi0_free.sum(keepdims=True)])
+    numpyro.factor(
+        "gamma_prior", dist.Normal(0.0, prior.gamma_sd).log_prob(gamma).sum()
+    )
+    numpyro.factor(
+        "mu0_prior", dist.Normal(0.0, prior.mu0_sd).log_prob(mu0).sum()
+    )
+    numpyro.factor(
+        "phi0_prior", dist.Normal(0.0, prior.phi0_sd).log_prob(phi0).sum()
     )
     if a:
         psi0 = numpyro.sample(
@@ -412,12 +454,21 @@ def sample_prior_params(
     k, g, t, b, a = data.k, data.g, data.t, data.b, data.a
     slab = rng.random((k - 1, g)) < prior.eps0_pi
     eps0 = rng.normal(0.0, np.where(slab, prior.eps0_slab, prior.eps0_spike))
+    gamma = rng.normal(0.0, prior.gamma_sd, (k, t))
+    gamma = (
+        gamma
+        - gamma.mean(axis=0, keepdims=True)
+        - gamma.mean(axis=1, keepdims=True)
+        + gamma.mean()
+    )
+    mu0 = rng.normal(0.0, prior.mu0_sd, k)
+    phi0 = rng.normal(0.0, prior.phi0_sd, k)
     return {
         "u_free": rng.normal(0.0, 1.0, (data.n, k - 1)),
-        "gamma": rng.normal(0.0, prior.gamma_sd, (k, t)),
+        "gamma": gamma[: k - 1, : t - 1],
         "zeta": rng.normal(0.0, prior.zeta_sd, (k, b)),
-        "mu0": rng.normal(0.0, prior.mu0_sd, k),
-        "phi0": rng.normal(0.0, prior.phi0_sd, k),
+        "mu0": (mu0 - mu0.mean())[: k - 1],
+        "phi0": (phi0 - phi0.mean())[: k - 1],
         "psi0": rng.normal(0.0, 1.0, (k, a)),
         "eps0": eps0,
         "log_phi": np.array(rng.normal(prior.log_phi_mean, prior.log_phi_sd)),
