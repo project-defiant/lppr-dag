@@ -189,6 +189,57 @@ def model_from_arrays(
     return NovelModel(inner)
 
 
+def initial_state_from_residual(
+    residual: np.ndarray,
+    treated: np.ndarray,
+    h0: np.ndarray,
+    n_novel: int,
+    n_types: int,
+    rng: np.random.Generator,
+    *,
+    scale: float = 0.1,
+) -> State:
+    """A feasible, truth-free starting point from NMF on the residual.
+
+    Non-negative factorisation gives loadings that vanish where the
+    residual vanishes, so the projected loadings stay non-negative and the
+    mean stays feasible.  ``scale`` sets the initial loading magnitude.
+    """
+    from lppr_dag.sequential import nmf
+
+    residual = np.asarray(residual, dtype=float)
+    treated = np.asarray(treated, dtype=bool)
+    h0 = np.asarray(h0, dtype=float)
+    n_genes = residual.shape[1]
+    w, h = nmf(
+        residual[treated],
+        n_novel,
+        n_iter=100,
+        seed=int(rng.integers(1 << 31)),
+    )
+    # Genes with no residual mass carry no novel loading; keeping a
+    # numerical floor there would break the non-negative mean.
+    h[:, residual[treated].sum(axis=0) == 0.0] = 0.0
+    q, _ = np.linalg.qr(h0.T)
+    a = scale * 10.0 * (h @ (np.eye(n_genes) - q @ q.T))
+    # Do not start with a numerically vanishing mean where counts exist:
+    # the negative-binomial gradient scales like 1 / mu.
+    support = residual[treated].sum(axis=0) > 0.0
+    a[:, support] = np.maximum(a[:, support], 1e-2)
+    w = np.maximum(w, 1e-12)
+    w /= w.sum(axis=1, keepdims=True)
+    v = np.zeros((residual.shape[0], n_novel))
+    v[treated] = w
+    return State(
+        a=a,
+        v=v,
+        phi=2.0,
+        nu0=np.zeros(n_novel),
+        gamma1=np.zeros((n_types, n_novel)),
+        beta=np.zeros((h0.shape[0], n_novel)),
+    )
+
+
 def _softmax(z: np.ndarray) -> np.ndarray:
     shifted = z - z.max(axis=1, keepdims=True)
     exp = np.exp(shifted)

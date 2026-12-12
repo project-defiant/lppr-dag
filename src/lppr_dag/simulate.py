@@ -35,43 +35,17 @@ class SimulatedNovel:
     beta: np.ndarray
 
     def initial_state(self, rng: np.random.Generator, scale: float = 0.1) -> State:
-        """A feasible, truth-free starting point from NMF on the residual.
+        """A feasible, truth-free starting point from NMF on the residual."""
+        from lppr_dag.model import initial_state_from_residual
 
-        Non-negative factorisation gives loadings that vanish where the
-        residual vanishes (the support of ``H0`` in the simulation), so the
-        projected loadings stay non-negative and the mean stays feasible.
-        ``scale`` sets the ridge-like shrinkage of the starting loadings.
-        """
-        from lppr_dag.sequential import nmf
-
-        n_novel, n_genes = self.d_h.shape
-        treated = self.treated
-        w, h = nmf(
-            self.residual[treated],
-            n_novel,
-            n_iter=100,
-            seed=int(rng.integers(1 << 31)),
-        )
-        # Genes with no residual mass carry no novel loading; keeping a
-        # numerical floor there would break the non-negative mean.
-        h[:, self.residual[treated].sum(axis=0) == 0.0] = 0.0
-        q, _ = np.linalg.qr(self.h0.T)
-        a = scale * 10.0 * (h @ (np.eye(n_genes) - q @ q.T))
-        # Do not start with a numerically vanishing mean where counts exist:
-        # the negative-binomial gradient scales like 1 / mu.
-        support = self.residual[treated].sum(axis=0) > 0.0
-        a[:, support] = np.maximum(a[:, support], 1e-2)
-        v = np.zeros_like(self.v)
-        w = np.maximum(w, 1e-12)
-        w /= w.sum(axis=1, keepdims=True)
-        v[treated] = w
-        return State(
-            a=a,
-            v=v,
-            phi=2.0,
-            nu0=np.zeros(n_novel),
-            gamma1=np.zeros((self.n_types, n_novel)),
-            beta=np.zeros((self.h0.shape[0], n_novel)),
+        return initial_state_from_residual(
+            self.residual,
+            self.treated,
+            self.h0,
+            self.d_h.shape[0],
+            self.n_types,
+            rng,
+            scale=scale,
         )
 
 
