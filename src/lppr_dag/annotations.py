@@ -88,8 +88,10 @@ class ReactomeTerm:
 def parse_reactome(path: Path | str, species: str = "Homo sapiens") -> dict[str, ReactomeTerm]:
     """Parse ``Ensembl2Reactome_All_Levels.txt``.
 
-    Rows are ``gene_id, pathway_id, pathway_name, evidence, species``.  Only
-    rows for ``species`` are kept, Ensembl version suffixes are stripped, and
+    The download has six columns
+    ``gene_id, pathway_id, pathway_url, pathway_name, evidence, species``;
+    the older five-column layout without the URL is also accepted.  Only rows
+    for ``species`` are kept, Ensembl version suffixes are stripped, and
     duplicate (pathway, gene) pairs collapse into a set.  The pathway name is
     taken from the first row seen for the pathway.
     """
@@ -99,8 +101,13 @@ def parse_reactome(path: Path | str, species: str = "Homo sapiens") -> dict[str,
             continue
         fields = line.split("\t")
         if len(fields) < 5:
-            raise ValueError(f"{path}:{line_no}: expected 5 tab-separated columns, got {len(fields)}")
-        gene_id, term_id, term_name, _evidence, row_species = (f.strip() for f in fields[:5])
+            raise ValueError(f"{path}:{line_no}: expected 5 or 6 tab-separated columns, got {len(fields)}")
+        gene_id = fields[0].strip()
+        term_id = fields[1].strip()
+        if len(fields) >= 6:
+            term_name, row_species = fields[3].strip(), fields[5].strip()
+        else:
+            term_name, row_species = fields[2].strip(), fields[4].strip()
         if row_species != species:
             continue
         gene_id = gene_id.split(".", 1)[0]

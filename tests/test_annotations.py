@@ -47,6 +47,23 @@ def test_parse_reactome_filters_species_and_deduplicates(tmp_path: Path) -> None
     assert terms["R-HSA-69278"].name == "Cell Cycle, Mitotic"
 
 
+REACTOME_SIX_COLUMN = """\
+ENSG00000141510\tR-HSA-1640170\thttps://reactome.org/PathwayBrowser/#/R-HSA-1640170\tCell Cycle\tTAS\tHomo sapiens
+ENSG00000012048\tR-HSA-1640170\thttps://reactome.org/PathwayBrowser/#/R-HSA-1640170\tCell Cycle\tTAS\tHomo sapiens
+"""
+
+
+def test_parse_reactome_handles_six_column_download_format(tmp_path: Path) -> None:
+    path = tmp_path / "Ensembl2Reactome_All_Levels.txt"
+    path.write_text(REACTOME_SIX_COLUMN)
+
+    terms = parse_reactome(path)
+
+    assert set(terms) == {"R-HSA-1640170"}
+    assert terms["R-HSA-1640170"].name == "Cell Cycle"
+    assert terms["R-HSA-1640170"].genes == {"ENSG00000141510", "ENSG00000012048"}
+
+
 GO_OBO_TEXT = """\
 format-version: 1.2
 data-version: releases/2026-01-01
