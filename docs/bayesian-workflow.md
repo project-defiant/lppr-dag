@@ -12,7 +12,7 @@ and `docs/bayesian-workflow-before.json` (the pre-fix diagnostic run).
 | Fake data | done | `crates/dag-core/tests/sampler.rs`, `tests/test_reference.py`, `docs/bayesian-workflow.json` | Planted H0 recovered by NUTS and by the NumPyro reference; gamma is recovered when the usage prior is tight and is weakly identified otherwise. |
 | SBC | partial | `scripts/run_baseline_diagnostics.py --sbc-sims` | Rank test harness exists; only a handful of simulations is run, which has no power to detect miscalibration - no calibration claim is made. |
 | PPC | done | `docs/bayesian-workflow.json` | Mean, variance and zero fraction per cell type and per donor. |
-| Diagnostics | done | `docs/bayesian-workflow.json` | Divergences and split R-hat / ESS after canonicalising the exchangeable programme labels. |
+| Diagnostics | partial | `docs/bayesian-workflow.json` | Divergences and split R-hat / ESS after canonicalising the exchangeable programme labels. phi converges, but divergences remain and gamma does not reach R-hat < 1.01 / ESS > 400. |
 | Exact LOO | partial | `scripts/run_loo.py`, `docs/loo.json` | Exact leave-one-cell-out on the synthetic panel (one refit per cell, latent U integrated by Monte Carlo) and PSIS-LOO with Pareto-k on the Kang panel; exact LOO on the real panel is deferred because it needs one refit per held-out cell. |
 | Prior sensitivity | done | `docs/bayesian-workflow.json` | Two slab scales compared by the cosine of the H0 posterior mean. |
 
@@ -41,7 +41,22 @@ compared out of context.
 | Run | Model | Chains x draws | R-hat median / max | ESS median | Divergences |
 | --- | --- | --- | --- | --- | --- |
 | before (`docs/bayesian-workflow-before.json`) | unconstrained gauges | 2 x 200 | 1.087 / 1.55 | 43 | 1 |
-| after (`docs/bayesian-workflow.json`) | gauge-fixed | 4 x 800 | see below | see below | see below |
+| after (`docs/bayesian-workflow.json`) | gauge-fixed | 4 x 800 | 1.010 / 1.55 | 532 | 15 / 65 / 136 / 85 |
+
+Per block of the final run (`target_accept = 0.95`, 1,200 warm-up):
+
+| Block | R-hat median / max | Coordinates above 1.01 | ESS median / min | Coordinates below 400 |
+| --- | --- | --- | --- | --- |
+| H0 | 1.007 / 1.106 | 34 / 96 | 748 / 29 | 26 / 96 |
+| U | 1.002 / 1.106 | 33 / 384 | 2,065 / 51 | 26 / 384 |
+| gamma | 1.057 / 1.231 | 24 / 24 | 68 / 18 | 24 / 24 |
+| phi | 1.000 / 1.000 | 0 / 1 | 3,200 / 3,200 | 0 / 1 |
+
+The R-hat < 1.01 / ESS > 400 target is met for `phi` and for the median H0 and
+U coordinate, but **not for every coordinate**, and `gamma` fails it
+throughout. Divergences remain (15, 65, 136 and 85 in the four chains), so
+the posterior summaries of the blocks that fail are not presented as
+results.
 
 ## Held-out predictive check (`docs/loo.json`)
 

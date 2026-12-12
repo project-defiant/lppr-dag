@@ -92,10 +92,11 @@ def default_records() -> list[StepRecord]:
         ),
         StepRecord(
             "Diagnostics",
-            "done",
+            "partial",
             "`docs/bayesian-workflow.json`",
             "Divergences and split R-hat / ESS after canonicalising the "
-            "exchangeable programme labels.",
+            "exchangeable programme labels. phi converges, but divergences "
+            "remain and gamma does not reach R-hat < 1.01 / ESS > 400.",
         ),
         StepRecord(
             "Exact LOO",

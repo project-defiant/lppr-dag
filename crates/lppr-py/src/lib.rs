@@ -27,11 +27,11 @@ fn to_vec2(array: PyReadonlyArray2<'_, f64>) -> PyResult<(Vec<f64>, usize, usize
 }
 
 fn to_labels(array: PyReadonlyArray1<'_, i64>) -> PyResult<Vec<usize>> {
-    Ok(array
+    array
         .as_slice()?
         .iter()
         .map(|&v| usize::try_from(v).map_err(|_| PyValueError::new_err("labels must be >= 0")))
-        .collect::<PyResult<Vec<usize>>>()?)
+        .collect()
 }
 
 fn matrix<'py>(
