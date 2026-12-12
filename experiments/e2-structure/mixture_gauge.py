@@ -25,13 +25,11 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(HERE))
 
 import planted as P  # noqa: E402
-from lppr_dag.latent import adjusted_rand_index, fit_mixture, match_gamma  # noqa: E402
-
-
-def gamma_cosine(posterior: np.ndarray, truth: np.ndarray) -> float:
-    matched, true = match_gamma(posterior, truth)
-    denominator = np.linalg.norm(matched) * np.linalg.norm(true)
-    return 0.0 if denominator == 0 else float((matched * true).sum() / denominator)
+from lppr_dag.latent import (  # noqa: E402
+    adjusted_rand_index,
+    fit_mixture,
+    gamma_cosine,
+)
 
 
 def main() -> None:

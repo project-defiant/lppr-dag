@@ -10,6 +10,7 @@ from lppr_dag.latent import (
     dirichlet_logpmf,
     fit_mixture,
     fit_observed,
+    gamma_cosine,
     match_gamma,
     softmax,
 )
@@ -86,3 +87,21 @@ def test_mixture_with_one_component_is_the_observed_model():
     fit = fit_mixture(u, n_types=1, restarts=1, seed=1)
     assert fit.gamma.shape == (1, 3)
     np.testing.assert_allclose(fit.responsibilities, 1.0)
+
+
+def test_gamma_cosine_of_one_component_is_zero():
+    # A single row double-centres to zero up to floating-point dust, and the
+    # truth may still have several components: the cosine must be 0, not an
+    # arbitrary ratio of the dust to a real norm.
+    posterior = np.array([[0.7, -0.3, 1.1, 0.2]])
+    truth = np.array(
+        [[1.0, -1.0, 0.5, -0.5], [0.2, 0.3, -0.4, 0.1], [-1.0, 0.5, 0.5, 0.0]]
+    )
+    assert gamma_cosine(posterior, truth) == 0.0
+
+
+def test_gamma_cosine_is_invariant_to_component_order():
+    rng = np.random.default_rng(6)
+    truth = rng.normal(size=(3, 5))
+    posterior = truth[[2, 0, 1]] + 0.01 * rng.normal(size=(3, 5))
+    assert gamma_cosine(posterior, truth) > 0.99

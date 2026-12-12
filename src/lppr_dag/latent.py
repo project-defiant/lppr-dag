@@ -329,3 +329,19 @@ def match_gamma(posterior: np.ndarray, truth: np.ndarray) -> tuple[np.ndarray, n
     cost = np.array([[cos(p, t) for t in truth] for p in posterior])
     rows, cols = linear_sum_assignment(-cost)
     return posterior[rows], truth[cols]
+
+
+def gamma_cosine(posterior: np.ndarray, truth: np.ndarray) -> float:
+    """Cosine of two gamma matrices after component matching.
+
+    Both matrices are double-centred by :func:`match_gamma`, so this scores
+    the identifiable interaction only. A single component double-centres to
+    exactly zero, and the cosine of two zero vectors is defined as ``0``.
+    """
+    matched, true = match_gamma(posterior, truth)
+    denominator = np.linalg.norm(matched) * np.linalg.norm(true)
+    # One row double-centres to floating-point dust, not exactly zero: treat
+    # a matched contrast that is negligible relative to the truth as absent.
+    if np.linalg.norm(matched) <= 1e-10 * max(1.0, np.linalg.norm(true)):
+        return 0.0
+    return 0.0 if denominator == 0 else float((matched * true).sum() / denominator)
