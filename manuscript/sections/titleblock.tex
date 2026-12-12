@@ -1,0 +1,44 @@
+% ================================================================
+% Title block: left-aligned title, author placeholder, abstract.
+% ================================================================
+\thispagestyle{empty}
+
+\begin{flushleft}
+
+{\fontsize{22}{27}\selectfont\bfseries\sffamily
+A fully Bayesian programme DAG for single-cell perturbation response\par}
+
+\vspace{1.0em}
+
+{\large \pending{author list}\par}
+\vspace{0.2em}
+{\small \pending{affiliations, corresponding author and contact details}\par}
+
+\end{flushleft}
+
+\vspace{1.2em}
+
+% ----------------------------------------------------------------
+% Abstract
+% ----------------------------------------------------------------
+\noindent{\bfseries\sffamily
+Single-cell perturbation experiments measure how cells respond to genetic and
+chemical interventions, but the response is heterogeneous, and the
+programmes that mediate it are rarely modelled with explicit causal
+assumptions and calibrated uncertainty.
+We present LPPR-DAG, a fully Bayesian directed acyclic graph that explains
+gene expression as a mixture of baseline programmes, learned from control
+cells, and novel programmes, induced by perturbation, while modelling the
+structured effects of perturbation, donor and cell type on programme usage.
+Loading matrices carry spike-and-slab priors informed by Reactome and Gene
+Ontology annotations, with a confounding guard for mitochondrial and
+ribosomal terms.
+Inference combines a Rust kernel with the No-U-Turn Sampler and Python
+bindings, and every model change passes a seven-step Bayesian workflow gate.
+The model is staged so that each component is a testable unit: baseline
+programmes, novel programmes in the orthogonal complement of the baseline,
+structured usage effects, and annotation enrichment.
+\pending{the main quantitative findings, effect sizes and validated claims}
+\par}
+
+\vspace{1.5em}

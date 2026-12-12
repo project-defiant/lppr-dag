@@ -1,0 +1,65 @@
+% ================================================================
+\section{Introduction}
+% ================================================================
+
+Single-cell perturbation screens expose how a cell's transcriptional state
+changes under genetic or chemical intervention. The measurement is
+destructive, so perturbed and unperturbed cells are never paired, and the
+response is heterogeneous across cell state, donor and cell type. A model of
+a perturbation experiment therefore has to explain an unpaired count matrix
+with latent structure, and it has to state which of that structure is
+causal.
+
+Gene-expression programmes are a useful level of description between
+individual genes and whole-cell states. Consensus non-negative matrix
+factorisation recovers reusable gene spectra and their per-cell usage from
+single-cell data\cite{cnmf2019}, and programme-based pipelines built on it are
+used in practice for post-processing and annotation\cite{scblipper}. The LPPR
+model takes the next step and treats programmes as mediators in a causal
+graph from regulators through programmes to complex traits\cite{ota2026}.
+That view makes a programme model's assumptions explicit: which variables
+cause usage, which variables load on which programme, and what is identifiable
+from the data at hand.
+
+Perturbation modelling has followed several complementary routes. Optimal
+transport maps unpaired control and treated distributions into each
+other\cite{cellot2023}, and causal formulations of the same idea separate
+confounding from the perturbation effect\cite{cinemaot2023}. Latent-variable
+models deconstruct responses into interpretable programmes with attention
+over cell state\cite{cellcap2025}. Regulatory-network models infer
+mechanistically interpretable generative models from many perturbation
+conditions\cite{dspin2026}. Conditional transport extends the mapping to
+unseen treatments\cite{cmonge2026}, and evaluation frameworks now separate
+perturbation-specific signal from systematic variation\cite{systema2026}.
+What this literature largely predicts is expression, or a latent state, for a
+given perturbation; what is missing is a single generative model in which the
+causal assumptions are written down, the programmes are shared between
+baseline and perturbed cells, and the posterior uncertainty of every
+component is available.
+
+We introduce LPPR-DAG, a fully Bayesian directed acyclic graph for
+programme-structured expression (Figure~\ref{fig:dag} and Methods). Control
+cells identify baseline programmes and their usage. Perturbed cells add novel
+programmes, constrained to the orthogonal complement of the baseline
+loadings, with a novelty prior on the genes they recruit. Usage is a
+compositional regression on perturbation, donor and cell type, with
+hierarchical donor effects. Loading matrices are tied to Reactome and Gene
+Ontology membership through spike-and-slab annotation weights, guarded
+against confounding by broad mitochondrial and ribosomal terms. The
+implementation is a Rust kernel with the No-U-Turn Sampler\cite{nuts2014,nutsrs}
+and Python bindings, validated against a NumPyro reference.
+
+This manuscript reports the model and the evidence for it as an organised
+collection of independent experiments. The results section first records the
+earlier LPPR findings that this work builds on, then the three experiment
+families: geometry, priors and convergence (E1); model structure and
+identifiability (E2); and novel programmes (E3). Each family's
+machine-readable results are rendered into its table by
+\texttt{collect\_results.py}, and its full report is reproduced as an
+independent supplementary section. Placeholders are marked explicitly and are
+never replaced by invented numbers.
+
+\pendingfigure{the DAG of the model: observed and latent nodes, and the edges of
+Section~3 of \texttt{docs/dag.md} (baseline usage, novel usage, structured
+effects, annotation prior)}
+\label{fig:dag}

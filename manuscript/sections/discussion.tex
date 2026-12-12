@@ -1,0 +1,39 @@
+% ================================================================
+\section{Discussion}
+% ================================================================
+
+We have presented LPPR-DAG, a fully Bayesian programme DAG for single-cell
+perturbation response in which baseline programmes, perturbation-induced
+novel programmes, structured usage effects and annotation-informed loadings
+are one generative model rather than a chain of post-hoc analyses. The DAG is
+the design document: each edge is a modelling decision, and each conditional
+independence is an identifiability claim that can be tested.
+
+The evidence at this stage is deliberately partial. The baseline programme
+model recovers planted loading matrices well and its sampler is validated
+against a NumPyro reference, but the cell-type effect remains weakly
+identified and divergences remain in real-data chains; a scalar dispersion is
+not enough to pass every posterior predictive check. The novel-programme
+component is demonstrated at one programme and constrained by orthogonality
+and a novelty prior. The structural effects pass their fake-data and prior
+sensitivity checks, with single-chain diagnostics. The three experiment
+families in this manuscript are designed to turn each of these observations
+into a recorded, falsifiable hypothesis.
+
+\pending{a synthesis of the E1--E3 results: what changed, what failed, and
+what the model now claims}
+
+Several decisions remain open and are stated rather than hidden: whether the
+novel-programme constraint should be orthogonality plus a novelty prior or
+the sequential baseline, whether the count likelihood needs per-gene
+overdispersion, whether cell type should be latent, and how many programmes
+$k$ and $l$ the data support. Each is an experiment in the collection, and
+each answer, positive or negative, is recorded.
+
+The infrastructure reported here is part of the contribution. Results are
+machine-readable, tables are generated from them, independent reports are
+reproduced as supplementary sections, and every uncollected or invalid entry
+is visibly marked. A reader can therefore tell the difference between a
+result that was not obtained and a result that was.
+
+\pending{limitations of the current evidence and the scope of the claims}
