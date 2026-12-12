@@ -840,3 +840,133 @@ recovery is attributable to the labels, not to the optimiser.
 **Consequence.** The mixture is identified only up to a permutation of the
 components (a `t!` gauge), and a component with no cells collapses; the
 experiment reports ARI and matched `gamma` cosine rather than raw labels.
+
+## Identifiability theory (IT): propositions and numerical confirmation
+
+The theory is in `docs/identifiability-theory.md`; the numerical module is
+`src/lppr_dag/identifiability_theory.py` with tests in
+`tests/test_identifiability_theory.py`.
+
+## 1. Three identifiability levels, not one verdict
+
+**Context.** "Is this parameter identifiable?" has different answers for
+the likelihood, for the prior-fixed model and for the posterior, and the
+same parameter can be non-identified at one level and identified at the
+next.
+
+**Decision.** Every proposition states one of three levels: likelihood
+invariance, prior/constraint breaking, or exact posterior invariance. The
+document defines "identifiable up to a group" and the local (Jacobian)
+version separately.
+
+**Why.** The structural shift `gamma/mu0/delta` is a flat likelihood
+direction but the zero-centred priors make the posterior proper; reporting
+only "not identifiable" would wrongly suggest that the fit is meaningless.
+Conversely `tau_d` is prior-only, which is a different statement from a
+flat direction of the likelihood.
+
+**Consequence.** The practical table reports, for each parameter, the claim
+that survives at each level and the minimal constraint.
+
+## 2. Jacobian null space of the expected-data map, with a relative residual
+
+**Decision.** Confirm each invariance numerically by differentiating the
+expected-data map at a point, taking the SVD, and measuring
+`||J v|| / (||J|| ||v||)`; a direction counts as invariant below `1e-8`
+(finite differences give about `1e-11`).
+
+**Why.** The SVD gives the exact null dimension without assuming which
+symmetries exist, and the relative residual is scale-free, so it works for
+loadings, probabilities and log-scales alike.
+
+**Consequence.** The module reports both the predicted directions (checked
+to be null) and the null dimension (checked against the group count), so a
+missing or an extra symmetry fails a test.
+
+## 3. Exact gauge versus first-order flat directions
+
+**Context.** The orthogonality section `dH H0^T = 0` has an exact
+stabiliser of dimension `k^2 + l^2`, but the tangent of the constrained
+manifold meets the gauge orbit in `m^2 - kl` dimensions.
+
+**Decision.** Report both numbers, and distinguish them in the proof
+sketch. The extra `kl` directions are called flat directions, not
+invariances.
+
+**Why.** A rank-based analysis (and any optimiser) sees the first-order
+count, while a claim about the model's symmetry must use the exact count.
+Conflating them would overstate what orthogonality removes.
+
+**Consequence.** Orthogonality removes exactly `2kl` exact rotation
+directions, leaves `k^2 + l^2`, and leaves `m^2 - kl` first-order flat
+directions; the canonical pin fixes all of them.
+
+## 4. Canonical pins as the gauge representative
+
+**Decision.** Fix the rotation gauge by `H[:, :m] = [I_k 0; 0 I_l]` (all
+`m^2` entries), and the structural gauge by `mu0 = 0` plus one `gamma` and
+one `delta` anchor per programme and component.
+
+**Why.** The pin is compatible with orthogonality (the two blocks occupy
+disjoint pivot genes) and turns the orbit into a single representative, so
+the constrained rank can be asserted exactly.
+
+**Consequence.** The pinned rank is the full parameter count in the
+numerical instances; a redundant anchor set when there is more than one
+component is harmless because the rank check is the assertion, not the
+number of pin rows.
+
+## 5. `W = [U V]` is rank deficient by construction
+
+**Context.** `U` and `V` are separate compositions, so
+`W (1_k, -1_l) = 0` always.
+
+**Decision.** Document this as a remark and use `G = m` in the clean
+rotation instance; the extra flat direction when `G > m` is
+`dW = z q^T` with `z in ker W`, `q in ker H^T`.
+
+**Why.** It would otherwise look like a numerical bug (null `26` instead of
+`25`) and it is a real point-dependent non-identifiability of the
+factorisation.
+
+**Consequence.** The rotation proposition is stated for `W`, `H` of full
+rank and the remark covers the compositional case.
+
+## 6. Concentration versus dispersion: weakly identified, pin one
+
+**Decision.** State that `(alpha0, phi)` are completely unidentified from
+the mean, generically identified from the second moment, and numerically
+collinear in the limit of large `alpha0`; recommend pinning one.
+
+**Why.** Both are variance parameters of different layers, so with only one
+overdispersion summary they trade off; the singular-value ratio at
+`alpha = 1e8` is `4e-9`, and pinning `alpha` restores rank two.
+
+**Consequence.** Neither is reported as a data-identified quantity without
+naming the second-moment statistic that separates them.
+
+## 7. The shift anchor set is a gauge only after a rank check
+
+**Context.** The first version of the structural-shift experiment pinned
+`mu0 = 0` plus one `gamma` and one `delta` entry per programme. For the
+`k = 3`, `T = 2`, connected instance this is 9 rows against a 9-dimensional
+null space, but the augmented rank is 13 of 15: the softmax kernel is shared
+across programmes and two of its directions survive. The test could not see
+it because the pin set had grown to every coordinate, so `[J; I]` was
+trivially full rank.
+
+**Decision.** Pin one programme completely (`d` rows) and require every
+other programme's parameter column to be orthogonal to the design null
+space (`1 + c` rows each), for `d + (1 + c)(k - 1) = r + k(1 + c)` rows.
+Report the naive rank next to the corrected one so the test fails if the
+naive set is used.
+
+**Why.** Pinning a programme fully forces the shared softmax kernel to zero
+(applying `A` to that zero column returns `a`), and `N^T N` is invertible,
+so the set is provably full rank on the null space. Testing only
+`rank([J; pin]) == p` is vacuous when `pin` is the identity; asserting the
+naive rank is below `p` makes the test falsifiable.
+
+**Consequence.** The corrected set reaches rank 15 for the connected
+instance (naive 13) and for the disconnected one (naive 11); the headline
+null count `r + k(1 + c)` is unchanged.
