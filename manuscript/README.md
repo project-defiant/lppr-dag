@@ -53,6 +53,7 @@ results/                    GENERATED adapted results.json (git-ignored)
 scripts/
   adapt_results.py          native experiment JSON -> results.json schema
   collect_results.py        results.json + report.md -> tables/ and reports/
+  make_figures.py           results.json -> vector PDF figures (stdlib only)
   md_to_tex.py              Minimal Markdown -> LaTeX converter
   check_latex.py            Compile-free static checks of the sources
   results.schema.json       JSON Schema for results.json
@@ -68,9 +69,10 @@ TeX Live on Linux puts its binaries on `PATH`; the Makefile uses them
 directly and can be overridden:
 
 ```bash
-make                 # tables + manuscript.pdf + supplementary.pdf
+make                 # tables + figures + manuscript.pdf + supplementary.pdf
 make pdf             # manuscript.pdf only
 make supplementary   # supplementary.pdf only
+make figures         # draw figures/*.pdf from results/*.json
 make PDFLATEX=/path/to/pdflatex BIBTEX=/path/to/bibtex
 make clean           # remove build artifacts
 ```
@@ -80,7 +82,7 @@ The build cycle is `pdflatex -> bibtex -> pdflatex -> pdflatex`.
 ## Compile-free checks
 
 ```bash
-make check           # collect tables, then static checks + unit tests
+make check           # collect tables and figures, then static checks + unit tests
 make test            # unit tests only
 ```
 
