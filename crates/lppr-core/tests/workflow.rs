@@ -3,9 +3,7 @@
 
 mod common;
 
-use lppr_core::structural::{
-    MapSettings, StructuralModel, StructuralParams, StructuralPrior,
-};
+use lppr_core::structural::{MapSettings, StructuralModel, StructuralParams, StructuralPrior};
 use rand::{RngExt, SeedableRng, rngs::StdRng};
 use rand_distr::{Distribution, Normal};
 
@@ -25,9 +23,7 @@ fn prior_predictive_max_share_is_plausible() {
     let mut rng = StdRng::seed_from_u64(4);
     let k = 5;
     let n_cov = 2;
-    let normal = |scale: f64, rng: &mut StdRng| {
-        Normal::new(0.0, scale).unwrap().sample(rng)
-    };
+    let normal = |scale: f64, rng: &mut StdRng| Normal::new(0.0, scale).unwrap().sample(rng);
     let mut shares = Vec::new();
     for _ in 0..2000 {
         let mu0: Vec<f64> = (0..k).map(|_| normal(prior.tau_mu0, &mut rng)).collect();
@@ -35,7 +31,9 @@ fn prior_predictive_max_share_is_plausible() {
         let tau_d = normal(prior.tau_d_scale, &mut rng).abs();
         let delta: Vec<f64> = (0..k).map(|_| normal(tau_d, &mut rng)).collect();
         let cov: Vec<f64> = (0..n_cov).map(|_| rng.random_range(-1.0..1.0)).collect();
-        let zeta: Vec<f64> = (0..k * n_cov).map(|_| normal(prior.tau_zeta, &mut rng)).collect();
+        let zeta: Vec<f64> = (0..k * n_cov)
+            .map(|_| normal(prior.tau_zeta, &mut rng))
+            .collect();
         let eta: Vec<f64> = (0..k)
             .map(|j| {
                 mu0[j]
@@ -52,9 +50,14 @@ fn prior_predictive_max_share_is_plausible() {
 }
 
 fn marker_truth() -> StructuralParams {
-    let data = common::design(60, 3, 2, 2, 3, vec![
-        true, true, false, false, true, false, false, false, true,
-    ]);
+    let data = common::design(
+        60,
+        3,
+        2,
+        2,
+        3,
+        vec![true, true, false, false, true, false, false, false, true],
+    );
     let mut p = StructuralParams::zeros(&data);
     p.mu0 = vec![0.3, -0.2, 0.1];
     p.gamma[0] = 0.5;
@@ -72,9 +75,14 @@ fn marker_truth() -> StructuralParams {
 
 #[test]
 fn marker_effect_signs_survive_a_prior_scale_grid() {
-    let base = common::design(60, 3, 2, 2, 3, vec![
-        true, true, false, false, true, false, false, false, true,
-    ]);
+    let base = common::design(
+        60,
+        3,
+        2,
+        2,
+        3,
+        vec![true, true, false, false, true, false, false, false, true],
+    );
     let truth = marker_truth();
     let model0 = StructuralModel::new(base.clone());
     let y = common::simulate_y(&model0, &truth, 13);
