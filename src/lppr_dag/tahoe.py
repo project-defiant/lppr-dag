@@ -139,6 +139,12 @@ class TahoeAggregate:
     record: dict = field(default_factory=dict)
 
 
+def _plate_sort_key(plate: str) -> tuple[str, int]:
+    """Natural order of plate labels (``plate10`` after ``plate9``)."""
+    head, _, tail = str(plate).rpartition("_")
+    return head, int(tail) if tail.isdigit() else -1
+
+
 def _unique_pairs(a: np.ndarray, b: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """Unique ``(a, b)`` pairs of a chunk and the inverse mapping of each row."""
     stacked = np.stack([a.astype(str), b.astype(str)], axis=1)
@@ -302,7 +308,9 @@ def aggregate_shards(
     keep = n_cells >= min_cells
     plate_labels = np.asarray([sample_plate[s] for s in samples], dtype=object)
     plate_shard_ranges = {}
-    for plate_label in sorted({p for seen in shard_plates.values() for p in seen}):
+    for plate_label in sorted(
+        {p for seen in shard_plates.values() for p in seen}, key=_plate_sort_key
+    ):
         indices = [
             int(name.split("-")[1])
             for name, seen in shard_plates.items()
@@ -326,7 +334,7 @@ def aggregate_shards(
         },
         "plates": {
             str(p): int((plate_labels[keep] == p).sum())
-            for p in sorted(set(plate_labels[keep].tolist()))
+            for p in sorted(set(plate_labels[keep].tolist()), key=_plate_sort_key)
         },
         "plate_shard_ranges": plate_shard_ranges,
     }
@@ -614,7 +622,7 @@ def prepare_tahoe(
     missing = [g for i, g in enumerate(frozen_gene_ids) if i not in set(present.tolist())]
     max_share = np.maximum(x.max(axis=0), y.max(axis=0))
     active = max_share > 1e-3
-    plates = sorted(set(plate.tolist()))
+    plates = sorted(set(plate.tolist()), key=_plate_sort_key)
     record = {
         "accession": ACCESSION,
         "licence": LICENCE,
