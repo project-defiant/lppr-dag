@@ -174,3 +174,75 @@ def test_sample_prior_params_matches_the_layout():
     assert np.all(np.isfinite(theta))
     assert params["eps0"].shape == (data.k - 1, data.g)
     assert params["gamma"].shape == (data.k - 1, data.t - 1)
+
+
+def test_prior_usage_follows_the_dirichlet_around_m0():
+    """The prior draw of U must be Dirichlet(alpha0 * m0), not N(0, 1) logits.
+
+    Under the correct prior the probability integral transform of every U
+    component, with Beta(alpha0*m0_j, alpha0*(1-m0_j)) as its marginal, is
+    uniform. An independent logit-normal draw is not.
+    """
+    from scipy.stats import beta, kstest
+
+    from lppr_dag.reference import (
+        expand_gamma,
+        expand_sum_zero,
+        sample_prior_params,
+        softmax,
+    )
+
+    data = control_data()
+    prior = Prior()
+    pit = []
+    for seed in range(200):
+        params = sample_prior_params(data, prior, seed=seed)
+        v = (
+            expand_sum_zero(params["mu0"], data.k)[None, :]
+            + expand_gamma(params["gamma"], data.k, data.t)[:, data.cell_type].T
+            + data.batch @ params["zeta"].T
+        )
+        m0 = softmax(v, axis=1)
+        u = softmax(
+            np.concatenate([params["u_free"], np.zeros((data.n, 1))], axis=1), axis=1
+        )
+        for cell in range(data.n):
+            for j in range(data.k):
+                a = prior.alpha0 * m0[cell, j]
+                b = prior.alpha0 * (1.0 - m0[cell, j])
+                pit.append(beta.cdf(u[cell, j], a, b))
+    assert kstest(pit, "uniform").pvalue > 0.01
+
+
+def test_prior_usage_matches_the_rust_prior_draw():
+    core = pytest.importorskip("lppr_dag._core")
+    from scipy.stats import ks_2samp
+
+    from lppr_dag.reference import sample_prior_params, softmax
+
+    data = control_data()
+    model = core.BaselineModel(
+        np.ascontiguousarray(data.counts),
+        np.ascontiguousarray(data.size_factors),
+        np.ascontiguousarray(data.donor),
+        np.ascontiguousarray(data.cell_type),
+        data.n_cell_type,
+        data.k,
+        batch=np.ascontiguousarray(data.batch),
+        annotations=np.ascontiguousarray(data.annotations),
+    )
+    rust = np.concatenate([model.sample_prior(seed)["u"].ravel() for seed in range(200)])
+    python = np.concatenate(
+        [
+            softmax(
+                np.concatenate(
+                    [sample_prior_params(data, Prior(), seed=seed)["u_free"],
+                     np.zeros((data.n, 1))],
+                    axis=1,
+                ),
+                axis=1,
+            ).ravel()
+            for seed in range(200)
+        ]
+    )
+    assert ks_2samp(rust, python).statistic < 0.05

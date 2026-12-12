@@ -156,3 +156,19 @@ fn prior_usage_follows_the_dirichlet_mean() {
         }
     }
 }
+
+#[test]
+fn prior_effects_follow_the_restricted_normal() {
+    // The prior is Normal(0, sd^2) on the *expanded* gauge-fixed effects, so
+    // the free coordinates are a projection, not independent N(0, sd^2).
+    // With k = t = 2 the double-centred gamma has entries +-d with
+    // Var(d) = 0.25 for unit sd, i.e. sd 0.5, not 1.
+    let model = model();
+    let draws = 500;
+    let mut values = Vec::with_capacity(draws);
+    for seed in 0..draws {
+        values.push(model.sample_prior(seed as u64).gamma[0]);
+    }
+    let sd = (values.iter().map(|v| v * v).sum::<f64>() / draws as f64).sqrt();
+    assert!((sd - 0.5).abs() < 0.1, "gamma sd = {sd}, expected 0.5");
+}

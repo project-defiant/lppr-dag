@@ -63,3 +63,31 @@ def test_cosine_and_best_match():
     score, perm = best_match_cosine(a, b)
     assert score > 0.99
     assert perm == (1, 0)
+
+
+def test_ess_of_an_ar1_chain_matches_the_analytic_value():
+    # AR(1) with rho = 0.9 has tau = (1 + rho) / (1 - rho) = 19 and
+    # ESS = n * (1 - rho) / (1 + rho). The old estimator stopped at the first
+    # negative pair, which never happens for a positive AR(1), and returned
+    # n / (1 + 2 rho) - an order of magnitude too large.
+    rng = np.random.default_rng(0)
+    rho = 0.99
+    n = 500
+    draws = np.empty((n, 1))
+    draws[0] = rng.normal()
+    for i in range(1, n):
+        draws[i] = rho * draws[i - 1] + rng.normal(scale=np.sqrt(1 - rho**2))
+    analytic = n * (1 - rho) / (1 + rho)
+    got = ess(draws)[0]
+    assert 0.5 * analytic < got < 2.0 * analytic, f"ess={got}, analytic={analytic}"
+
+
+def test_tau_of_a_positive_ar1_autocorrelation_uses_the_full_sequence():
+    # Exact AR(1) autocorrelation, rho = 0.9: tau = (1 + rho) / (1 - rho) = 19.
+    # No pair of lags is ever negative, so the estimator must not fall back to
+    # the lag-1 truncation (which would give tau = 1 + 2 * 0.9 = 2.8).
+    from lppr_dag.diagnostics import tau_from_autocorrelation
+
+    rho = np.array([0.9**lag for lag in range(2000)])
+    tau = tau_from_autocorrelation(rho)
+    assert 18.0 < tau < 20.0, f"tau={tau}"

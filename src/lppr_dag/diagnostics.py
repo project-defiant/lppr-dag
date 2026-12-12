@@ -104,6 +104,27 @@ def rhat(chains: np.ndarray) -> np.ndarray:
     return np.sqrt(var_hat / within)
 
 
+def tau_from_autocorrelation(rho: np.ndarray) -> float:
+    """Integrated autocorrelation time from a normalised autocorrelation.
+
+    Geyer's initial-positive-sequence estimator: sum consecutive lag pairs
+    ``rho[2k] + rho[2k+1]`` until the first non-positive pair, then
+    ``tau = -1 + 2 * sum``. A positive autocorrelation that never turns
+    negative (a slowly mixing chain) is summed to the end instead of being
+    truncated at lag one.
+    """
+    rho = np.asarray(rho, dtype=np.float64)
+    if rho.size < 2:
+        return 1.0
+    total = 0.0
+    for lag in range(0, rho.size - 1, 2):
+        pair = rho[lag] + rho[lag + 1]
+        if pair <= 0.0:
+            break
+        total += pair
+    return max(2.0 * total - 1.0, 1.0)
+
+
 def ess(draws: np.ndarray) -> np.ndarray:
     """Effective sample size of a ``n_draws x n_params`` chain array."""
     draws = np.asarray(draws, dtype=np.float64)
@@ -112,20 +133,14 @@ def ess(draws: np.ndarray) -> np.ndarray:
     variance = np.sum(centred * centred, axis=0) / n
     out = np.empty(draws.shape[1])
     for j in range(draws.shape[1]):
-        acov = np.array(
-            [np.sum(centred[: n - lag, j] * centred[lag:, j]) / n for lag in range(n)]
-        )
         if variance[j] <= 0:
             out[j] = n
             continue
+        acov = np.array(
+            [np.sum(centred[: n - lag, j] * centred[lag:, j]) / n for lag in range(n)]
+        )
         rho = acov / variance[j]
-        cutoff = 1
-        for lag in range(1, n - 1):
-            if rho[lag] + rho[lag + 1] < 0:
-                cutoff = lag
-                break
-        tau = 1.0 + 2.0 * rho[1 : cutoff + 1].sum()
-        out[j] = n / max(tau, 1.0)
+        out[j] = n / tau_from_autocorrelation(rho)
     return out
 
 

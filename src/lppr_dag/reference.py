@@ -462,13 +462,22 @@ def sample_prior_params(
         + gamma.mean()
     )
     mu0 = rng.normal(0.0, prior.mu0_sd, k)
+    mu0 = mu0 - mu0.mean()
     phi0 = rng.normal(0.0, prior.phi0_sd, k)
+    phi0 = phi0 - phi0.mean()
+    zeta = rng.normal(0.0, prior.zeta_sd, (k, b))
+    v = mu0[None, :] + gamma[:, data.cell_type].T + data.batch @ zeta.T
+    m0 = softmax(v, axis=1)
+    u = np.array(
+        [rng.dirichlet(np.clip(prior.alpha0 * row, 1e-8, None)) for row in m0]
+    )
+    u = np.clip(u, 1e-12, None)
     return {
-        "u_free": rng.normal(0.0, 1.0, (data.n, k - 1)),
+        "u_free": np.log(u[:, : k - 1]) - np.log(u[:, k - 1 :]),
         "gamma": gamma[: k - 1, : t - 1],
-        "zeta": rng.normal(0.0, prior.zeta_sd, (k, b)),
-        "mu0": (mu0 - mu0.mean())[: k - 1],
-        "phi0": (phi0 - phi0.mean())[: k - 1],
+        "zeta": zeta,
+        "mu0": mu0[: k - 1],
+        "phi0": phi0[: k - 1],
         "psi0": rng.normal(0.0, 1.0, (k, a)),
         "eps0": eps0,
         "log_phi": np.array(rng.normal(prior.log_phi_mean, prior.log_phi_sd)),
