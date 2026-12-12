@@ -1,0 +1,25 @@
+# Rust
+/target/
+**/target/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.maturin/
+dist/
+build/
+.pytest_cache/
+.ipynb_checkpoints/
+*.so
+
+# Data / artifacts
+data/
+*.h5ad
+*.zarr/
+*.parquet
+results/
+
+# OS / editor
+.DS_Store
