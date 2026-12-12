@@ -195,7 +195,8 @@ def pivot_genes(d_h: np.ndarray) -> np.ndarray:
     d_h = np.asarray(d_h, dtype=float)
     if d_h.ndim != 2:
         raise ValueError("pivot_genes needs a matrix")
-    _, _, pivots = qr(d_h.T, mode="economic", pivoting=True)
+    # Column-pivoted QR of dH itself: the pivots index genes, the columns.
+    _, _, pivots = qr(d_h, mode="economic", pivoting=True)
     return np.asarray(pivots[: d_h.shape[0]], dtype=np.int64)
 
 

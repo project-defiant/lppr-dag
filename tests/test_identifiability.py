@@ -121,6 +121,14 @@ def test_pivot_genes_select_an_invertible_block() -> None:
     assert pivots.shape == (3,)
     assert np.linalg.matrix_rank(d_h[:, pivots]) == 3
 
+    # Genes 0, 1 and 2 carry the signal: the pivots must be those genes,
+    # not indices into the programme axis.
+    block_structured = np.array(
+        [[0.0, 0.0, 1.0, 0.0], [0.0, 0.0, 0.0, 1.0], [1.0, 0.0, 0.0, 0.0]]
+    )
+    pivots = pivot_genes(block_structured)
+    np.testing.assert_array_equal(np.sort(pivots), [0, 2, 3])
+
 
 def test_triangular_pin_preserves_the_product_and_is_triangular() -> None:
     d_h, v = _pinned_problem()
