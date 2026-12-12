@@ -3,6 +3,13 @@ name = "lppr-core"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Density and gradient kernels for the LPPR-DAG Bayesian model"
+description = "Density, gradient, identifiability report and NUTS sampler for LPPR-DAG"
 
 [dependencies]
+nuts-rs = { workspace = true }
+statrs = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+rand = "0.10"
+rand_distr = "0.6"

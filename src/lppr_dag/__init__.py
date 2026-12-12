@@ -8,4 +8,6 @@ The package is organised around the stages in ``docs/dag.md``:
   programme loadings and its enrichment readout.
 """
 
+__version__ = "0.1.0"
+
 __all__ = ["annotations", "prior"]
