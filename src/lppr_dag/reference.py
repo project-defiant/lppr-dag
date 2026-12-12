@@ -102,7 +102,7 @@ def block_sizes(data: ControlData) -> dict[str, int]:
         "mu0": k,
         "phi0": k,
         "psi0": k * a,
-        "eps0": k * g,
+        "eps0": (k - 1) * g,
         "log_phi": 1,
     }
 
@@ -125,7 +125,7 @@ def unpack(theta: np.ndarray, data: ControlData) -> dict[str, np.ndarray]:
         "mu0": (k,),
         "phi0": (k,),
         "psi0": (k, a),
-        "eps0": (k, g),
+        "eps0": (k - 1, g),
         "log_phi": (),
     }
     out: dict[str, np.ndarray] = {}
@@ -140,6 +140,18 @@ def unpack(theta: np.ndarray, data: ControlData) -> dict[str, np.ndarray]:
 def pack(params: dict[str, np.ndarray], data: ControlData) -> np.ndarray:
     """Flatten named arrays into the unconstrained vector."""
     return np.concatenate([np.asarray(params[name]).reshape(-1) for name in BLOCKS])
+
+
+def expand_eps0(eps0_free: np.ndarray, k: int) -> np.ndarray:
+    """Expand the free residuals to the k x g matrix with zero-sum columns.
+
+    The per-gene shift of the H0 logits is a gauge direction of the
+    likelihood, so the last programme row is minus the sum of the others.
+    """
+    eps0_free = np.asarray(eps0_free, dtype=np.float64)
+    if k == 1:
+        return np.zeros((1, eps0_free.shape[1]))
+    return np.concatenate([eps0_free, -eps0_free.sum(axis=0, keepdims=True)], axis=0)
 
 
 def softmax(x: np.ndarray, axis: int) -> np.ndarray:
@@ -191,7 +203,7 @@ def _matrices(
         + data.batch @ params["zeta"].T
     )
     m0 = softmax(v, axis=1)
-    eta = params["phi0"][:, None] + params["eps0"]
+    eta = params["phi0"][:, None] + expand_eps0(params["eps0"], k)
     if data.a:
         eta = eta + params["psi0"] @ data.annotations.T
     h0 = softmax(eta, axis=0)
@@ -228,7 +240,10 @@ def reference_logp(
         lp += float(normal_logp(params["psi0"], 1.0).sum())
     lp += float(
         spike_slab_logp(
-            params["eps0"], prior.eps0_pi, prior.eps0_spike, prior.eps0_slab
+            expand_eps0(params["eps0"], k),
+            prior.eps0_pi,
+            prior.eps0_spike,
+            prior.eps0_slab,
         ).sum()
     )
     lp += float(normal_logp(params["log_phi"] - prior.log_phi_mean, prior.log_phi_sd))
@@ -272,11 +287,19 @@ def numpyro_model(data: ControlData, prior: Prior | None = None) -> None:
         psi0 = numpyro.sample(
             "psi0", dist.Normal(0.0, 1.0).expand([k, a]).to_event(2)
         )
+    if k > 1:
+        eps0_free = numpyro.sample(
+            "eps0",
+            dist.ImproperUniform(dist.constraints.real, (), event_shape=(k - 1, g)),
+        )
+    else:
+        eps0_free = jnp.zeros((0, g))
+    eps0 = jnp.concatenate([eps0_free, -eps0_free.sum(axis=0, keepdims=True)], axis=0)
     mixture = dist.MixtureSameFamily(
         dist.Categorical(probs=jnp.array([1.0 - prior.eps0_pi, prior.eps0_pi])),
         dist.Normal(jnp.zeros(2), jnp.array([prior.eps0_spike, prior.eps0_slab])),
     )
-    eps0 = numpyro.sample("eps0", mixture.expand([k, g]).to_event(2))
+    numpyro.factor("eps0_prior", mixture.log_prob(eps0).sum())
     log_phi = numpyro.sample(
         "log_phi", dist.Normal(prior.log_phi_mean, prior.log_phi_sd)
     )
@@ -387,7 +410,7 @@ def sample_prior_params(
     prior = prior or Prior()
     rng = np.random.default_rng(seed)
     k, g, t, b, a = data.k, data.g, data.t, data.b, data.a
-    slab = rng.random((k, g)) < prior.eps0_pi
+    slab = rng.random((k - 1, g)) < prior.eps0_pi
     eps0 = rng.normal(0.0, np.where(slab, prior.eps0_slab, prior.eps0_spike))
     return {
         "u_free": rng.normal(0.0, 1.0, (data.n, k - 1)),

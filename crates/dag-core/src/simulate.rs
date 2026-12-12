@@ -56,7 +56,7 @@ impl<A: AnnotationTerm> BaselineModel<A> {
             theta[offset] = normal(&mut rng, 1.0);
             offset += 1;
         }
-        for _ in 0..k * g {
+        for _ in 0..k.saturating_sub(1) * g {
             let sd = if rng.random::<f64>() < prior.eps0_pi {
                 prior.eps0_slab
             } else {

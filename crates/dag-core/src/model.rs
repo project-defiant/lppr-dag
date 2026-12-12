@@ -82,7 +82,7 @@ impl<A: AnnotationTerm> BaselineModel<A> {
         let phi0 = mu0 + k;
         let psi0 = phi0 + k;
         let eps0 = psi0 + k * a;
-        let log_phi = eps0 + k * g;
+        let log_phi = eps0 + (k - 1) * g;
         let dim = log_phi + 1;
         Ok(Self {
             data,
@@ -137,23 +137,52 @@ impl<A: AnnotationTerm> BaselineModel<A> {
             mu0: &theta[l.mu0..l.mu0 + k],
             phi0: &theta[l.phi0..l.phi0 + k],
             psi0: &theta[l.psi0..l.psi0 + k * a],
-            eps0: &theta[l.eps0..l.eps0 + k * g],
+            eps0: &theta[l.eps0..l.eps0 + (k - 1) * g],
             log_phi: theta[l.log_phi],
         }
     }
 
+    /// Expand the `(k-1) x g` free loading residuals to the `k x g` matrix
+    /// whose columns sum to zero.
+    ///
+    /// Adding a constant to a whole `eps0` column shifts every H0 logit of
+    /// that gene by the same amount and therefore leaves `H0` unchanged: it
+    /// is a pure gauge direction of the likelihood. Fixing the column sums to
+    /// zero removes it exactly instead of leaving a flat ridge that NUTS has
+    /// to explore.
+    fn expand_eps0(&self, eps0_free: &[f64]) -> Vec<f64> {
+        let k = self.data.n_programmes();
+        let g = self.data.n_genes();
+        let mut eps0 = vec![0.0; k * g];
+        for prog in 0..k.saturating_sub(1) {
+            for gene in 0..g {
+                eps0[prog * g + gene] = eps0_free[prog * g + gene];
+            }
+        }
+        if k > 1 {
+            for gene in 0..g {
+                let mut sum = 0.0;
+                for prog in 0..k - 1 {
+                    sum += eps0_free[prog * g + gene];
+                }
+                eps0[(k - 1) * g + gene] = -sum;
+            }
+        }
+        eps0
+    }
+
     /// Loading matrix `H0` (`k x n_genes`) from its logits, with every gene
     /// column normalised to one (the column-L1 scale constraint).
-    fn h0_matrix(&self, p: &Unpacked) -> Vec<f64> {
+    fn h0_matrix(&self, phi0: &[f64], psi0: &[f64], eps0: &[f64]) -> Vec<f64> {
         let k = self.data.n_programmes();
         let g = self.data.n_genes();
         let mut eta = vec![0.0; k * g];
         for prog in 0..k {
             for gene in 0..g {
-                eta[prog * g + gene] = p.phi0[prog] + p.eps0[prog * g + gene];
+                eta[prog * g + gene] = phi0[prog] + eps0[prog * g + gene];
             }
         }
-        self.annotation.add_to_logits(p.psi0, k, &mut eta);
+        self.annotation.add_to_logits(psi0, k, &mut eta);
         let mut h0 = vec![0.0; k * g];
         for gene in 0..g {
             let mut max = f64::NEG_INFINITY;
@@ -243,7 +272,8 @@ impl<A: AnnotationTerm> BaselineModel<A> {
         let mut lp = 0.0;
 
         // ---- H0 and U in the constrained space -------------------------
-        let h0 = self.h0_matrix(&p);
+        let eps0 = self.expand_eps0(p.eps0);
+        let h0 = self.h0_matrix(p.phi0, p.psi0, &eps0);
         let u = self.u_matrix(&p);
         let m0 = self.m0_matrix(&p);
 
@@ -306,10 +336,11 @@ impl<A: AnnotationTerm> BaselineModel<A> {
         lp += self.annotation.log_prior(p.psi0);
         self.annotation
             .grad_prior(p.psi0, &mut grad[l.psi0..l.psi0 + k * a]);
+        let mut d_eps = vec![0.0; k * g];
         for i in 0..k * g {
-            let (lse, dl) = spike_slab(p.eps0[i], prior.eps0_pi, prior.eps0_spike, prior.eps0_slab);
+            let (lse, dl) = spike_slab(eps0[i], prior.eps0_pi, prior.eps0_spike, prior.eps0_slab);
             lp += lse;
-            grad[l.eps0 + i] += dl;
+            d_eps[i] += dl;
         }
 
         // ---- Negative-binomial likelihood ------------------------------
@@ -358,11 +389,17 @@ impl<A: AnnotationTerm> BaselineModel<A> {
                 let d = h0[prog * g + gene] * (d_h0[prog * g + gene] - dot);
                 d_eta[prog * g + gene] = d;
                 grad[l.phi0 + prog] += d;
-                grad[l.eps0 + prog * g + gene] += d;
+                d_eps[prog * g + gene] += d;
             }
         }
         self.annotation
             .accumulate_grad(&d_eta, k, &mut grad[l.psi0..l.psi0 + k * a]);
+        for gene in 0..g {
+            let last = d_eps[(k - 1) * g + gene];
+            for prog in 0..k - 1 {
+                grad[l.eps0 + prog * g + gene] += d_eps[prog * g + gene] - last;
+            }
+        }
 
         Ok((lp, grad))
     }
@@ -387,15 +424,16 @@ impl<A: AnnotationTerm> BaselineModel<A> {
             )));
         }
         let p = self.unpack(theta);
+        let eps0 = self.expand_eps0(p.eps0);
         Ok(BaselineParams {
-            h0: self.h0_matrix(&p),
+            h0: self.h0_matrix(p.phi0, p.psi0, &eps0),
             u: self.u_matrix(&p),
             gamma: p.gamma.to_vec(),
             zeta: p.zeta.to_vec(),
             mu0: p.mu0.to_vec(),
             phi0: p.phi0.to_vec(),
             psi0: p.psi0.to_vec(),
-            eps0: p.eps0.to_vec(),
+            eps0,
             phi: p.log_phi.exp(),
         })
     }
@@ -412,7 +450,7 @@ impl<A: AnnotationTerm> BaselineModel<A> {
         }
         theta[self.layout.log_phi] = self.prior.log_phi_mean;
         // Break the symmetric loading initialisation across programmes.
-        for prog in 0..k {
+        for prog in 0..k.saturating_sub(1) {
             for gene in 0..g {
                 theta[self.layout.eps0 + prog * g + gene] +=
                     1e-3 * ((prog + 1) as f64) * ((gene + 1) as f64).sqrt();

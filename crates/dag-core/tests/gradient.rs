@@ -99,3 +99,18 @@ fn constrained_parameters_lie_on_their_simplices() {
     }
     assert!(params.phi > 0.0);
 }
+
+#[test]
+fn loading_residual_columns_sum_to_zero() {
+    // The per-gene shift of the H0 logits leaves H0 unchanged; it is a pure
+    // gauge direction of the likelihood, so eps0 columns are constrained to
+    // sum to zero and the level is carried by the prior on phi0.
+    let model = model();
+    let params = model.constrain(&theta(model.dim())).unwrap();
+    let k = model.data().n_programmes();
+    let g = model.data().n_genes();
+    for gene in 0..g {
+        let sum: f64 = (0..k).map(|prog| params.eps0[prog * g + gene]).sum();
+        assert!(sum.abs() < 1e-12, "eps0 column {gene} sums to {sum}");
+    }
+}

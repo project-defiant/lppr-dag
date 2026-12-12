@@ -53,11 +53,9 @@ def planted_params(data: ControlData) -> dict[str, np.ndarray]:
     n, g, k, t, b, a = data.n, data.g, data.k, data.t, data.b, data.a
     u_free = np.full((n, k - 1), 1.2)
     u_free[n // 2 :] = -1.2
-    eps0 = np.zeros((k, g))
+    eps0 = np.zeros((k - 1, g))
     eps0[0, : g // 2] = 2.0
-    eps0[1, : g // 2] = -2.0
     eps0[0, g // 2 :] = -2.0
-    eps0[1, g // 2 :] = 2.0
     return {
         "u_free": u_free,
         "gamma": np.zeros((k, t)),
@@ -93,10 +91,14 @@ def test_numpyro_recovers_the_planted_loading_matrix():
     data = control_data(counts=counts)
     mcmc = run_mcmc(data, Prior(), num_warmup=200, num_samples=200, seed=1)
     samples = mcmc.get_samples()
-    eta = samples["phi0"].mean(axis=0)[:, None] + samples["eps0"].mean(axis=0)
+    from lppr_dag.reference import expand_eps0
+
+    eta = samples["phi0"].mean(axis=0)[:, None] + expand_eps0(
+        samples["eps0"].mean(axis=0), data.k
+    )
     h0_post = np.exp(eta - eta.max(axis=0, keepdims=True))
     h0_post /= h0_post.sum(axis=0, keepdims=True)
-    planted = params["eps0"]
+    planted = expand_eps0(params["eps0"], data.k)
     planted_h0 = np.exp(planted - planted.max(axis=0, keepdims=True))
     planted_h0 /= planted_h0.sum(axis=0, keepdims=True)
     # Programme labels are exchangeable: score the best of the two label

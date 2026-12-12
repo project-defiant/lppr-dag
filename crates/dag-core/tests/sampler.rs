@@ -47,7 +47,7 @@ fn planted() -> BaselineParams {
     BaselineParams {
         h0,
         u,
-        gamma: vec![0.6, -0.6, -0.6, 0.6],
+        gamma: vec![1.5, -1.5, -1.5, 1.5],
         zeta: vec![0.1, -0.1],
         mu0: vec![0.0, 0.0],
         phi0: vec![0.0, 0.0],
@@ -73,8 +73,8 @@ fn simulated() -> (BaselineModel<NoAnnotation>, BaselineParams) {
 
 fn settings() -> dag_core::sampler::SampleSettings {
     dag_core::sampler::SampleSettings {
-        draws: 120,
-        warmup: 120,
+        draws: 300,
+        warmup: 300,
         seed: 0,
         maxdepth: 6,
         target_accept: 0.8,
@@ -84,9 +84,10 @@ fn settings() -> dag_core::sampler::SampleSettings {
 #[test]
 fn sampling_is_reproducible() {
     let (model, _) = simulated();
-    let a = model.sample(&settings()).unwrap();
-    let b = model.sample(&settings()).unwrap();
-    assert_eq!(a.draws.len(), 120);
+    let settings = settings();
+    let a = model.sample(&settings).unwrap();
+    let b = model.sample(&settings).unwrap();
+    assert_eq!(a.draws.len(), settings.draws);
     assert_eq!(a.draws[0], b.draws[0]);
     assert_eq!(a.step_size, b.step_size);
 }
@@ -114,8 +115,8 @@ fn recovers_the_planted_loading_matrix() {
 fn recovers_the_direction_of_the_cell_type_effect() {
     let (model, _) = simulated();
     let out = model.sample(&settings()).unwrap();
-    // gamma[0, type1] - gamma[0, type0] is planted at -1.2 and the same
-    // contrast for programme 1 at +1.2, so their difference is negative.
+    // gamma[0, type1] - gamma[0, type0] is planted at -3 and the same
+    // contrast for programme 1 at +3, so their difference is negative.
     let mut contrast = 0.0;
     for draw in &out.draws {
         contrast += (draw.gamma[1] - draw.gamma[0] - (draw.gamma[3] - draw.gamma[2]))

@@ -31,6 +31,7 @@ from lppr_dag.reference import (
     ControlData,
     Prior,
     dim,
+    expand_eps0,
     pack,
     predictive_mean,
     sample_prior_params,
@@ -62,37 +63,31 @@ def build_model(panel: ControlData, **prior_kwargs):
     )
 
 
-def theta_from_params(params: dict[str, np.ndarray], panel: ControlData) -> np.ndarray:
-    theta = pack(params, panel)
-    assert theta.size == dim(panel)
-    return theta
+def run_chains(
+    model,
+    n_chains: int,
+    draws: int,
+    warmup: int,
+    seed: int,
+    maxdepth: int = 8,
+) -> list[dict[str, np.ndarray]]:
+    """Run independent NUTS chains and return their draw dictionaries."""
+    runs = []
+    for chain in range(n_chains):
+        run = model.sample(
+            draws=draws, warmup=warmup, seed=seed + chain, maxdepth=maxdepth
+        )
+        print(
+            f"  chain {chain + 1}/{n_chains}: {run['divergences']} divergences, "
+            f"step size {run['step_size']:.4f}",
+            flush=True,
+        )
+        runs.append(run)
+    return runs
 
 
-def planted_params(panel: ControlData, seed: int = 0) -> dict[str, np.ndarray]:
-    rng = np.random.default_rng(seed)
-    n, g, k, t, b, a = (
-        panel.n,
-        panel.g,
-        panel.k,
-        panel.t,
-        panel.b,
-        panel.a,
-    )
-    u_free = rng.normal(0.8 * (rng.random((n, k - 1)) > 0.5), 0.3, (n, k - 1))
-    eps0 = rng.normal(0.0, 0.4, (k, g))
-    for prog in range(k):
-        eps0[prog, prog * (g // k) : (prog + 1) * (g // k)] += 2.0
-    gamma = rng.normal(0.0, 0.4, (k, t))
-    return {
-        "u_free": u_free,
-        "gamma": gamma,
-        "zeta": np.zeros((k, b)),
-        "mu0": np.zeros(k),
-        "phi0": np.zeros(k),
-        "psi0": np.zeros((k, a)),
-        "eps0": eps0,
-        "log_phi": np.array(np.log(8.0)),
-    }
+def pooled(runs: list[dict[str, np.ndarray]], key: str) -> np.ndarray:
+    return np.concatenate([run[key] for run in runs], axis=0)
 
 
 def _double_centre(matrix: np.ndarray) -> np.ndarray:
@@ -106,17 +101,15 @@ def _double_centre(matrix: np.ndarray) -> np.ndarray:
     )
 
 
-def _canonical_summary(
-    draws: dict[str, np.ndarray], panel: ControlData, nd: int
-) -> np.ndarray:
+def _canonical_summary(run: dict[str, np.ndarray], panel: ControlData, nd: int) -> np.ndarray:
     """Permutation-invariant summary of one chain.
 
     Mixture labels are exchangeable, so R-hat on raw H0 entries would compare
     different label assignments. Programmes of every draw are sorted by their
     mean loading before the summary is built.
     """
-    h0 = draws["h0"][:nd].reshape(nd, panel.k, panel.g)
-    gamma = draws["gamma"][:nd].reshape(nd, panel.k, panel.t)
+    h0 = run["h0"][:nd].reshape(nd, panel.k, panel.g)
+    gamma = run["gamma"][:nd].reshape(nd, panel.k, panel.t)
     rows = []
     for draw in range(nd):
         order = np.argsort(h0[draw].mean(axis=1))
@@ -125,22 +118,34 @@ def _canonical_summary(
                 [
                     h0[draw][order].ravel(),
                     _double_centre(gamma[draw][order]).ravel(),
-                    [draws["phi"][draw]],
+                    [run["phi"][draw]],
                 ]
             )
         )
     return np.array(rows)
 
 
-def draws_to_arrays(draws: dict[str, np.ndarray], panel: ControlData):
-    nd = draws["h0"].shape[0]
-    h0 = draws["h0"].reshape(nd, panel.k, panel.g)
-    u = draws["u"].reshape(nd, panel.n, panel.k)
+def canonical_chains(runs: list[dict[str, np.ndarray]], panel: ControlData) -> np.ndarray:
+    nd = min(run["h0"].shape[0] for run in runs)
+    return np.stack([_canonical_summary(run, panel, nd) for run in runs])
+
+
+def h0_mean(runs: list[dict[str, np.ndarray]], panel: ControlData) -> np.ndarray:
+    draws = pooled(runs, "h0")
+    return draws.reshape(draws.shape[0], panel.k, panel.g).mean(axis=0)
+
+
+def gamma_mean(runs: list[dict[str, np.ndarray]], panel: ControlData) -> np.ndarray:
+    draws = pooled(runs, "gamma")
+    return draws.reshape(draws.shape[0], panel.k, panel.t).mean(axis=0)
+
+
+def ppc(panel: ControlData, runs: list[dict[str, np.ndarray]]) -> dict:
+    nd = pooled(runs, "h0").shape[0]
+    h0 = pooled(runs, "h0").reshape(nd, panel.k, panel.g)
+    u = pooled(runs, "u").reshape(nd, panel.n, panel.k)
     mean = np.einsum("dnk,dkg->dng", u, h0) * panel.size_factors[None, :, None]
-    return mean, draws["phi"]
-
-
-def ppc(panel: ControlData, mean: np.ndarray, phi: np.ndarray) -> dict:
+    phi = pooled(runs, "phi")
     by_cell_type = posterior_predictive_check(
         panel.counts,
         mean,
@@ -175,13 +180,15 @@ def ppc(panel: ControlData, mean: np.ndarray, phi: np.ndarray) -> dict:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--n-genes", type=int, default=48)
-    parser.add_argument("--max-cells", type=int, default=3)
+    parser.add_argument("--n-genes", type=int, default=32)
+    parser.add_argument("--max-cells", type=int, default=2)
     parser.add_argument("--k", type=int, default=3)
-    parser.add_argument("--draws", type=int, default=300)
-    parser.add_argument("--warmup", type=int, default=300)
+    parser.add_argument("--chains", type=int, default=4)
+    parser.add_argument("--draws", type=int, default=400)
+    parser.add_argument("--warmup", type=int, default=800)
     parser.add_argument("--sbc-sims", type=int, default=0)
-    parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--seed", type=int, default=0, help="first chain seed")
+    parser.add_argument("--maxdepth", type=int, default=8)
     parser.add_argument(
         "--out", type=Path, default=ROOT / "docs/bayesian-workflow.json"
     )
@@ -196,6 +203,13 @@ def main() -> None:
     prior = Prior()
     model = build_model(panel)
     result: dict = {
+        "settings": {
+            "chains": args.chains,
+            "draws": args.draws,
+            "warmup": args.warmup,
+            "maxdepth": args.maxdepth,
+            "seed": args.seed,
+        },
         "panel": {
             "n_cells": panel.n,
             "n_genes": panel.g,
@@ -204,8 +218,9 @@ def main() -> None:
             "n_donors": int(np.unique(panel.donor).size),
             "n_batch": panel.b,
             "dim": model.dim(),
-        }
+        },
     }
+    print("panel:", result["panel"], flush=True)
 
     # 1. Prior predictive: counts implied by the prior.
     prior_means = []
@@ -221,7 +236,20 @@ def main() -> None:
     }
 
     # 2. Fake data recovery of planted H0 and gamma.
-    planted = planted_params(panel, seed=args.seed)
+    rng = np.random.default_rng(args.seed)
+    planted = {
+        "u_free": rng.normal(0.8 * (rng.random((panel.n, panel.k - 1)) > 0.5), 0.3,
+                             (panel.n, panel.k - 1)),
+        "gamma": rng.normal(0.0, 0.4, (panel.k, panel.t)),
+        "zeta": np.zeros((panel.k, panel.b)),
+        "mu0": np.zeros(panel.k),
+        "phi0": np.zeros(panel.k),
+        "psi0": np.zeros((panel.k, panel.a)),
+        "eps0": rng.normal(0.0, 0.4, (panel.k - 1, panel.g)),
+        "log_phi": np.array(np.log(8.0)),
+    }
+    for prog in range(panel.k - 1):
+        planted["eps0"][prog, prog * (panel.g // panel.k) : (prog + 1) * (panel.g // panel.k)] += 2.0
     counts = simulate_counts(planted, panel, seed=args.seed)
     fake_panel = ControlData(
         counts=counts,
@@ -234,62 +262,57 @@ def main() -> None:
         annotations=None,
     )
     fake_model = build_model(fake_panel)
-    fake = fake_model.sample(
-        draws=args.draws, warmup=args.warmup, seed=args.seed, maxdepth=6
+    print("fake-data chains:", flush=True)
+    fake_runs = run_chains(
+        fake_model, min(2, args.chains), args.draws, args.warmup, args.seed, args.maxdepth
     )
-    fake_nd = fake["h0"].shape[0]
-    fake_h0 = fake["h0"].reshape(fake_nd, panel.k, panel.g).mean(axis=0)
-    planted_h0_eta = planted["phi0"][:, None] + planted["eps0"]
-    planted_h0_eta = np.exp(planted_h0_eta - planted_h0_eta.max(axis=0))
-    planted_h0 = planted_h0_eta / planted_h0_eta.sum(axis=0)
+    fake_h0 = h0_mean(fake_runs, panel)
+    planted_eta = planted["phi0"][:, None] + expand_eps0(planted["eps0"], panel.k)
+    planted_h0 = np.exp(planted_eta - planted_eta.max(axis=0))
+    planted_h0 /= planted_h0.sum(axis=0)
     h0_score, h0_perm = best_match_cosine(fake_h0, planted_h0)
-    fake_gamma = fake["gamma"].reshape(fake_nd, panel.k, panel.t).mean(axis=0)
-    contrast_post = _double_centre(fake_gamma)
-    contrast_planted = _double_centre(planted["gamma"])
-    gamma_score, gamma_perm = best_match_cosine(contrast_post, contrast_planted)
+    gamma_score, gamma_perm = best_match_cosine(
+        _double_centre(gamma_mean(fake_runs, panel)),
+        _double_centre(planted["gamma"]),
+    )
     result["fake_data"] = {
         "h0_cosine": h0_score,
         "h0_permutation": list(h0_perm),
         "gamma_contrast_cosine": gamma_score,
         "gamma_permutation": list(gamma_perm),
     }
+    print("fake data:", result["fake_data"], flush=True)
 
     # 4. PPC per cell type and donor on the real panel.
-    fit = model.sample(
-        draws=args.draws, warmup=args.warmup, seed=args.seed, maxdepth=6
+    print("main chains:", flush=True)
+    main_runs = run_chains(
+        model, args.chains, args.draws, args.warmup, args.seed, args.maxdepth
     )
-    mean, phi = draws_to_arrays(fit, panel)
-    result["ppc"] = ppc(panel, mean, phi)
+    result["ppc"] = ppc(panel, main_runs)
 
-    # 5. Diagnostics: divergences and split R-hat / ESS over two chains.
-    other = model.sample(
-        draws=args.draws, warmup=args.warmup, seed=args.seed + 1, maxdepth=6
-    )
-    nd = min(fit["h0"].shape[0], other["h0"].shape[0])
-    stacked = np.stack(
-        [
-            _canonical_summary(fit, panel, nd),
-            _canonical_summary(other, panel, nd),
-        ]
-    )
-    rhat_values = rhat(stacked)
-    ess_values = ess(stacked[0])
+    # 5. Diagnostics: divergences and split R-hat / ESS over the chains.
+    chains = canonical_chains(main_runs, panel)
+    rhat_values = rhat(chains)
+    ess_values = ess(chains.reshape(-1, chains.shape[2]))
     result["diagnostics"] = {
-        "divergences": int(fit["divergences"] + other["divergences"]),
-        "step_size": float(fit["step_size"]),
+        "divergences": [int(run["divergences"]) for run in main_runs],
+        "step_size": [float(run["step_size"]) for run in main_runs],
         "rhat_max": float(np.nanmax(rhat_values)),
         "rhat_median": float(np.nanmedian(rhat_values)),
+        "rhat_above_1_01": int(np.sum(rhat_values > 1.01)),
         "ess_min": float(np.min(ess_values)),
         "ess_median": float(np.median(ess_values)),
-        "n_params_checked": int(stacked.shape[2]),
+        "ess_below_400": int(np.sum(ess_values < 400)),
+        "n_params_checked": int(chains.shape[2]),
     }
+    print("diagnostics:", result["diagnostics"], flush=True)
 
     # 3. SBC harness: rank of a scalar summary among posterior draws.
     if args.sbc_sims > 0:
         ranks = []
         for sim in range(args.sbc_sims):
-            truth = planted_params(panel, seed=100 + sim)
-            sim_counts = simulate_counts(truth, panel, seed=100 + sim)
+            truth = sample_prior_params(panel, prior, seed=200 + sim)
+            sim_counts = simulate_counts(truth, panel, seed=200 + sim)
             sim_panel = ControlData(
                 counts=sim_counts,
                 size_factors=panel.size_factors,
@@ -301,27 +324,25 @@ def main() -> None:
                 annotations=None,
             )
             sim_model = build_model(sim_panel)
-            sim_fit = sim_model.sample(draws=100, warmup=100, seed=sim, maxdepth=5)
+            sim_runs = run_chains(sim_model, 1, 100, 100, sim, 6)
             truth_phi = float(np.exp(truth["log_phi"]))
-            ranks.append(int(np.sum(sim_fit["phi"] < truth_phi)))
+            ranks.append(int(np.sum(pooled(sim_runs, "phi") < truth_phi)))
         result["sbc"] = {
             "simulations": args.sbc_sims,
             "posterior_draws": 100,
             "phi_ranks": ranks,
+            "caveat": "ranks from a handful of simulations cannot establish calibration",
         }
     else:
         result["sbc"] = {"simulations": 0, "note": "run with --sbc-sims to record ranks"}
 
     # 7. Prior sensitivity: slab scale 0.5 vs 1.5.
     sensitive = build_model(panel, eps0_slab=1.5)
-    fit_sensitive = sensitive.sample(
-        draws=args.draws, warmup=args.warmup, seed=args.seed, maxdepth=6
+    print("prior-sensitivity chains:", flush=True)
+    sensitive_runs = run_chains(
+        sensitive, min(2, args.chains), args.draws, args.warmup, args.seed, args.maxdepth
     )
-    h0_base = fit["h0"].reshape(nd, panel.k, panel.g).mean(axis=0)
-    h0_sens = fit_sensitive["h0"].reshape(
-        fit_sensitive["h0"].shape[0], panel.k, panel.g
-    ).mean(axis=0)
-    score, _ = best_match_cosine(h0_base, h0_sens)
+    score, _ = best_match_cosine(h0_mean(main_runs, panel), h0_mean(sensitive_runs, panel))
     result["prior_sensitivity"] = {
         "slab_scales": [0.5, 1.5],
         "h0_cosine": score,
