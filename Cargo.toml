@@ -1,0 +1,19 @@
+[workspace]
+resolver = "3"
+members = ["crates/lppr-core", "crates/lppr-py"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+
+[workspace.dependencies]
+lppr-core = { path = "crates/lppr-core" }
+nuts-rs = "0.19.1"
+statrs = "0.19.1"
+thiserror = "2.0"
+pyo3 = "0.30.1"
+numpy = "0.30"
+
+[profile.release]
+lto = "thin"

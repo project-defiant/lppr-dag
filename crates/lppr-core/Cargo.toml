@@ -1,0 +1,15 @@
+[package]
+name = "lppr-core"
+description = "Density, gradient, identifiability report and NUTS sampler for LPPR-DAG"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+nuts-rs = { workspace = true }
+statrs = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+rand = "0.10"
+rand_distr = "0.6"
