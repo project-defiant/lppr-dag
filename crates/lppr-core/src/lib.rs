@@ -12,5 +12,5 @@ pub use error::LpprError;
 pub use identifiability::{Component, IdentifiabilityReport, identifiability};
 pub use sampler::{SampleOutput, SampleSettings};
 pub use structural::{
-    StructuralData, StructuralModel, StructuralParams, StructuralPrior,
+    MapOutput, MapSettings, StructuralData, StructuralModel, StructuralParams, StructuralPrior,
 };

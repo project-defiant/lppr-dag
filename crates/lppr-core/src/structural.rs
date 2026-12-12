@@ -248,6 +248,46 @@ impl StructuralParams {
     }
 }
 
+/// Settings for [`StructuralModel::map_fit`].
+#[derive(Clone, Debug, PartialEq)]
+pub struct MapSettings {
+    /// Number of Adam steps.
+    pub steps: usize,
+    /// Adam learning rate.
+    pub learning_rate: f64,
+    /// First-moment decay.
+    pub beta1: f64,
+    /// Second-moment decay.
+    pub beta2: f64,
+    /// Numerical stabiliser of the Adam denominator.
+    pub eps: f64,
+}
+
+impl Default for MapSettings {
+    fn default() -> Self {
+        Self {
+            steps: 2000,
+            learning_rate: 0.05,
+            beta1: 0.9,
+            beta2: 0.999,
+            eps: 1e-8,
+        }
+    }
+}
+
+/// Output of [`StructuralModel::map_fit`].
+#[derive(Clone, Debug)]
+pub struct MapOutput {
+    /// Best parameters seen.
+    pub params: StructuralParams,
+    /// Log density at the best parameters.
+    pub logp: f64,
+    /// Log density at the last iterate (diagnostic of a late oscillation).
+    pub last_logp: f64,
+    /// Number of Adam steps requested.
+    pub steps: usize,
+}
+
 /// Structural-effects model: data plus prior hyper-parameters.
 #[derive(Clone, Debug)]
 pub struct StructuralModel {
@@ -304,6 +344,16 @@ impl StructuralModel {
             }
             eta[j] = e;
         }
+    }
+
+    /// Predicted usage composition of cell `i`.
+    pub fn cell_composition(&self, params: &StructuralParams, i: usize) -> Vec<f64> {
+        let k = self.data.k;
+        let mut eta = vec![0.0; k];
+        let mut m = vec![0.0; k];
+        self.linear_predictor(params, i, &mut eta);
+        softmax(&eta, &mut m);
+        m
     }
 
     /// Mean predicted usage per programme, averaged over cells.
@@ -612,6 +662,65 @@ impl StructuralModel {
             diverging: raw.diverging,
             divergences: raw.divergences,
             step_size: raw.step_size,
+        })
+    }
+
+    /// Maximum a posteriori fit with Adam on the unconstrained coordinates.
+    ///
+    /// Useful as a fast point estimate, a NUTS initialisation and the
+    /// recovery check of the simulated-data validation. The best position
+    /// seen (by [`Self::logp`]) is returned, so a late oscillation cannot
+    /// degrade the fit.
+    pub fn map_fit(
+        &self,
+        init: &StructuralParams,
+        settings: &MapSettings,
+    ) -> Result<MapOutput, LpprError> {
+        if settings.steps == 0 {
+            return Err(LpprError::Value("steps must be positive".to_string()));
+        }
+        if !(settings.learning_rate > 0.0 && settings.learning_rate.is_finite()) {
+            return Err(LpprError::Value(format!(
+                "learning_rate must be positive, got {}",
+                settings.learning_rate
+            )));
+        }
+        let mut u = self.unconstrain(init)?;
+        let dim = u.len();
+        let mut m = vec![0.0; dim];
+        let mut v = vec![0.0; dim];
+        let mut best_u = u.clone();
+        let mut best_lp = self.logp(&self.constrain(&u)?);
+        let mut last_lp = best_lp;
+        for t in 1..=settings.steps {
+            let params = match self.constrain(&u) {
+                Ok(p) => p,
+                Err(_) => break,
+            };
+            let (lp, g) = self.logp_grad(&params);
+            if !lp.is_finite() || g.iter().any(|x| !x.is_finite()) {
+                break;
+            }
+            last_lp = lp;
+            if lp > best_lp {
+                best_lp = lp;
+                best_u.clone_from(&u);
+            }
+            let b1 = 1.0 - settings.beta1.powf(t as f64);
+            let b2 = 1.0 - settings.beta2.powf(t as f64);
+            for i in 0..dim {
+                m[i] = settings.beta1 * m[i] + (1.0 - settings.beta1) * g[i];
+                v[i] = settings.beta2 * v[i] + (1.0 - settings.beta2) * g[i] * g[i];
+                let m_hat = m[i] / b1;
+                let v_hat = v[i] / b2;
+                u[i] += settings.learning_rate * m_hat / (v_hat.sqrt() + settings.eps);
+            }
+        }
+        Ok(MapOutput {
+            params: self.constrain(&best_u)?,
+            logp: best_lp,
+            last_logp: last_lp,
+            steps: settings.steps,
         })
     }
 
