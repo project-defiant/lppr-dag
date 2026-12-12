@@ -12,35 +12,40 @@ mean, negative-binomial counts with library sizes around 400 and dispersion
 ## H1 - hard spike-and-slab mask directly on H0
 
 Planted `k = 6`; the mask starts all-included and is updated by hard EM
-between NUTS runs (3 rounds, 2 seeds). `mask` is the included fraction and
-`TP / FP / FN` count mask entries against the planted support.
+between NUTS runs (3 rounds, 2 seeds). The NUTS seed is held fixed across the
+rounds of a chain, so a difference between rounds is the mask, not a new
+chain. `mask` is the included fraction and `TP / FP / FN` count mask entries
+against the planted support.
 
 | fit | H0 cosine | ELPD | mask | TP / FP / FN |
 | --- | --- | --- | --- | --- |
 | dense, seed 0 | 0.782 | -6364.4 | - | - |
 | dense, seed 1 | 0.808 | -6355.6 | - | - |
-| masked seed 0, round 0 | 0.794 | -6367.0 | 1.000 | 30 / 150 / 0 |
-| masked seed 0, round 1 | 0.865 | -6264.0 | 0.872 | 30 / 127 / 0 |
-| masked seed 0, round 2 | **0.978** | **-5954.0** | 0.872 | 30 / 127 / 0 |
-| masked seed 1, round 0 | 0.863 | -6274.7 | 0.839 | 26 / 125 / 4 |
-| masked seed 1, round 1 | 0.836 | -6253.9 | 0.839 | 26 / 125 / 4 |
-| masked seed 1, round 2 | 0.831 | -6277.7 | 0.839 | 26 / 125 / 4 |
+| masked seed 0, rounds 0-2 | 0.794 | -6367.0 | 1.000 | 30 / 150 / 0 |
+| masked seed 1, round 0 | 0.865 | -6264.0 | 0.872 | 30 / 127 / 0 |
+| masked seed 1, round 1 | **0.966** | **-6012.0** | 0.872 | 30 / 127 / 0 |
+| masked seed 1, round 2 | 0.966 | -6012.0 | 0.872 | 30 / 127 / 0 |
 | k = 10, round 0 | 0.808 | -6407.3 | 0.523 | 21 / 136 / 9 |
-| k = 10, round 1 | 0.790 | -6351.5 | 0.523 | 26 / 131 / 4 |
-| k = 10, round 2 | 0.806 | -6309.5 | 0.523 | 26 / 131 / 4 |
+| k = 10, round 1 | 0.784 | -6384.4 | 0.523 | 26 / 131 / 4 |
+| k = 10, round 2 | 0.784 | -6384.4 | 0.523 | 26 / 131 / 4 |
 
-**Verdict: yes, the mask helps, but the gain is seed-dependent.** It excludes
-13% of the entries at the well-specified k and 48% at the over-specified k
-without ever emptying a programme. H0 cosine improves from 0.78-0.81 (dense)
-to 0.83-0.98 and ELPD by 78 to 410. The first round is always a no-op: with a
-softmax parameterisation every programme keeps positive mass, so an entry is
-only excluded once the posterior is already concentrated - the mask
-consolidates a concentrated posterior rather than creating one. The second
-seed stabilises after one update at 0.84 and loses 4 truly-supported entries,
-so the improvement is not uniform. At k = 10 the mask prunes half the entries
-and keeps all ten programmes non-empty, with ~100 ELPD gained. The hard-EM
-mask is a point estimate, not a posterior over inclusion, and Pareto-k stays
-above 0.7 throughout.
+**Verdict: the mask helps where the posterior concentrates, and the earlier
+round-to-round swing was chain noise.** With a fixed seed per chain, rounds
+1 and 2 coincide exactly once the mask stops changing; the previous record's
+310-ELPD swing between rounds came from changing the chain, not the mask.
+The gain survives on seed 1 (H0 cosine 0.808 -> 0.966, ELPD +344) but not on
+seed 0, whose posterior never concentrates enough to exclude a single entry
+(mask stays 1.0): the effect is real when it triggers and absent otherwise.
+At k = 10 the mask prunes half the entries without improving H0 cosine
+(0.808 -> 0.784) and with a modest ELPD gain (23-100).
+
+**Caveats.** (1) Chain variance is large: the two seeds disagree on whether
+the mask triggers at all. (2) The mask is selected on the same data used for
+the LOO, so the post-mask ELPD is optimistically biased; the cosine against
+the planted truth is unaffected by that selection, the ELPD is not. A
+held-out mask-selection protocol is the follow-up. (3) The hard-EM mask is a
+point estimate, not a posterior over inclusion, and Pareto-k stays above 0.7
+throughout.
 
 ## H2 - number of programmes k
 
@@ -56,15 +61,16 @@ Planted `k = 6`; the same panel is fitted at `k = 4, 6, 8, 10`.
 **Verdict: k = 6 is supported, and it is the only value LOO separates.**
 ELPD at the planted value beats every neighbour by 260-320, about three
 standard errors of the difference (the per-run SE is ~70), and it also has
-the best H0 recovery on one of its two seeds. Stability does not
-discriminate: every k is stable at >= 0.95, because two chains at the same k
-agree even when the extra programmes are arbitrary. The caveat is the
-Pareto-k column: it is above 0.7 for several cells at every k (3.71 at
-k = 6), and the effective number of parameters at k = 6 is 186-298, so the
-PSIS approximation is strained and the ranking is suggestive, not
-certified. The supported range is the point estimate 6; 8 and 10 are
-indistinguishable from each other and clearly worse than 6, and 4 is the
-worst.
+the best H0 recovery on one of its two seeds. The recorded verdict is
+`best_loo_k = 6`, `loo_supported_range = [6, 6]`, and
+`stability_range = [4, 10]` with `stability_discriminates = false`:
+stability does not discriminate, because every k is stable at >= 0.95 - two
+chains at the same k agree even when the extra programmes are arbitrary - so
+the stability range is recorded but not used as the supported range. The
+caveat is the Pareto-k column: it is above 0.7 for several cells at every k
+(3.71 at k = 6), and the effective number of parameters at k = 6 is 186-298,
+so the PSIS approximation is strained and the ranking is suggestive, not
+certified.
 
 ## H3 - annotation-prior scale and shuffled control
 
@@ -122,7 +128,7 @@ the number of types) while ARI peaks sharply at the true 3:
 
 | mixture size | ARI | components used | ELBO | gamma cosine |
 | --- | --- | --- | --- | --- |
-| 1 | 0.000 | 1 | 613.9 | 0.514 |
+| 1 | 0.000 | 1 | 613.9 | 0.000 |
 | 2 | 0.658 | 2 | 1567.2 | 0.879 |
 | 3 | **0.957** | 3 | 1700.4 | **0.997** |
 | 4 | 0.745 | 4 | 1713.1 | 0.953 |
