@@ -8,3 +8,4 @@
 //! - [`novel`]: the novel-programme model for perturbed cells.
 
 pub mod linalg;
+pub mod special;
