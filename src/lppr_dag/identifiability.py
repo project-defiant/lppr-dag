@@ -165,7 +165,8 @@ def match_programmes(
     tuple
         ``(assignment, correlations)`` with ``assignment[l]`` the truth row
         matched to estimated row ``l`` and ``correlations[l]`` the signed
-        cosine between them.
+        cosine between them.  A row without a match (more estimated rows than
+        truth rows) gets ``assignment[l] = -1`` and ``correlations[l] = NaN``.
     """
     estimated = np.asarray(estimated, dtype=float)
     truth = np.asarray(truth, dtype=float)
@@ -177,11 +178,12 @@ def match_programmes(
     norm_true = np.linalg.norm(truth, axis=1, keepdims=True)
     cosine = (estimated @ truth.T) / np.maximum(norm_est @ norm_true.T, 1e-300)
     rows, cols = linear_sum_assignment(-np.abs(cosine))
-    assignment = np.empty(estimated.shape[0], dtype=np.int64)
-    correlations = np.empty(estimated.shape[0])
-    for r, c in zip(rows, cols, strict=True):
-        assignment[r] = c
-        correlations[r] = cosine[r, c]
+    # Rectangular problems match only min(n_estimated, n_truth) pairs; the
+    # remaining estimated rows are explicitly unmatched, never uninitialised.
+    assignment = np.full(estimated.shape[0], -1, dtype=np.int64)
+    correlations = np.full(estimated.shape[0], np.nan)
+    assignment[rows] = cols
+    correlations[rows] = cosine[rows, cols]
     return assignment, correlations
 
 

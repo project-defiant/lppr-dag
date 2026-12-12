@@ -164,6 +164,28 @@ def test_match_programmes_finds_the_best_permutation() -> None:
     np.testing.assert_allclose(correlations, [1.0, -1.0, 1.0], atol=1e-12)
 
 
+def test_match_programmes_leaves_extra_estimates_unmatched() -> None:
+    truth = np.array([[1.0, 0.0], [0.0, 1.0]])
+    estimate = np.array([[1.0, 0.0], [0.0, 1.0], [0.7, 0.7]])
+    assignment, correlations = match_programmes(estimate, truth)
+    matched = assignment >= 0
+    assert assignment.shape == (3,)
+    assert correlations.shape == (3,)
+    assert matched.sum() == 2
+    assert np.all(np.isfinite(correlations[matched]))
+    assert np.all(assignment[~matched] == -1)
+    assert np.all(np.isnan(correlations[~matched]))
+    np.testing.assert_allclose(np.abs(correlations[matched]), 1.0)
+
+
+def test_match_programmes_handles_more_truth_than_estimates() -> None:
+    truth = np.array([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]])
+    estimate = np.array([[0.0, 1.0, 0.0], [0.0, 0.0, -1.0]])
+    assignment, correlations = match_programmes(estimate, truth)
+    np.testing.assert_array_equal(assignment, [1, 2])
+    np.testing.assert_allclose(np.abs(correlations), 1.0)
+
+
 def test_match_programmes_beats_a_greedy_choice() -> None:
     # Greedy would take (row 0, truth 0) at 0.6; the joint optimum is 0.8 + 0.8.
     truth = np.array([[1.0, 0.0], [0.0, 1.0]])
