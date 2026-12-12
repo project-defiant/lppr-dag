@@ -1,0 +1,34 @@
+# Comparator benchmark environment (recorded 2026-12-12, Python 3.12.12)
+#
+# Created with uv:
+#   uv venv --python 3.12 /tmp/opencode/comparator-venv
+#   uv pip install --python /tmp/opencode/comparator-venv/bin/python \
+#       --index-strategy unsafe-best-match \
+#       --extra-index-url https://download.pytorch.org/whl/cpu \
+#       torch==2.6.0 "numpy<2.3" scipy pandas scikit-learn scanpy anndata \
+#       h5py matplotlib absl-py ml_collections seaborn tqdm statsmodels \
+#       igraph leidenalg numba networkx joblib cinemaot
+#
+# The three method repositories are cloned at:
+#   cellot  522d2b953da8ad244fcf36f64521487fdf763788  (pip install -e . --no-deps)
+#   dspin   2cc6bb811b0ae7cfb2ebaa0815699008439c67ad  (pip install -e . --no-deps)
+#   CellCap 052366711ca39bc1521ff6f1a2ce15ac22abf4e2
+#
+# Data and results are never committed; only these pins and the scripts are.
+
+torch==2.6.0+cpu
+numpy==2.2.6
+scipy==1.18.1
+pandas==3.1.2
+scikit-learn==1.10.0
+scanpy==1.12.6
+anndata==0.13.5
+cinemaot==0.0.5
+dspin==1.5.4
+cellot==0.1
+ml-collections==1.1.0
+absl-py==2.5.1
+statsmodels==0.15.0
+igraph==1.0.0
+leidenalg==0.12.0
+numba==0.68.1
