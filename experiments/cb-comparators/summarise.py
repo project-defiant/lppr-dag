@@ -12,6 +12,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import numpy as np
+
 HERE = Path(__file__).resolve().parent
 RESULTS = HERE / "results.json"
 
@@ -99,6 +101,32 @@ def main() -> None:
             f"| {name} | {record.get('uncertainty') or 'none'} | "
             f"{fmt(record.get('control_reference_coverage'))} |"
         )
+
+    print("\n## Control-reference shift correlation by cell type\n")
+    cell_types = sorted(
+        {
+            group["cell_type"]
+            for record in run["methods"].values()
+            for group in record.get("scores", {}).get("groups", [])
+        }
+    )
+    header = "| method | " + " | ".join(f"type {t}" for t in cell_types) + " |"
+    print(header)
+    print("|" + "---|" * (len(cell_types) + 1))
+    for name in ORDER:
+        record = run["methods"].get(name)
+        if record is None or record["status"] != "ran":
+            continue
+        values = {}
+        for group in record["scores"]["groups"]:
+            values.setdefault(group["cell_type"], []).append(
+                group["control_reference"]["shift_corr"]
+            )
+        row = [
+            fmt({"mean": float(np.nanmean(v))} if np.any(~np.isnan(v)) else None)
+            for v in (values.get(t, [float("nan")]) for t in cell_types)
+        ]
+        print(f"| {name} | " + " | ".join(row) + " |")
 
 
 if __name__ == "__main__":
