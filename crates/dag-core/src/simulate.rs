@@ -57,17 +57,15 @@ impl<A: AnnotationTerm> BaselineModel<A> {
         let b = self.data().n_batch();
         let a = self.annotation().n_terms();
         let prior: &BaselinePrior = self.prior();
+        let layout = *self.layout();
         let mut theta = vec![0.0; self.dim()];
-
-        // Blocks in layout order: u, gamma, zeta, mu0, phi0, psi0, eps0,
-        // log phi. U is filled last because it depends on gamma, zeta, mu0.
-        let mut offset = n * (k - 1);
 
         let mut gamma = vec![0.0; k * t];
         for value in gamma.iter_mut() {
             *value = normal(&mut rng, prior.gamma_sd);
         }
         double_centre(&mut gamma, k, t);
+        let mut offset = layout.gamma;
         for j in 0..k.saturating_sub(1) {
             for ct in 0..t.saturating_sub(1) {
                 theta[offset] = gamma[j * t + ct];
@@ -75,10 +73,8 @@ impl<A: AnnotationTerm> BaselineModel<A> {
             }
         }
 
-        let zeta_at = offset;
-        for _ in 0..k * b {
-            theta[offset] = normal(&mut rng, prior.zeta_sd);
-            offset += 1;
+        for i in 0..k * b {
+            theta[layout.zeta + i] = normal(&mut rng, prior.zeta_sd);
         }
 
         let mut mu0 = vec![0.0; k];
@@ -86,22 +82,19 @@ impl<A: AnnotationTerm> BaselineModel<A> {
             *value = normal(&mut rng, prior.mu0_sd);
         }
         centre(&mut mu0);
-        for value in mu0.iter().take(k - 1) {
-            theta[offset] = *value;
-            offset += 1;
+        for j in 0..k.saturating_sub(1) {
+            theta[layout.mu0 + j] = mu0[j];
         }
         let mut phi0 = vec![0.0; k];
         for value in phi0.iter_mut() {
             *value = normal(&mut rng, prior.phi0_sd);
         }
         centre(&mut phi0);
-        for value in phi0.iter().take(k - 1) {
-            theta[offset] = *value;
-            offset += 1;
+        for j in 0..k.saturating_sub(1) {
+            theta[layout.phi0 + j] = phi0[j];
         }
-        for _ in 0..k * a {
-            theta[offset] = normal(&mut rng, 1.0);
-            offset += 1;
+        for i in 0..k * a {
+            theta[layout.psi0 + i] = normal(&mut rng, 1.0);
         }
 
         let mut eps0 = vec![0.0; k * g];
@@ -121,36 +114,45 @@ impl<A: AnnotationTerm> BaselineModel<A> {
         }
         for prog in 0..k.saturating_sub(1) {
             for gene in 0..g {
-                theta[offset] = eps0[prog * g + gene];
-                offset += 1;
+                theta[layout.eps0 + prog * g + gene] = eps0[prog * g + gene];
             }
         }
 
-        theta[offset] = prior.log_phi_mean + normal(&mut rng, prior.log_phi_sd);
-        debug_assert_eq!(offset + 1, self.dim());
+        theta[layout.log_phi] = prior.log_phi_mean + normal(&mut rng, prior.log_phi_sd);
+        if self.phi_programme_dim() > 0 {
+            let mut z = vec![0.0; k];
+            for value in z.iter_mut() {
+                *value = normal(&mut rng, self.options().phi_programme_sd);
+            }
+            centre(&mut z);
+            for j in 0..k.saturating_sub(1) {
+                theta[layout.phi_prog + j] = z[j];
+            }
+        }
+        debug_assert_eq!(layout.dim, self.dim());
 
-        let zeta = theta[zeta_at..zeta_at + k * b].to_vec();
-        let mut v = vec![0.0; k];
-        for cell in 0..n {
-            for j in 0..k {
-                let mut value = mu0[j] + gamma[j * t + self.data().cell_type(cell)];
-                for batch in 0..b {
-                    value += self.data().batch(cell, batch) * zeta[j * b + batch];
+        if self.options().fixed_u.is_none() {
+            let zeta = theta[layout.zeta..layout.zeta + k * b].to_vec();
+            let mut v = vec![0.0; k];
+            for cell in 0..n {
+                for j in 0..k {
+                    let mut value = mu0[j] + gamma[j * t + self.data().cell_type(cell)];
+                    for batch in 0..b {
+                        value += self.data().batch(cell, batch) * zeta[j * b + batch];
+                    }
+                    v[j] = value;
                 }
-                v[j] = value;
-            }
-            let max = v.iter().cloned().fold(f64::NEG_INFINITY, f64::max);
-            let sum: f64 = v.iter().map(|x| (x - max).exp()).sum();
-            let mut u = vec![0.0; k];
-            for j in 0..k {
-                let m0 = (v[j] - max).exp() / sum;
-                u[j] = Gamma::new((prior.alpha0 * m0).max(1e-8), 1.0)
-                    .expect("positive gamma shape")
-                    .sample(&mut rng)
-                    .max(1e-12);
-            }
-            for j in 0..k - 1 {
-                theta[cell * (k - 1) + j] = u[j].ln() - u[k - 1].ln();
+                let (m0, _chain) = self.link_mean(&v);
+                let mut u = vec![0.0; k];
+                for j in 0..k {
+                    u[j] = Gamma::new((prior.alpha0 * m0[j]).max(1e-8), 1.0)
+                        .expect("positive gamma shape")
+                        .sample(&mut rng)
+                        .max(1e-12);
+                }
+                for j in 0..k - 1 {
+                    theta[cell * (k - 1) + j] = u[j].ln() - u[k - 1].ln();
+                }
             }
         }
         self.constrain(&theta)

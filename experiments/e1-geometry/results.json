@@ -1,0 +1,4434 @@
+{
+  "configs": {
+    "baseline": {
+      "description": "model of record",
+      "fake": {
+        "blocks": [
+          {
+            "block": "H0",
+            "ess_below_400": 29,
+            "ess_median": 554.0928483362161,
+            "ess_min": 101.90357260789705,
+            "n_params": 96,
+            "rhat_above_1_01": 1,
+            "rhat_max": 1.0113791349047214,
+            "rhat_median": 1.0003994539312433
+          },
+          {
+            "block": "U",
+            "ess_below_400": 113,
+            "ess_median": 613.531436121887,
+            "ess_min": 12.707452198881958,
+            "n_params": 384,
+            "rhat_above_1_01": 46,
+            "rhat_max": 1.1409880700719421,
+            "rhat_median": 1.0010666258722065
+          },
+          {
+            "block": "gamma",
+            "ess_below_400": 23,
+            "ess_median": 55.41305873810081,
+            "ess_min": 17.842572706330806,
+            "n_params": 24,
+            "rhat_above_1_01": 16,
+            "rhat_max": 1.0875712549085204,
+            "rhat_median": 1.0202742248713719
+          },
+          {
+            "block": "phi",
+            "ess_below_400": 0,
+            "ess_median": 800.0,
+            "ess_min": 800.0,
+            "n_params": 1,
+            "rhat_above_1_01": 0,
+            "rhat_max": 0.9989922785301691,
+            "rhat_median": 0.9989922785301691
+          }
+        ],
+        "divergences": [
+          0,
+          0
+        ],
+        "recovery": {
+          "gamma_contrast_cosine": 0.6637123159977273,
+          "gamma_permutation": [
+            2,
+            1,
+            0
+          ],
+          "h0_cosine": 0.8637879007054924,
+          "h0_permutation": [
+            0,
+            1,
+            2
+          ]
+        },
+        "wall_seconds": 54.5
+      },
+      "kwargs": {},
+      "real": {
+        "blocks": [
+          {
+            "block": "H0",
+            "ess_below_400": 53,
+            "ess_median": 321.37836754701726,
+            "ess_min": 7.211358282651567,
+            "n_params": 96,
+            "rhat_above_1_01": 61,
+            "rhat_max": 1.7062477794461761,
+            "rhat_median": 1.0171729279665926
+          },
+          {
+            "block": "U",
+            "ess_below_400": 46,
+            "ess_median": 1159.471935572215,
+            "ess_min": 10.811787775480033,
+            "n_params": 384,
+            "rhat_above_1_01": 66,
+            "rhat_max": 1.3835392312010344,
+            "rhat_median": 1.002407864677571
+          },
+          {
+            "block": "gamma",
+            "ess_below_400": 24,
+            "ess_median": 20.80175671228512,
+            "ess_min": 8.629187712228585,
+            "n_params": 24,
+            "rhat_above_1_01": 24,
+            "rhat_max": 1.8431909064045517,
+            "rhat_median": 1.157036655895119
+          },
+          {
+            "block": "phi",
+            "ess_below_400": 0,
+            "ess_median": 762.3824537200661,
+            "ess_min": 762.3824537200661,
+            "n_params": 1,
+            "rhat_above_1_01": 0,
+            "rhat_max": 1.0020410644850404,
+            "rhat_median": 1.0020410644850404
+          }
+        ],
+        "chain_seeds": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "divergences": [
+          43,
+          28,
+          64,
+          39
+        ],
+        "divergences_total": 174,
+        "draws_per_chain": 400,
+        "ess_min_over_blocks": 7.211358282651567,
+        "phi_mean": 1.9305580828788595,
+        "phi_programme_mean": [
+          1.9305580828788598,
+          1.9305580828788598,
+          1.9305580828788598
+        ],
+        "ppc": {
+          "by_statistic": {
+            "mean": {
+              "median_p": 0.4325,
+              "min_p": 0.02125,
+              "n_rejected": 1
+            },
+            "variance": {
+              "median_p": 0.671875,
+              "min_p": 0.0125,
+              "n_rejected": 2
+            },
+            "zero_fraction": {
+              "median_p": 0.24375000000000002,
+              "min_p": 0.0,
+              "n_rejected": 6
+            }
+          },
+          "median_p": 0.435,
+          "n_checks": 48,
+          "n_rejected": 9,
+          "table": [
+            {
+              "group": "type0",
+              "mean_rep": 1.915347900390625,
+              "observed": 1.744140625,
+              "p_value": 0.4375,
+              "statistic": "mean"
+            },
+            {
+              "group": "type0",
+              "mean_rep": 48.161934196949005,
+              "observed": 46.17477035522461,
+              "p_value": 0.89875,
+              "statistic": "variance"
+            },
+            {
+              "group": "type0",
+              "mean_rep": 0.529974365234375,
+              "observed": 0.564453125,
+              "p_value": 0.1075,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type1",
+              "mean_rep": 21.032105712890626,
+              "observed": 25.251953125,
+              "p_value": 0.0825,
+              "statistic": "mean"
+            },
+            {
+              "group": "type1",
+              "mean_rep": 5991.771071755886,
+              "observed": 7035.165035247803,
+              "p_value": 0.5575,
+              "statistic": "variance"
+            },
+            {
+              "group": "type1",
+              "mean_rep": 0.122745361328125,
+              "observed": 0.107421875,
+              "p_value": 0.31,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type2",
+              "mean_rep": 2.218421630859375,
+              "observed": 2.552734375,
+              "p_value": 0.17625,
+              "statistic": "mean"
+            },
+            {
+              "group": "type2",
+              "mean_rep": 65.26947361707687,
+              "observed": 129.42300033569336,
+              "p_value": 0.07375,
+              "statistic": "variance"
+            },
+            {
+              "group": "type2",
+              "mean_rep": 0.498406982421875,
+              "observed": 0.544921875,
+              "p_value": 0.01375,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type3",
+              "mean_rep": 1.51853515625,
+              "observed": 1.796875,
+              "p_value": 0.11625,
+              "statistic": "mean"
+            },
+            {
+              "group": "type3",
+              "mean_rep": 29.68275899887085,
+              "observed": 77.974365234375,
+              "p_value": 0.02375,
+              "statistic": "variance"
+            },
+            {
+              "group": "type3",
+              "mean_rep": 0.576165771484375,
+              "observed": 0.578125,
+              "p_value": 0.94875,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type4",
+              "mean_rep": 23.125595703125,
+              "observed": 17.693359375,
+              "p_value": 0.02125,
+              "statistic": "mean"
+            },
+            {
+              "group": "type4",
+              "mean_rep": 7850.172378840446,
+              "observed": 2443.5329246520996,
+              "p_value": 0.0125,
+              "statistic": "variance"
+            },
+            {
+              "group": "type4",
+              "mean_rep": 0.108990478515625,
+              "observed": 0.173828125,
+              "p_value": 0.0,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type5",
+              "mean_rep": 19.619464111328124,
+              "observed": 22.859375,
+              "p_value": 0.1575,
+              "statistic": "mean"
+            },
+            {
+              "group": "type5",
+              "mean_rep": 5266.678302094936,
+              "observed": 7154.394287109375,
+              "p_value": 0.33625,
+              "statistic": "variance"
+            },
+            {
+              "group": "type5",
+              "mean_rep": 0.125439453125,
+              "observed": 0.126953125,
+              "p_value": 0.96625,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type6",
+              "mean_rep": 7.216019287109375,
+              "observed": 7.888671875,
+              "p_value": 0.4325,
+              "statistic": "mean"
+            },
+            {
+              "group": "type6",
+              "mean_rep": 1257.4804584670067,
+              "observed": 1281.891902923584,
+              "p_value": 0.69125,
+              "statistic": "variance"
+            },
+            {
+              "group": "type6",
+              "mean_rep": 0.340123291015625,
+              "observed": 0.421875,
+              "p_value": 0.0,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type7",
+              "mean_rep": 1.44726806640625,
+              "observed": 1.345703125,
+              "p_value": 0.56875,
+              "statistic": "mean"
+            },
+            {
+              "group": "type7",
+              "mean_rep": 25.974099044799804,
+              "observed": 20.605098724365234,
+              "p_value": 0.76125,
+              "statistic": "variance"
+            },
+            {
+              "group": "type7",
+              "mean_rep": 0.581824951171875,
+              "observed": 0.576171875,
+              "p_value": 0.82875,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor0",
+              "mean_rep": 11.239522705078125,
+              "observed": 11.068359375,
+              "p_value": 0.9975,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor0",
+              "mean_rep": 3365.35142193079,
+              "observed": 2196.7589988708496,
+              "p_value": 0.65875,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor0",
+              "mean_rep": 0.347154541015625,
+              "observed": 0.369140625,
+              "p_value": 0.215,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor1",
+              "mean_rep": 9.7180126953125,
+              "observed": 10.8828125,
+              "p_value": 0.39125,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor1",
+              "mean_rep": 2457.132984433174,
+              "observed": 2575.9120483398438,
+              "p_value": 0.685,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor1",
+              "mean_rep": 0.367078857421875,
+              "observed": 0.41015625,
+              "p_value": 0.02625,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor2",
+              "mean_rep": 8.673382568359376,
+              "observed": 8.708984375,
+              "p_value": 0.89125,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor2",
+              "mean_rep": 1794.3920522236824,
+              "observed": 1252.4758567810059,
+              "p_value": 0.73875,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor2",
+              "mean_rep": 0.34035888671875,
+              "observed": 0.3359375,
+              "p_value": 0.8675,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor3",
+              "mean_rep": 7.80098388671875,
+              "observed": 7.875,
+              "p_value": 0.8775,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor3",
+              "mean_rep": 1658.8988470077516,
+              "observed": 1704.3671875,
+              "p_value": 0.735,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor3",
+              "mean_rep": 0.398702392578125,
+              "observed": 0.44140625,
+              "p_value": 0.02125,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor4",
+              "mean_rep": 12.764697265625,
+              "observed": 14.310546875,
+              "p_value": 0.3825,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor4",
+              "mean_rep": 4343.633985915184,
+              "observed": 5361.546138763428,
+              "p_value": 0.48375,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor4",
+              "mean_rep": 0.31083740234375,
+              "observed": 0.330078125,
+              "p_value": 0.31875,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor5",
+              "mean_rep": 11.095211181640625,
+              "observed": 10.50390625,
+              "p_value": 0.785,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor5",
+              "mean_rep": 3067.5936565995216,
+              "observed": 1798.945297241211,
+              "p_value": 0.48375,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor5",
+              "mean_rep": 0.34320556640625,
+              "observed": 0.341796875,
+              "p_value": 0.9775,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor6",
+              "mean_rep": 7.3377685546875,
+              "observed": 7.10546875,
+              "p_value": 0.94875,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor6",
+              "mean_rep": 1935.841142821312,
+              "observed": 1239.6529388427734,
+              "p_value": 0.8175,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor6",
+              "mean_rep": 0.40041748046875,
+              "observed": 0.421875,
+              "p_value": 0.2725,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor7",
+              "mean_rep": 9.599434814453126,
+              "observed": 10.677734375,
+              "p_value": 0.4325,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor7",
+              "mean_rep": 2698.0315500998495,
+              "observed": 2751.1676292419434,
+              "p_value": 0.72125,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor7",
+              "mean_rep": 0.377178955078125,
+              "observed": 0.443359375,
+              "p_value": 0.0,
+              "statistic": "zero_fraction"
+            }
+          ]
+        },
+        "rhat_max_over_blocks": 1.8431909064045517,
+        "step_size": [
+          0.020440093115317342,
+          0.017396018330588618,
+          0.0196773156468627,
+          0.011768969552667524
+        ],
+        "wall_seconds": 61.5,
+        "warmup": 800
+      }
+    },
+    "baseline-rep": {
+      "description": "model of record, replication seeds",
+      "kwargs": {},
+      "real": {
+        "blocks": [
+          {
+            "block": "H0",
+            "ess_below_400": 40,
+            "ess_median": 469.30169156769534,
+            "ess_min": 23.50477283218408,
+            "n_params": 96,
+            "rhat_above_1_01": 31,
+            "rhat_max": 1.2766254573422717,
+            "rhat_median": 1.0060983770077618
+          },
+          {
+            "block": "U",
+            "ess_below_400": 47,
+            "ess_median": 1039.9218511201364,
+            "ess_min": 42.37747452386376,
+            "n_params": 384,
+            "rhat_above_1_01": 66,
+            "rhat_max": 1.1065223410181326,
+            "rhat_median": 1.0030460265377703
+          },
+          {
+            "block": "gamma",
+            "ess_below_400": 24,
+            "ess_median": 18.031276759838157,
+            "ess_min": 10.980245572913004,
+            "n_params": 24,
+            "rhat_above_1_01": 24,
+            "rhat_max": 1.6914276930987122,
+            "rhat_median": 1.3928771110206164
+          },
+          {
+            "block": "phi",
+            "ess_below_400": 0,
+            "ess_median": 997.6430296959314,
+            "ess_min": 997.6430296959314,
+            "n_params": 1,
+            "rhat_above_1_01": 0,
+            "rhat_max": 1.0008329127049553,
+            "rhat_median": 1.0008329127049553
+          }
+        ],
+        "chain_seeds": [
+          10,
+          11,
+          12,
+          13
+        ],
+        "divergences": [
+          42,
+          54,
+          59,
+          94
+        ],
+        "divergences_total": 249,
+        "draws_per_chain": 400,
+        "ess_min_over_blocks": 10.980245572913004,
+        "phi_mean": 1.9311041766651558,
+        "phi_programme_mean": [
+          1.931104176665155,
+          1.931104176665155,
+          1.931104176665155
+        ],
+        "ppc": {
+          "by_statistic": {
+            "mean": {
+              "median_p": 0.421875,
+              "min_p": 0.01875,
+              "n_rejected": 1
+            },
+            "variance": {
+              "median_p": 0.658125,
+              "min_p": 0.01,
+              "n_rejected": 2
+            },
+            "zero_fraction": {
+              "median_p": 0.2575,
+              "min_p": 0.0,
+              "n_rejected": 6
+            }
+          },
+          "median_p": 0.436875,
+          "n_checks": 48,
+          "n_rejected": 9,
+          "table": [
+            {
+              "group": "type0",
+              "mean_rep": 1.925936279296875,
+              "observed": 1.744140625,
+              "p_value": 0.42125,
+              "statistic": "mean"
+            },
+            {
+              "group": "type0",
+              "mean_rep": 49.004215037822725,
+              "observed": 46.17477035522461,
+              "p_value": 0.9225,
+              "statistic": "variance"
+            },
+            {
+              "group": "type0",
+              "mean_rep": 0.5297705078125,
+              "observed": 0.564453125,
+              "p_value": 0.12125,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type1",
+              "mean_rep": 21.18525146484375,
+              "observed": 25.251953125,
+              "p_value": 0.105,
+              "statistic": "mean"
+            },
+            {
+              "group": "type1",
+              "mean_rep": 6146.386547613144,
+              "observed": 7035.165035247803,
+              "p_value": 0.6,
+              "statistic": "variance"
+            },
+            {
+              "group": "type1",
+              "mean_rep": 0.123275146484375,
+              "observed": 0.107421875,
+              "p_value": 0.27875,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type2",
+              "mean_rep": 2.223724365234375,
+              "observed": 2.552734375,
+              "p_value": 0.19125,
+              "statistic": "mean"
+            },
+            {
+              "group": "type2",
+              "mean_rep": 65.8657106089592,
+              "observed": 129.42300033569336,
+              "p_value": 0.09,
+              "statistic": "variance"
+            },
+            {
+              "group": "type2",
+              "mean_rep": 0.498126220703125,
+              "observed": 0.544921875,
+              "p_value": 0.02875,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type3",
+              "mean_rep": 1.52162353515625,
+              "observed": 1.796875,
+              "p_value": 0.12375,
+              "statistic": "mean"
+            },
+            {
+              "group": "type3",
+              "mean_rep": 29.31217487335205,
+              "observed": 77.974365234375,
+              "p_value": 0.01,
+              "statistic": "variance"
+            },
+            {
+              "group": "type3",
+              "mean_rep": 0.5764404296875,
+              "observed": 0.578125,
+              "p_value": 0.96375,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type4",
+              "mean_rep": 23.09080322265625,
+              "observed": 17.693359375,
+              "p_value": 0.01875,
+              "statistic": "mean"
+            },
+            {
+              "group": "type4",
+              "mean_rep": 7737.215059595108,
+              "observed": 2443.5329246520996,
+              "p_value": 0.01,
+              "statistic": "variance"
+            },
+            {
+              "group": "type4",
+              "mean_rep": 0.11008056640625,
+              "observed": 0.173828125,
+              "p_value": 0.0,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type5",
+              "mean_rep": 19.687188720703126,
+              "observed": 22.859375,
+              "p_value": 0.17375,
+              "statistic": "mean"
+            },
+            {
+              "group": "type5",
+              "mean_rep": 5342.625160477161,
+              "observed": 7154.394287109375,
+              "p_value": 0.35875,
+              "statistic": "variance"
+            },
+            {
+              "group": "type5",
+              "mean_rep": 0.125625,
+              "observed": 0.126953125,
+              "p_value": 0.95125,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type6",
+              "mean_rep": 7.213284912109375,
+              "observed": 7.888671875,
+              "p_value": 0.4725,
+              "statistic": "mean"
+            },
+            {
+              "group": "type6",
+              "mean_rep": 1274.183528096676,
+              "observed": 1281.891902923584,
+              "p_value": 0.6925,
+              "statistic": "variance"
+            },
+            {
+              "group": "type6",
+              "mean_rep": 0.341563720703125,
+              "observed": 0.421875,
+              "p_value": 0.0,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type7",
+              "mean_rep": 1.45156494140625,
+              "observed": 1.345703125,
+              "p_value": 0.53125,
+              "statistic": "mean"
+            },
+            {
+              "group": "type7",
+              "mean_rep": 26.36084171295166,
+              "observed": 20.605098724365234,
+              "p_value": 0.71375,
+              "statistic": "variance"
+            },
+            {
+              "group": "type7",
+              "mean_rep": 0.58197998046875,
+              "observed": 0.576171875,
+              "p_value": 0.83625,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor0",
+              "mean_rep": 11.2540283203125,
+              "observed": 11.068359375,
+              "p_value": 0.99625,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor0",
+              "mean_rep": 3410.325591249466,
+              "observed": 2196.7589988708496,
+              "p_value": 0.6525,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor0",
+              "mean_rep": 0.3473291015625,
+              "observed": 0.369140625,
+              "p_value": 0.23625,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor1",
+              "mean_rep": 9.795582275390625,
+              "observed": 10.8828125,
+              "p_value": 0.4225,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor1",
+              "mean_rep": 2497.8203562808035,
+              "observed": 2575.9120483398438,
+              "p_value": 0.705,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor1",
+              "mean_rep": 0.366817626953125,
+              "observed": 0.41015625,
+              "p_value": 0.0175,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor2",
+              "mean_rep": 8.698079833984375,
+              "observed": 8.708984375,
+              "p_value": 0.91625,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor2",
+              "mean_rep": 1857.0178761124612,
+              "observed": 1252.4758567810059,
+              "p_value": 0.6925,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor2",
+              "mean_rep": 0.34027099609375,
+              "observed": 0.3359375,
+              "p_value": 0.85875,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor3",
+              "mean_rep": 7.744556884765625,
+              "observed": 7.875,
+              "p_value": 0.845,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor3",
+              "mean_rep": 1633.2159497237205,
+              "observed": 1704.3671875,
+              "p_value": 0.695,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor3",
+              "mean_rep": 0.399515380859375,
+              "observed": 0.44140625,
+              "p_value": 0.02875,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor4",
+              "mean_rep": 12.769879150390626,
+              "observed": 14.310546875,
+              "p_value": 0.375,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor4",
+              "mean_rep": 4315.637583210469,
+              "observed": 5361.546138763428,
+              "p_value": 0.5,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor4",
+              "mean_rep": 0.311298828125,
+              "observed": 0.330078125,
+              "p_value": 0.33375,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor5",
+              "mean_rep": 11.12470703125,
+              "observed": 10.50390625,
+              "p_value": 0.71375,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor5",
+              "mean_rep": 3097.3277803611754,
+              "observed": 1798.945297241211,
+              "p_value": 0.45125,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor5",
+              "mean_rep": 0.3428515625,
+              "observed": 0.341796875,
+              "p_value": 0.99625,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor6",
+              "mean_rep": 7.34238525390625,
+              "observed": 7.10546875,
+              "p_value": 0.93875,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor6",
+              "mean_rep": 1929.5435716676711,
+              "observed": 1239.6529388427734,
+              "p_value": 0.83875,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor6",
+              "mean_rep": 0.399793701171875,
+              "observed": 0.421875,
+              "p_value": 0.31375,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor7",
+              "mean_rep": 9.514825439453125,
+              "observed": 10.677734375,
+              "p_value": 0.3775,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor7",
+              "mean_rep": 2646.9878253912925,
+              "observed": 2751.1676292419434,
+              "p_value": 0.66375,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor7",
+              "mean_rep": 0.376591796875,
+              "observed": 0.443359375,
+              "p_value": 0.00125,
+              "statistic": "zero_fraction"
+            }
+          ]
+        },
+        "rhat_max_over_blocks": 1.6914276930987122,
+        "step_size": [
+          0.021674842421368086,
+          0.014100319623827186,
+          0.01567684946808363,
+          0.014617202158866135
+        ],
+        "wall_seconds": 61.0,
+        "warmup": 800
+      }
+    },
+    "h1-softplus": {
+      "description": "softplus-normalised Dirichlet mean",
+      "fake": {
+        "blocks": [
+          {
+            "block": "H0",
+            "ess_below_400": 38,
+            "ess_median": 503.991329524795,
+            "ess_min": 78.67014095194162,
+            "n_params": 96,
+            "rhat_above_1_01": 6,
+            "rhat_max": 1.0143185956085146,
+            "rhat_median": 0.9999153225304537
+          },
+          {
+            "block": "U",
+            "ess_below_400": 102,
+            "ess_median": 624.8714790633078,
+            "ess_min": 55.41262552229824,
+            "n_params": 384,
+            "rhat_above_1_01": 28,
+            "rhat_max": 1.063641541715606,
+            "rhat_median": 1.000181242557046
+          },
+          {
+            "block": "gamma",
+            "ess_below_400": 18,
+            "ess_median": 241.64498450486775,
+            "ess_min": 129.86970734339675,
+            "n_params": 24,
+            "rhat_above_1_01": 6,
+            "rhat_max": 1.0183434645982679,
+            "rhat_median": 1.007028791365971
+          },
+          {
+            "block": "phi",
+            "ess_below_400": 0,
+            "ess_median": 800.0,
+            "ess_min": 800.0,
+            "n_params": 1,
+            "rhat_above_1_01": 0,
+            "rhat_max": 1.0030853700814932,
+            "rhat_median": 1.0030853700814932
+          }
+        ],
+        "divergences": [
+          0,
+          0
+        ],
+        "recovery": {
+          "gamma_contrast_cosine": 0.6937630585580901,
+          "gamma_permutation": [
+            0,
+            1,
+            2
+          ],
+          "h0_cosine": 0.8903282557388694,
+          "h0_permutation": [
+            1,
+            0,
+            2
+          ]
+        },
+        "wall_seconds": 53.2
+      },
+      "kwargs": {
+        "link": "softplus"
+      },
+      "real": {
+        "blocks": [
+          {
+            "block": "H0",
+            "ess_below_400": 42,
+            "ess_median": 471.35915034004506,
+            "ess_min": 22.139299852851284,
+            "n_params": 96,
+            "rhat_above_1_01": 45,
+            "rhat_max": 1.2816287305270757,
+            "rhat_median": 1.0094634713579143
+          },
+          {
+            "block": "U",
+            "ess_below_400": 30,
+            "ess_median": 1210.984711909187,
+            "ess_min": 28.1451961597612,
+            "n_params": 384,
+            "rhat_above_1_01": 30,
+            "rhat_max": 1.2235926059764937,
+            "rhat_median": 1.001631191225294
+          },
+          {
+            "block": "gamma",
+            "ess_below_400": 24,
+            "ess_median": 29.88894808759003,
+            "ess_min": 10.10898252313491,
+            "n_params": 24,
+            "rhat_above_1_01": 24,
+            "rhat_max": 1.6909696321482166,
+            "rhat_median": 1.210901846837569
+          },
+          {
+            "block": "phi",
+            "ess_below_400": 0,
+            "ess_median": 1600.0,
+            "ess_min": 1600.0,
+            "n_params": 1,
+            "rhat_above_1_01": 0,
+            "rhat_max": 1.003688463898685,
+            "rhat_median": 1.003688463898685
+          }
+        ],
+        "chain_seeds": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "divergences": [
+          11,
+          1,
+          6,
+          22
+        ],
+        "divergences_total": 40,
+        "draws_per_chain": 400,
+        "ess_min_over_blocks": 10.10898252313491,
+        "phi_mean": 1.937223611279623,
+        "phi_programme_mean": [
+          1.937223611279621,
+          1.937223611279621,
+          1.937223611279621
+        ],
+        "ppc": {
+          "by_statistic": {
+            "mean": {
+              "median_p": 0.438125,
+              "min_p": 0.02,
+              "n_rejected": 1
+            },
+            "variance": {
+              "median_p": 0.678125,
+              "min_p": 0.01,
+              "n_rejected": 2
+            },
+            "zero_fraction": {
+              "median_p": 0.259375,
+              "min_p": 0.0,
+              "n_rejected": 6
+            }
+          },
+          "median_p": 0.4625,
+          "n_checks": 48,
+          "n_rejected": 9,
+          "table": [
+            {
+              "group": "type0",
+              "mean_rep": 1.90495361328125,
+              "observed": 1.744140625,
+              "p_value": 0.46,
+              "statistic": "mean"
+            },
+            {
+              "group": "type0",
+              "mean_rep": 47.49240695953369,
+              "observed": 46.17477035522461,
+              "p_value": 0.84625,
+              "statistic": "variance"
+            },
+            {
+              "group": "type0",
+              "mean_rep": 0.52955322265625,
+              "observed": 0.564453125,
+              "p_value": 0.10375,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type1",
+              "mean_rep": 21.226241455078124,
+              "observed": 25.251953125,
+              "p_value": 0.10625,
+              "statistic": "mean"
+            },
+            {
+              "group": "type1",
+              "mean_rep": 6158.528002169132,
+              "observed": 7035.165035247803,
+              "p_value": 0.56,
+              "statistic": "variance"
+            },
+            {
+              "group": "type1",
+              "mean_rep": 0.122144775390625,
+              "observed": 0.107421875,
+              "p_value": 0.3275,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type2",
+              "mean_rep": 2.2128564453125,
+              "observed": 2.552734375,
+              "p_value": 0.19,
+              "statistic": "mean"
+            },
+            {
+              "group": "type2",
+              "mean_rep": 65.49950048446655,
+              "observed": 129.42300033569336,
+              "p_value": 0.0875,
+              "statistic": "variance"
+            },
+            {
+              "group": "type2",
+              "mean_rep": 0.498310546875,
+              "observed": 0.544921875,
+              "p_value": 0.0325,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type3",
+              "mean_rep": 1.52918701171875,
+              "observed": 1.796875,
+              "p_value": 0.13125,
+              "statistic": "mean"
+            },
+            {
+              "group": "type3",
+              "mean_rep": 30.110132360458373,
+              "observed": 77.974365234375,
+              "p_value": 0.02375,
+              "statistic": "variance"
+            },
+            {
+              "group": "type3",
+              "mean_rep": 0.574808349609375,
+              "observed": 0.578125,
+              "p_value": 0.9025,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type4",
+              "mean_rep": 23.099591064453126,
+              "observed": 17.693359375,
+              "p_value": 0.02,
+              "statistic": "mean"
+            },
+            {
+              "group": "type4",
+              "mean_rep": 7759.115066902637,
+              "observed": 2443.5329246520996,
+              "p_value": 0.01,
+              "statistic": "variance"
+            },
+            {
+              "group": "type4",
+              "mean_rep": 0.109461669921875,
+              "observed": 0.173828125,
+              "p_value": 0.0,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type5",
+              "mean_rep": 19.36814697265625,
+              "observed": 22.859375,
+              "p_value": 0.14,
+              "statistic": "mean"
+            },
+            {
+              "group": "type5",
+              "mean_rep": 5141.204650387764,
+              "observed": 7154.394287109375,
+              "p_value": 0.31125,
+              "statistic": "variance"
+            },
+            {
+              "group": "type5",
+              "mean_rep": 0.1259814453125,
+              "observed": 0.126953125,
+              "p_value": 0.9875,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type6",
+              "mean_rep": 7.2900390625,
+              "observed": 7.888671875,
+              "p_value": 0.52375,
+              "statistic": "mean"
+            },
+            {
+              "group": "type6",
+              "mean_rep": 1285.3595666790009,
+              "observed": 1281.891902923584,
+              "p_value": 0.7425,
+              "statistic": "variance"
+            },
+            {
+              "group": "type6",
+              "mean_rep": 0.340638427734375,
+              "observed": 0.421875,
+              "p_value": 0.0,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type7",
+              "mean_rep": 1.455791015625,
+              "observed": 1.345703125,
+              "p_value": 0.53125,
+              "statistic": "mean"
+            },
+            {
+              "group": "type7",
+              "mean_rep": 26.396544613838195,
+              "observed": 20.605098724365234,
+              "p_value": 0.7375,
+              "statistic": "variance"
+            },
+            {
+              "group": "type7",
+              "mean_rep": 0.580594482421875,
+              "observed": 0.576171875,
+              "p_value": 0.8475,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor0",
+              "mean_rep": 11.245296630859375,
+              "observed": 11.068359375,
+              "p_value": 1.0,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor0",
+              "mean_rep": 3382.603356745243,
+              "observed": 2196.7589988708496,
+              "p_value": 0.66625,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor0",
+              "mean_rep": 0.3466455078125,
+              "observed": 0.369140625,
+              "p_value": 0.2275,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor1",
+              "mean_rep": 9.7836181640625,
+              "observed": 10.8828125,
+              "p_value": 0.41625,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor1",
+              "mean_rep": 2512.1715570640563,
+              "observed": 2575.9120483398438,
+              "p_value": 0.69625,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor1",
+              "mean_rep": 0.367459716796875,
+              "observed": 0.41015625,
+              "p_value": 0.025,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor2",
+              "mean_rep": 8.609327392578125,
+              "observed": 8.708984375,
+              "p_value": 0.84875,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor2",
+              "mean_rep": 1765.1884223723412,
+              "observed": 1252.4758567810059,
+              "p_value": 0.77,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor2",
+              "mean_rep": 0.33956298828125,
+              "observed": 0.3359375,
+              "p_value": 0.84625,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor3",
+              "mean_rep": 7.6871142578125,
+              "observed": 7.875,
+              "p_value": 0.8125,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor3",
+              "mean_rep": 1592.9704471874238,
+              "observed": 1704.3671875,
+              "p_value": 0.69,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor3",
+              "mean_rep": 0.399307861328125,
+              "observed": 0.44140625,
+              "p_value": 0.02625,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor4",
+              "mean_rep": 12.7213037109375,
+              "observed": 14.310546875,
+              "p_value": 0.355,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor4",
+              "mean_rep": 4260.927623543739,
+              "observed": 5361.546138763428,
+              "p_value": 0.465,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor4",
+              "mean_rep": 0.31033935546875,
+              "observed": 0.330078125,
+              "p_value": 0.295,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor5",
+              "mean_rep": 11.181375732421875,
+              "observed": 10.50390625,
+              "p_value": 0.71875,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor5",
+              "mean_rep": 3180.6887417531016,
+              "observed": 1798.945297241211,
+              "p_value": 0.47625,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor5",
+              "mean_rep": 0.342098388671875,
+              "observed": 0.341796875,
+              "p_value": 1.0,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor6",
+              "mean_rep": 7.270189208984375,
+              "observed": 7.10546875,
+              "p_value": 0.975,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor6",
+              "mean_rep": 1845.3498475003244,
+              "observed": 1239.6529388427734,
+              "p_value": 0.865,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor6",
+              "mean_rep": 0.401142578125,
+              "observed": 0.421875,
+              "p_value": 0.29125,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor7",
+              "mean_rep": 9.603138427734375,
+              "observed": 10.677734375,
+              "p_value": 0.41125,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor7",
+              "mean_rep": 2635.159999597073,
+              "observed": 2751.1676292419434,
+              "p_value": 0.69125,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor7",
+              "mean_rep": 0.377191162109375,
+              "observed": 0.443359375,
+              "p_value": 0.0,
+              "statistic": "zero_fraction"
+            }
+          ]
+        },
+        "rhat_max_over_blocks": 1.6909696321482166,
+        "step_size": [
+          0.02147633801070856,
+          0.015079368172681724,
+          0.02082339549790666,
+          0.018993586228935093
+        ],
+        "wall_seconds": 63.4,
+        "warmup": 800
+      }
+    },
+    "h1-softplus-rep": {
+      "description": "softplus-normalised Dirichlet mean, replication seeds",
+      "kwargs": {
+        "link": "softplus"
+      },
+      "real": {
+        "blocks": [
+          {
+            "block": "H0",
+            "ess_below_400": 33,
+            "ess_median": 707.7206599289557,
+            "ess_min": 49.6591528332829,
+            "n_params": 96,
+            "rhat_above_1_01": 24,
+            "rhat_max": 1.0900913877267722,
+            "rhat_median": 1.0032248531618424
+          },
+          {
+            "block": "U",
+            "ess_below_400": 27,
+            "ess_median": 1237.317370924618,
+            "ess_min": 40.36288685716203,
+            "n_params": 384,
+            "rhat_above_1_01": 28,
+            "rhat_max": 1.1281561253737231,
+            "rhat_median": 1.001546790878875
+          },
+          {
+            "block": "gamma",
+            "ess_below_400": 24,
+            "ess_median": 67.80673816079236,
+            "ess_min": 11.35900817061179,
+            "n_params": 24,
+            "rhat_above_1_01": 24,
+            "rhat_max": 1.4360436330344513,
+            "rhat_median": 1.0470035102614559
+          },
+          {
+            "block": "phi",
+            "ess_below_400": 0,
+            "ess_median": 1600.0,
+            "ess_min": 1600.0,
+            "n_params": 1,
+            "rhat_above_1_01": 0,
+            "rhat_max": 0.9999811664625103,
+            "rhat_median": 0.9999811664625103
+          }
+        ],
+        "chain_seeds": [
+          10,
+          11,
+          12,
+          13
+        ],
+        "divergences": [
+          9,
+          31,
+          8,
+          35
+        ],
+        "divergences_total": 83,
+        "draws_per_chain": 400,
+        "ess_min_over_blocks": 11.35900817061179,
+        "phi_mean": 1.9301230736008177,
+        "phi_programme_mean": [
+          1.9301230736008181,
+          1.9301230736008181,
+          1.9301230736008181
+        ],
+        "ppc": {
+          "by_statistic": {
+            "mean": {
+              "median_p": 0.416875,
+              "min_p": 0.0175,
+              "n_rejected": 1
+            },
+            "variance": {
+              "median_p": 0.6625,
+              "min_p": 0.0175,
+              "n_rejected": 2
+            },
+            "zero_fraction": {
+              "median_p": 0.254375,
+              "min_p": 0.0,
+              "n_rejected": 6
+            }
+          },
+          "median_p": 0.439375,
+          "n_checks": 48,
+          "n_rejected": 9,
+          "table": [
+            {
+              "group": "type0",
+              "mean_rep": 1.9184130859375,
+              "observed": 1.744140625,
+              "p_value": 0.41,
+              "statistic": "mean"
+            },
+            {
+              "group": "type0",
+              "mean_rep": 48.59046697616577,
+              "observed": 46.17477035522461,
+              "p_value": 0.92125,
+              "statistic": "variance"
+            },
+            {
+              "group": "type0",
+              "mean_rep": 0.529423828125,
+              "observed": 0.564453125,
+              "p_value": 0.10625,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type1",
+              "mean_rep": 21.23610107421875,
+              "observed": 25.251953125,
+              "p_value": 0.13375,
+              "statistic": "mean"
+            },
+            {
+              "group": "type1",
+              "mean_rep": 6248.51900326252,
+              "observed": 7035.165035247803,
+              "p_value": 0.5875,
+              "statistic": "variance"
+            },
+            {
+              "group": "type1",
+              "mean_rep": 0.121943359375,
+              "observed": 0.107421875,
+              "p_value": 0.32,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type2",
+              "mean_rep": 2.21402587890625,
+              "observed": 2.552734375,
+              "p_value": 0.2,
+              "statistic": "mean"
+            },
+            {
+              "group": "type2",
+              "mean_rep": 64.99484725952148,
+              "observed": 129.42300033569336,
+              "p_value": 0.09,
+              "statistic": "variance"
+            },
+            {
+              "group": "type2",
+              "mean_rep": 0.49818359375,
+              "observed": 0.544921875,
+              "p_value": 0.0325,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type3",
+              "mean_rep": 1.528377685546875,
+              "observed": 1.796875,
+              "p_value": 0.1325,
+              "statistic": "mean"
+            },
+            {
+              "group": "type3",
+              "mean_rep": 29.864929435253142,
+              "observed": 77.974365234375,
+              "p_value": 0.0175,
+              "statistic": "variance"
+            },
+            {
+              "group": "type3",
+              "mean_rep": 0.57501708984375,
+              "observed": 0.578125,
+              "p_value": 0.91,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type4",
+              "mean_rep": 23.037000732421873,
+              "observed": 17.693359375,
+              "p_value": 0.0175,
+              "statistic": "mean"
+            },
+            {
+              "group": "type4",
+              "mean_rep": 7772.817506444454,
+              "observed": 2443.5329246520996,
+              "p_value": 0.0175,
+              "statistic": "variance"
+            },
+            {
+              "group": "type4",
+              "mean_rep": 0.109676513671875,
+              "observed": 0.173828125,
+              "p_value": 0.0,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type5",
+              "mean_rep": 19.35899658203125,
+              "observed": 22.859375,
+              "p_value": 0.135,
+              "statistic": "mean"
+            },
+            {
+              "group": "type5",
+              "mean_rep": 5086.69590025425,
+              "observed": 7154.394287109375,
+              "p_value": 0.28125,
+              "statistic": "variance"
+            },
+            {
+              "group": "type5",
+              "mean_rep": 0.125654296875,
+              "observed": 0.126953125,
+              "p_value": 0.97625,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type6",
+              "mean_rep": 7.295701904296875,
+              "observed": 7.888671875,
+              "p_value": 0.48375,
+              "statistic": "mean"
+            },
+            {
+              "group": "type6",
+              "mean_rep": 1321.207484357357,
+              "observed": 1281.891902923584,
+              "p_value": 0.7325,
+              "statistic": "variance"
+            },
+            {
+              "group": "type6",
+              "mean_rep": 0.34093994140625,
+              "observed": 0.421875,
+              "p_value": 0.0,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type7",
+              "mean_rep": 1.473516845703125,
+              "observed": 1.345703125,
+              "p_value": 0.48625,
+              "statistic": "mean"
+            },
+            {
+              "group": "type7",
+              "mean_rep": 27.65991508722305,
+              "observed": 20.605098724365234,
+              "p_value": 0.66375,
+              "statistic": "variance"
+            },
+            {
+              "group": "type7",
+              "mean_rep": 0.580257568359375,
+              "observed": 0.576171875,
+              "p_value": 0.89625,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor0",
+              "mean_rep": 11.174681396484376,
+              "observed": 11.068359375,
+              "p_value": 0.9675,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor0",
+              "mean_rep": 3358.211205351353,
+              "observed": 2196.7589988708496,
+              "p_value": 0.67875,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor0",
+              "mean_rep": 0.345748291015625,
+              "observed": 0.369140625,
+              "p_value": 0.21625,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor1",
+              "mean_rep": 9.77458984375,
+              "observed": 10.8828125,
+              "p_value": 0.40375,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor1",
+              "mean_rep": 2468.448428683281,
+              "observed": 2575.9120483398438,
+              "p_value": 0.7225,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor1",
+              "mean_rep": 0.3658740234375,
+              "observed": 0.41015625,
+              "p_value": 0.02,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor2",
+              "mean_rep": 8.6765283203125,
+              "observed": 8.708984375,
+              "p_value": 0.90375,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor2",
+              "mean_rep": 1809.074025783539,
+              "observed": 1252.4758567810059,
+              "p_value": 0.73875,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor2",
+              "mean_rep": 0.3396240234375,
+              "observed": 0.3359375,
+              "p_value": 0.90875,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor3",
+              "mean_rep": 7.67859375,
+              "observed": 7.875,
+              "p_value": 0.7925,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor3",
+              "mean_rep": 1623.7602068138121,
+              "observed": 1704.3671875,
+              "p_value": 0.66125,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor3",
+              "mean_rep": 0.3989453125,
+              "observed": 0.44140625,
+              "p_value": 0.02625,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor4",
+              "mean_rep": 12.834671630859376,
+              "observed": 14.310546875,
+              "p_value": 0.40625,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor4",
+              "mean_rep": 4356.731456305981,
+              "observed": 5361.546138763428,
+              "p_value": 0.48,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor4",
+              "mean_rep": 0.309874267578125,
+              "observed": 0.330078125,
+              "p_value": 0.2925,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor5",
+              "mean_rep": 11.209505615234375,
+              "observed": 10.50390625,
+              "p_value": 0.7275,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor5",
+              "mean_rep": 3219.9160144352913,
+              "observed": 1798.945297241211,
+              "p_value": 0.455,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor5",
+              "mean_rep": 0.341961669921875,
+              "observed": 0.341796875,
+              "p_value": 1.0,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor6",
+              "mean_rep": 7.32376953125,
+              "observed": 7.10546875,
+              "p_value": 0.9425,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor6",
+              "mean_rep": 1887.6773591709136,
+              "observed": 1239.6529388427734,
+              "p_value": 0.845,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor6",
+              "mean_rep": 0.401190185546875,
+              "observed": 0.421875,
+              "p_value": 0.325,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor7",
+              "mean_rep": 9.572236328125,
+              "observed": 10.677734375,
+              "p_value": 0.42375,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor7",
+              "mean_rep": 2672.8287200546265,
+              "observed": 2751.1676292419434,
+              "p_value": 0.71,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor7",
+              "mean_rep": 0.376668701171875,
+              "observed": 0.443359375,
+              "p_value": 0.0,
+              "statistic": "zero_fraction"
+            }
+          ]
+        },
+        "rhat_max_over_blocks": 1.4360436330344513,
+        "step_size": [
+          0.019851994165607647,
+          0.015314031010892138,
+          0.017164537680865285,
+          0.017161286884318148
+        ],
+        "wall_seconds": 63.3,
+        "warmup": 800
+      }
+    },
+    "h2-phi-per-programme": {
+      "description": "phi_k per programme, mixed by usage",
+      "fake": {
+        "blocks": [
+          {
+            "block": "H0",
+            "ess_below_400": 35,
+            "ess_median": 579.8645550271577,
+            "ess_min": 68.18344675282525,
+            "n_params": 96,
+            "rhat_above_1_01": 19,
+            "rhat_max": 1.0290831823458682,
+            "rhat_median": 1.0017398614017123
+          },
+          {
+            "block": "U",
+            "ess_below_400": 107,
+            "ess_median": 570.404208874712,
+            "ess_min": 33.90221733999568,
+            "n_params": 384,
+            "rhat_above_1_01": 41,
+            "rhat_max": 1.100072090820951,
+            "rhat_median": 1.0005245148008477
+          },
+          {
+            "block": "gamma",
+            "ess_below_400": 23,
+            "ess_median": 96.84811537303187,
+            "ess_min": 53.655662366555184,
+            "n_params": 24,
+            "rhat_above_1_01": 18,
+            "rhat_max": 1.046817622524668,
+            "rhat_median": 1.0199490867802194
+          },
+          {
+            "block": "phi",
+            "ess_below_400": 0,
+            "ess_median": 800.0,
+            "ess_min": 800.0,
+            "n_params": 1,
+            "rhat_above_1_01": 0,
+            "rhat_max": 1.000231616005435,
+            "rhat_median": 1.000231616005435
+          },
+          {
+            "block": "phi_programme",
+            "ess_below_400": 2,
+            "ess_median": 17.02740480966159,
+            "ess_min": 14.715067423066195,
+            "n_params": 3,
+            "rhat_above_1_01": 2,
+            "rhat_max": 1.1636902669442006,
+            "rhat_median": 1.1257756357007165
+          }
+        ],
+        "divergences": [
+          0,
+          0
+        ],
+        "recovery": {
+          "gamma_contrast_cosine": 0.7193105746060545,
+          "gamma_permutation": [
+            0,
+            2,
+            1
+          ],
+          "h0_cosine": 0.8903806474995767,
+          "h0_permutation": [
+            1,
+            2,
+            0
+          ]
+        },
+        "wall_seconds": 55.7
+      },
+      "kwargs": {
+        "dispersion": "per-programme"
+      },
+      "real": {
+        "blocks": [
+          {
+            "block": "H0",
+            "ess_below_400": 52,
+            "ess_median": 357.45104570736225,
+            "ess_min": 18.98680162527425,
+            "n_params": 96,
+            "rhat_above_1_01": 44,
+            "rhat_max": 1.3705395888261682,
+            "rhat_median": 1.0089269179876943
+          },
+          {
+            "block": "U",
+            "ess_below_400": 51,
+            "ess_median": 1092.166538146391,
+            "ess_min": 25.760696047200828,
+            "n_params": 384,
+            "rhat_above_1_01": 62,
+            "rhat_max": 1.1203779170258306,
+            "rhat_median": 1.0029534051788647
+          },
+          {
+            "block": "gamma",
+            "ess_below_400": 24,
+            "ess_median": 50.19849918172342,
+            "ess_min": 9.985966378989936,
+            "n_params": 24,
+            "rhat_above_1_01": 24,
+            "rhat_max": 1.5654413646700194,
+            "rhat_median": 1.0959997806769057
+          },
+          {
+            "block": "phi",
+            "ess_below_400": 1,
+            "ess_median": 169.30349886278356,
+            "ess_min": 169.30349886278356,
+            "n_params": 1,
+            "rhat_above_1_01": 1,
+            "rhat_max": 1.019729157860525,
+            "rhat_median": 1.019729157860525
+          },
+          {
+            "block": "phi_programme",
+            "ess_below_400": 3,
+            "ess_median": 83.36054544445001,
+            "ess_min": 7.782913538443856,
+            "n_params": 3,
+            "rhat_above_1_01": 3,
+            "rhat_max": 1.6892741243512195,
+            "rhat_median": 1.1061613835783735
+          }
+        ],
+        "chain_seeds": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "divergences": [
+          60,
+          1,
+          12,
+          56
+        ],
+        "divergences_total": 129,
+        "draws_per_chain": 400,
+        "ess_min_over_blocks": 7.782913538443856,
+        "phi_mean": 1.8242151753264395,
+        "phi_programme_mean": [
+          1.3887408702093023,
+          2.1206355656872087,
+          2.4393903395326455
+        ],
+        "ppc": {
+          "by_statistic": {
+            "mean": {
+              "median_p": 0.485,
+              "min_p": 0.01875,
+              "n_rejected": 1
+            },
+            "variance": {
+              "median_p": 0.6018749999999999,
+              "min_p": 0.01125,
+              "n_rejected": 1
+            },
+            "zero_fraction": {
+              "median_p": 0.3675,
+              "min_p": 0.0,
+              "n_rejected": 4
+            }
+          },
+          "median_p": 0.488125,
+          "n_checks": 48,
+          "n_rejected": 6,
+          "table": [
+            {
+              "group": "type0",
+              "mean_rep": 1.89267822265625,
+              "observed": 1.744140625,
+              "p_value": 0.5925,
+              "statistic": "mean"
+            },
+            {
+              "group": "type0",
+              "mean_rep": 55.53795649051666,
+              "observed": 46.17477035522461,
+              "p_value": 0.945,
+              "statistic": "variance"
+            },
+            {
+              "group": "type0",
+              "mean_rep": 0.553572998046875,
+              "observed": 0.564453125,
+              "p_value": 0.65625,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type1",
+              "mean_rep": 22.272855224609376,
+              "observed": 25.251953125,
+              "p_value": 0.1625,
+              "statistic": "mean"
+            },
+            {
+              "group": "type1",
+              "mean_rep": 6270.430874812603,
+              "observed": 7035.165035247803,
+              "p_value": 0.58,
+              "statistic": "variance"
+            },
+            {
+              "group": "type1",
+              "mean_rep": 0.10356689453125,
+              "observed": 0.107421875,
+              "p_value": 0.81375,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type2",
+              "mean_rep": 2.192657470703125,
+              "observed": 2.552734375,
+              "p_value": 0.20375,
+              "statistic": "mean"
+            },
+            {
+              "group": "type2",
+              "mean_rep": 73.80744229078293,
+              "observed": 129.42300033569336,
+              "p_value": 0.19625,
+              "statistic": "variance"
+            },
+            {
+              "group": "type2",
+              "mean_rep": 0.521944580078125,
+              "observed": 0.544921875,
+              "p_value": 0.3075,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type3",
+              "mean_rep": 1.51414794921875,
+              "observed": 1.796875,
+              "p_value": 0.2,
+              "statistic": "mean"
+            },
+            {
+              "group": "type3",
+              "mean_rep": 34.64724487781525,
+              "observed": 77.974365234375,
+              "p_value": 0.08,
+              "statistic": "variance"
+            },
+            {
+              "group": "type3",
+              "mean_rep": 0.595523681640625,
+              "observed": 0.578125,
+              "p_value": 0.425,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type4",
+              "mean_rep": 22.942911376953123,
+              "observed": 17.693359375,
+              "p_value": 0.01875,
+              "statistic": "mean"
+            },
+            {
+              "group": "type4",
+              "mean_rep": 7463.282882454395,
+              "observed": 2443.5329246520996,
+              "p_value": 0.01125,
+              "statistic": "variance"
+            },
+            {
+              "group": "type4",
+              "mean_rep": 0.113516845703125,
+              "observed": 0.173828125,
+              "p_value": 0.0,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type5",
+              "mean_rep": 19.86608642578125,
+              "observed": 22.859375,
+              "p_value": 0.16625,
+              "statistic": "mean"
+            },
+            {
+              "group": "type5",
+              "mean_rep": 5073.351417369842,
+              "observed": 7154.394287109375,
+              "p_value": 0.2775,
+              "statistic": "variance"
+            },
+            {
+              "group": "type5",
+              "mean_rep": 0.11326416015625,
+              "observed": 0.126953125,
+              "p_value": 0.34625,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type6",
+              "mean_rep": 7.232288818359375,
+              "observed": 7.888671875,
+              "p_value": 0.4525,
+              "statistic": "mean"
+            },
+            {
+              "group": "type6",
+              "mean_rep": 1301.5013519406318,
+              "observed": 1281.891902923584,
+              "p_value": 0.7575,
+              "statistic": "variance"
+            },
+            {
+              "group": "type6",
+              "mean_rep": 0.35767822265625,
+              "observed": 0.421875,
+              "p_value": 0.005,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type7",
+              "mean_rep": 1.437427978515625,
+              "observed": 1.345703125,
+              "p_value": 0.68125,
+              "statistic": "mean"
+            },
+            {
+              "group": "type7",
+              "mean_rep": 30.120877702236175,
+              "observed": 20.605098724365234,
+              "p_value": 0.62125,
+              "statistic": "variance"
+            },
+            {
+              "group": "type7",
+              "mean_rep": 0.60143310546875,
+              "observed": 0.576171875,
+              "p_value": 0.2775,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor0",
+              "mean_rep": 11.183460693359375,
+              "observed": 11.068359375,
+              "p_value": 0.9925,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor0",
+              "mean_rep": 3177.3465469527246,
+              "observed": 2196.7589988708496,
+              "p_value": 0.62125,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor0",
+              "mean_rep": 0.3561669921875,
+              "observed": 0.369140625,
+              "p_value": 0.52375,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor1",
+              "mean_rep": 9.81817138671875,
+              "observed": 10.8828125,
+              "p_value": 0.37625,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor1",
+              "mean_rep": 2370.372483458519,
+              "observed": 2575.9120483398438,
+              "p_value": 0.655,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor1",
+              "mean_rep": 0.3722509765625,
+              "observed": 0.41015625,
+              "p_value": 0.0425,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor2",
+              "mean_rep": 8.847349853515626,
+              "observed": 8.708984375,
+              "p_value": 0.96375,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor2",
+              "mean_rep": 1827.194230005741,
+              "observed": 1252.4758567810059,
+              "p_value": 0.5825,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor2",
+              "mean_rep": 0.353900146484375,
+              "observed": 0.3359375,
+              "p_value": 0.38875,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor3",
+              "mean_rep": 7.6213916015625,
+              "observed": 7.875,
+              "p_value": 0.75875,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor3",
+              "mean_rep": 1535.7929267549514,
+              "observed": 1704.3671875,
+              "p_value": 0.64,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor3",
+              "mean_rep": 0.410068359375,
+              "observed": 0.44140625,
+              "p_value": 0.1125,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor4",
+              "mean_rep": 13.02494140625,
+              "observed": 14.310546875,
+              "p_value": 0.4375,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor4",
+              "mean_rep": 4254.6269095277785,
+              "observed": 5361.546138763428,
+              "p_value": 0.45875,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor4",
+              "mean_rep": 0.321302490234375,
+              "observed": 0.330078125,
+              "p_value": 0.66625,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor5",
+              "mean_rep": 11.50902587890625,
+              "observed": 10.50390625,
+              "p_value": 0.5175,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor5",
+              "mean_rep": 3171.520309882164,
+              "observed": 1798.945297241211,
+              "p_value": 0.37375,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor5",
+              "mean_rep": 0.346768798828125,
+              "observed": 0.341796875,
+              "p_value": 0.815,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor6",
+              "mean_rep": 7.399925537109375,
+              "observed": 7.10546875,
+              "p_value": 0.90125,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor6",
+              "mean_rep": 1879.0122156977654,
+              "observed": 1239.6529388427734,
+              "p_value": 0.775,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor6",
+              "mean_rep": 0.4148291015625,
+              "observed": 0.421875,
+              "p_value": 0.75625,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor7",
+              "mean_rep": 9.95507080078125,
+              "observed": 10.677734375,
+              "p_value": 0.57,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor7",
+              "mean_rep": 2775.658531665802,
+              "observed": 2751.1676292419434,
+              "p_value": 0.76375,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor7",
+              "mean_rep": 0.38619873046875,
+              "observed": 0.443359375,
+              "p_value": 0.00125,
+              "statistic": "zero_fraction"
+            }
+          ]
+        },
+        "rhat_max_over_blocks": 1.6892741243512195,
+        "step_size": [
+          0.012495708882915065,
+          0.01991856212251416,
+          0.019682892926258733,
+          0.016805971633217977
+        ],
+        "wall_seconds": 61.8,
+        "warmup": 800
+      }
+    },
+    "h3-alpha20": {
+      "description": "tight usage prior",
+      "fake": {
+        "blocks": [
+          {
+            "block": "H0",
+            "ess_below_400": 96,
+            "ess_median": 10.394190012106815,
+            "ess_min": 5.342849990239884,
+            "n_params": 96,
+            "rhat_above_1_01": 88,
+            "rhat_max": 1.448608478463894,
+            "rhat_median": 1.2342608362153618
+          },
+          {
+            "block": "U",
+            "ess_below_400": 355,
+            "ess_median": 24.343308448138714,
+            "ess_min": 6.375480606274321,
+            "n_params": 384,
+            "rhat_above_1_01": 299,
+            "rhat_max": 1.4017642621052255,
+            "rhat_median": 1.0950158912732846
+          },
+          {
+            "block": "gamma",
+            "ess_below_400": 24,
+            "ess_median": 25.081756700996173,
+            "ess_min": 8.688198659703778,
+            "n_params": 24,
+            "rhat_above_1_01": 24,
+            "rhat_max": 1.3263699156891031,
+            "rhat_median": 1.1115035154852406
+          },
+          {
+            "block": "phi",
+            "ess_below_400": 0,
+            "ess_median": 455.41422327874704,
+            "ess_min": 455.41422327874704,
+            "n_params": 1,
+            "rhat_above_1_01": 0,
+            "rhat_max": 1.0021714852694943,
+            "rhat_median": 1.0021714852694943
+          }
+        ],
+        "divergences": [
+          0,
+          0
+        ],
+        "recovery": {
+          "gamma_contrast_cosine": 0.3523666435743986,
+          "gamma_permutation": [
+            1,
+            0,
+            2
+          ],
+          "h0_cosine": 0.8597267693249212,
+          "h0_permutation": [
+            0,
+            2,
+            1
+          ]
+        },
+        "wall_seconds": 19.2
+      },
+      "kwargs": {
+        "alpha0": 20.0
+      },
+      "real": {
+        "blocks": [
+          {
+            "block": "H0",
+            "ess_below_400": 66,
+            "ess_median": 198.1180846286086,
+            "ess_min": 11.140852919973852,
+            "n_params": 96,
+            "rhat_above_1_01": 62,
+            "rhat_max": 1.2143646229213654,
+            "rhat_median": 1.021088751330778
+          },
+          {
+            "block": "U",
+            "ess_below_400": 133,
+            "ess_median": 593.0549925606465,
+            "ess_min": 13.62789467044124,
+            "n_params": 384,
+            "rhat_above_1_01": 140,
+            "rhat_max": 1.2197667631084814,
+            "rhat_median": 1.006965801026317
+          },
+          {
+            "block": "gamma",
+            "ess_below_400": 24,
+            "ess_median": 32.62636115362134,
+            "ess_min": 5.108088765033833,
+            "n_params": 24,
+            "rhat_above_1_01": 24,
+            "rhat_max": 1.6432598688524322,
+            "rhat_median": 1.1441284588615792
+          },
+          {
+            "block": "phi",
+            "ess_below_400": 0,
+            "ess_median": 685.8931031371886,
+            "ess_min": 685.8931031371886,
+            "n_params": 1,
+            "rhat_above_1_01": 0,
+            "rhat_max": 1.0024137636480497,
+            "rhat_median": 1.0024137636480497
+          }
+        ],
+        "chain_seeds": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "divergences": [
+          5,
+          63,
+          5,
+          29
+        ],
+        "divergences_total": 102,
+        "draws_per_chain": 400,
+        "ess_min_over_blocks": 5.108088765033833,
+        "phi_mean": 1.803789259876066,
+        "phi_programme_mean": [
+          1.803789259876068,
+          1.803789259876068,
+          1.803789259876068
+        ],
+        "ppc": {
+          "by_statistic": {
+            "mean": {
+              "median_p": 0.415625,
+              "min_p": 0.08875,
+              "n_rejected": 0
+            },
+            "variance": {
+              "median_p": 0.6325000000000001,
+              "min_p": 0.025,
+              "n_rejected": 1
+            },
+            "zero_fraction": {
+              "median_p": 0.306875,
+              "min_p": 0.0,
+              "n_rejected": 5
+            }
+          },
+          "median_p": 0.4625,
+          "n_checks": 48,
+          "n_rejected": 6,
+          "table": [
+            {
+              "group": "type0",
+              "mean_rep": 1.87062744140625,
+              "observed": 1.744140625,
+              "p_value": 0.60125,
+              "statistic": "mean"
+            },
+            {
+              "group": "type0",
+              "mean_rep": 49.684717388153075,
+              "observed": 46.17477035522461,
+              "p_value": 0.92,
+              "statistic": "variance"
+            },
+            {
+              "group": "type0",
+              "mean_rep": 0.5410107421875,
+              "observed": 0.564453125,
+              "p_value": 0.305,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type1",
+              "mean_rep": 23.03311279296875,
+              "observed": 25.251953125,
+              "p_value": 0.3925,
+              "statistic": "mean"
+            },
+            {
+              "group": "type1",
+              "mean_rep": 7469.909387316704,
+              "observed": 7035.165035247803,
+              "p_value": 0.88125,
+              "statistic": "variance"
+            },
+            {
+              "group": "type1",
+              "mean_rep": 0.117525634765625,
+              "observed": 0.107421875,
+              "p_value": 0.48625,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type2",
+              "mean_rep": 2.136649169921875,
+              "observed": 2.552734375,
+              "p_value": 0.12625,
+              "statistic": "mean"
+            },
+            {
+              "group": "type2",
+              "mean_rep": 64.62562715768814,
+              "observed": 129.42300033569336,
+              "p_value": 0.09125,
+              "statistic": "variance"
+            },
+            {
+              "group": "type2",
+              "mean_rep": 0.512532958984375,
+              "observed": 0.544921875,
+              "p_value": 0.1325,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type3",
+              "mean_rep": 1.475640869140625,
+              "observed": 1.796875,
+              "p_value": 0.08875,
+              "statistic": "mean"
+            },
+            {
+              "group": "type3",
+              "mean_rep": 29.25120992898941,
+              "observed": 77.974365234375,
+              "p_value": 0.025,
+              "statistic": "variance"
+            },
+            {
+              "group": "type3",
+              "mean_rep": 0.584786376953125,
+              "observed": 0.578125,
+              "p_value": 0.79625,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type4",
+              "mean_rep": 21.061578369140626,
+              "observed": 17.693359375,
+              "p_value": 0.13,
+              "statistic": "mean"
+            },
+            {
+              "group": "type4",
+              "mean_rep": 6030.173363554478,
+              "observed": 2443.5329246520996,
+              "p_value": 0.0625,
+              "statistic": "variance"
+            },
+            {
+              "group": "type4",
+              "mean_rep": 0.100621337890625,
+              "observed": 0.173828125,
+              "p_value": 0.0,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type5",
+              "mean_rep": 19.0397314453125,
+              "observed": 22.859375,
+              "p_value": 0.11625,
+              "statistic": "mean"
+            },
+            {
+              "group": "type5",
+              "mean_rep": 4936.021881017685,
+              "observed": 7154.394287109375,
+              "p_value": 0.27125,
+              "statistic": "variance"
+            },
+            {
+              "group": "type5",
+              "mean_rep": 0.12261962890625,
+              "observed": 0.126953125,
+              "p_value": 0.78875,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type6",
+              "mean_rep": 6.3021435546875,
+              "observed": 7.888671875,
+              "p_value": 0.1,
+              "statistic": "mean"
+            },
+            {
+              "group": "type6",
+              "mean_rep": 789.1214072227478,
+              "observed": 1281.891902923584,
+              "p_value": 0.26375,
+              "statistic": "variance"
+            },
+            {
+              "group": "type6",
+              "mean_rep": 0.321416015625,
+              "observed": 0.421875,
+              "p_value": 0.0,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type7",
+              "mean_rep": 1.4611572265625,
+              "observed": 1.345703125,
+              "p_value": 0.51375,
+              "statistic": "mean"
+            },
+            {
+              "group": "type7",
+              "mean_rep": 27.66795575141907,
+              "observed": 20.605098724365234,
+              "p_value": 0.64875,
+              "statistic": "variance"
+            },
+            {
+              "group": "type7",
+              "mean_rep": 0.5834130859375,
+              "observed": 0.576171875,
+              "p_value": 0.7725,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor0",
+              "mean_rep": 10.578818359375,
+              "observed": 11.068359375,
+              "p_value": 0.7125,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor0",
+              "mean_rep": 2966.6299874734877,
+              "observed": 2196.7589988708496,
+              "p_value": 0.8525,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor0",
+              "mean_rep": 0.349312744140625,
+              "observed": 0.369140625,
+              "p_value": 0.30875,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor1",
+              "mean_rep": 9.273631591796875,
+              "observed": 10.8828125,
+              "p_value": 0.2425,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor1",
+              "mean_rep": 2230.271907770634,
+              "observed": 2575.9120483398438,
+              "p_value": 0.5725,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor1",
+              "mean_rep": 0.369061279296875,
+              "observed": 0.41015625,
+              "p_value": 0.0425,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor2",
+              "mean_rep": 8.6601806640625,
+              "observed": 8.708984375,
+              "p_value": 0.93375,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor2",
+              "mean_rep": 1651.6494967889785,
+              "observed": 1252.4758567810059,
+              "p_value": 0.8175,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor2",
+              "mean_rep": 0.336529541015625,
+              "observed": 0.3359375,
+              "p_value": 1.0,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor3",
+              "mean_rep": 8.0895166015625,
+              "observed": 7.875,
+              "p_value": 0.9375,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor3",
+              "mean_rep": 1755.928997039795,
+              "observed": 1704.3671875,
+              "p_value": 0.805,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor3",
+              "mean_rep": 0.393787841796875,
+              "observed": 0.44140625,
+              "p_value": 0.01,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor4",
+              "mean_rep": 11.973782958984375,
+              "observed": 14.310546875,
+              "p_value": 0.20125,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor4",
+              "mean_rep": 3917.827061560154,
+              "observed": 5361.546138763428,
+              "p_value": 0.3875,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor4",
+              "mean_rep": 0.322576904296875,
+              "observed": 0.330078125,
+              "p_value": 0.71,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor5",
+              "mean_rep": 10.6307568359375,
+              "observed": 10.50390625,
+              "p_value": 1.0,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor5",
+              "mean_rep": 2887.2215633773803,
+              "observed": 1798.945297241211,
+              "p_value": 0.61625,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor5",
+              "mean_rep": 0.34480224609375,
+              "observed": 0.341796875,
+              "p_value": 0.9125,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor6",
+              "mean_rep": 7.6763427734375,
+              "observed": 7.10546875,
+              "p_value": 0.73375,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor6",
+              "mean_rep": 2040.752234287262,
+              "observed": 1239.6529388427734,
+              "p_value": 0.81125,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor6",
+              "mean_rep": 0.39323486328125,
+              "observed": 0.421875,
+              "p_value": 0.16375,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor7",
+              "mean_rep": 9.651278076171875,
+              "observed": 10.677734375,
+              "p_value": 0.43875,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor7",
+              "mean_rep": 2635.8290406775473,
+              "observed": 2751.1676292419434,
+              "p_value": 0.69875,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor7",
+              "mean_rep": 0.375435791015625,
+              "observed": 0.443359375,
+              "p_value": 0.0,
+              "statistic": "zero_fraction"
+            }
+          ]
+        },
+        "rhat_max_over_blocks": 1.6432598688524322,
+        "step_size": [
+          0.024458298438611425,
+          0.017703839533056043,
+          0.030150535580330363,
+          0.01812893688709387
+        ],
+        "wall_seconds": 61.8,
+        "warmup": 800
+      }
+    },
+    "h3-gamma-sd025": {
+      "description": "tight cell-type effect prior",
+      "fake": {
+        "blocks": [
+          {
+            "block": "H0",
+            "ess_below_400": 18,
+            "ess_median": 617.3184371721851,
+            "ess_min": 94.52303581759048,
+            "n_params": 96,
+            "rhat_above_1_01": 3,
+            "rhat_max": 1.0112800765498897,
+            "rhat_median": 1.0001832341231935
+          },
+          {
+            "block": "U",
+            "ess_below_400": 71,
+            "ess_median": 633.1994726885982,
+            "ess_min": 139.5712038327841,
+            "n_params": 384,
+            "rhat_above_1_01": 3,
+            "rhat_max": 1.0143411073423216,
+            "rhat_median": 1.0003191035266947
+          },
+          {
+            "block": "gamma",
+            "ess_below_400": 1,
+            "ess_median": 500.212287240101,
+            "ess_min": 388.3952231785774,
+            "n_params": 24,
+            "rhat_above_1_01": 0,
+            "rhat_max": 1.0027363866322734,
+            "rhat_median": 0.9996444885588711
+          },
+          {
+            "block": "phi",
+            "ess_below_400": 0,
+            "ess_median": 800.0,
+            "ess_min": 800.0,
+            "n_params": 1,
+            "rhat_above_1_01": 0,
+            "rhat_max": 1.0016832071356923,
+            "rhat_median": 1.0016832071356923
+          }
+        ],
+        "divergences": [
+          0,
+          0
+        ],
+        "recovery": {
+          "gamma_contrast_cosine": 0.6290590013483514,
+          "gamma_permutation": [
+            0,
+            1,
+            2
+          ],
+          "h0_cosine": 0.8632837644681044,
+          "h0_permutation": [
+            2,
+            1,
+            0
+          ]
+        },
+        "wall_seconds": 47.6
+      },
+      "kwargs": {
+        "gamma_sd": 0.25
+      },
+      "real": {
+        "blocks": [
+          {
+            "block": "H0",
+            "ess_below_400": 36,
+            "ess_median": 586.9391307091162,
+            "ess_min": 13.382883938809922,
+            "n_params": 96,
+            "rhat_above_1_01": 38,
+            "rhat_max": 1.3555825089252818,
+            "rhat_median": 1.0054216458143734
+          },
+          {
+            "block": "U",
+            "ess_below_400": 28,
+            "ess_median": 1094.9284942425793,
+            "ess_min": 34.075436347066024,
+            "n_params": 384,
+            "rhat_above_1_01": 24,
+            "rhat_max": 1.0832380756250792,
+            "rhat_median": 1.0020657054932056
+          },
+          {
+            "block": "gamma",
+            "ess_below_400": 24,
+            "ess_median": 81.57139910194988,
+            "ess_min": 16.12944611276442,
+            "n_params": 24,
+            "rhat_above_1_01": 24,
+            "rhat_max": 1.3071122981769325,
+            "rhat_median": 1.0425030459093447
+          },
+          {
+            "block": "phi",
+            "ess_below_400": 0,
+            "ess_median": 1502.386768419872,
+            "ess_min": 1502.386768419872,
+            "n_params": 1,
+            "rhat_above_1_01": 0,
+            "rhat_max": 1.0008256425778626,
+            "rhat_median": 1.0008256425778626
+          }
+        ],
+        "chain_seeds": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "divergences": [
+          0,
+          0,
+          22,
+          61
+        ],
+        "divergences_total": 83,
+        "draws_per_chain": 400,
+        "ess_min_over_blocks": 13.382883938809922,
+        "phi_mean": 1.918384616792443,
+        "phi_programme_mean": [
+          1.9183846167924437,
+          1.9183846167924437,
+          1.9183846167924437
+        ],
+        "ppc": {
+          "by_statistic": {
+            "mean": {
+              "median_p": 0.41500000000000004,
+              "min_p": 0.01875,
+              "n_rejected": 1
+            },
+            "variance": {
+              "median_p": 0.625625,
+              "min_p": 0.0075,
+              "n_rejected": 2
+            },
+            "zero_fraction": {
+              "median_p": 0.221875,
+              "min_p": 0.0,
+              "n_rejected": 6
+            }
+          },
+          "median_p": 0.420625,
+          "n_checks": 48,
+          "n_rejected": 9,
+          "table": [
+            {
+              "group": "type0",
+              "mean_rep": 1.921605224609375,
+              "observed": 1.744140625,
+              "p_value": 0.4275,
+              "statistic": "mean"
+            },
+            {
+              "group": "type0",
+              "mean_rep": 48.98280781507492,
+              "observed": 46.17477035522461,
+              "p_value": 0.9325,
+              "statistic": "variance"
+            },
+            {
+              "group": "type0",
+              "mean_rep": 0.5284130859375,
+              "observed": 0.564453125,
+              "p_value": 0.11,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type1",
+              "mean_rep": 21.28854248046875,
+              "observed": 25.251953125,
+              "p_value": 0.12125,
+              "statistic": "mean"
+            },
+            {
+              "group": "type1",
+              "mean_rep": 6302.49810828209,
+              "observed": 7035.165035247803,
+              "p_value": 0.615,
+              "statistic": "variance"
+            },
+            {
+              "group": "type1",
+              "mean_rep": 0.121641845703125,
+              "observed": 0.107421875,
+              "p_value": 0.31875,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type2",
+              "mean_rep": 2.214775390625,
+              "observed": 2.552734375,
+              "p_value": 0.185,
+              "statistic": "mean"
+            },
+            {
+              "group": "type2",
+              "mean_rep": 65.94849976539612,
+              "observed": 129.42300033569336,
+              "p_value": 0.09375,
+              "statistic": "variance"
+            },
+            {
+              "group": "type2",
+              "mean_rep": 0.498297119140625,
+              "observed": 0.544921875,
+              "p_value": 0.0325,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type3",
+              "mean_rep": 1.53580078125,
+              "observed": 1.796875,
+              "p_value": 0.14375,
+              "statistic": "mean"
+            },
+            {
+              "group": "type3",
+              "mean_rep": 30.61169524669647,
+              "observed": 77.974365234375,
+              "p_value": 0.02375,
+              "statistic": "variance"
+            },
+            {
+              "group": "type3",
+              "mean_rep": 0.5749072265625,
+              "observed": 0.578125,
+              "p_value": 0.90125,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type4",
+              "mean_rep": 22.94953857421875,
+              "observed": 17.693359375,
+              "p_value": 0.01875,
+              "statistic": "mean"
+            },
+            {
+              "group": "type4",
+              "mean_rep": 7672.821813635826,
+              "observed": 2443.5329246520996,
+              "p_value": 0.0075,
+              "statistic": "variance"
+            },
+            {
+              "group": "type4",
+              "mean_rep": 0.109881591796875,
+              "observed": 0.173828125,
+              "p_value": 0.0,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type5",
+              "mean_rep": 19.132745361328126,
+              "observed": 22.859375,
+              "p_value": 0.11375,
+              "statistic": "mean"
+            },
+            {
+              "group": "type5",
+              "mean_rep": 5011.580857269764,
+              "observed": 7154.394287109375,
+              "p_value": 0.275,
+              "statistic": "variance"
+            },
+            {
+              "group": "type5",
+              "mean_rep": 0.125941162109375,
+              "observed": 0.126953125,
+              "p_value": 0.9825,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type6",
+              "mean_rep": 7.373597412109375,
+              "observed": 7.888671875,
+              "p_value": 0.54625,
+              "statistic": "mean"
+            },
+            {
+              "group": "type6",
+              "mean_rep": 1334.826144411564,
+              "observed": 1281.891902923584,
+              "p_value": 0.75,
+              "statistic": "variance"
+            },
+            {
+              "group": "type6",
+              "mean_rep": 0.340440673828125,
+              "observed": 0.421875,
+              "p_value": 0.0,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type7",
+              "mean_rep": 1.49257568359375,
+              "observed": 1.345703125,
+              "p_value": 0.4025,
+              "statistic": "mean"
+            },
+            {
+              "group": "type7",
+              "mean_rep": 28.47250978946686,
+              "observed": 20.605098724365234,
+              "p_value": 0.60875,
+              "statistic": "variance"
+            },
+            {
+              "group": "type7",
+              "mean_rep": 0.5772119140625,
+              "observed": 0.576171875,
+              "p_value": 1.0,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor0",
+              "mean_rep": 11.1239892578125,
+              "observed": 11.068359375,
+              "p_value": 0.95625,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor0",
+              "mean_rep": 3250.2517979335785,
+              "observed": 2196.7589988708496,
+              "p_value": 0.72,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor0",
+              "mean_rep": 0.3453271484375,
+              "observed": 0.369140625,
+              "p_value": 0.205,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor1",
+              "mean_rep": 9.81273681640625,
+              "observed": 10.8828125,
+              "p_value": 0.45,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor1",
+              "mean_rep": 2515.313151450157,
+              "observed": 2575.9120483398438,
+              "p_value": 0.71625,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor1",
+              "mean_rep": 0.36431640625,
+              "observed": 0.41015625,
+              "p_value": 0.0225,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor2",
+              "mean_rep": 8.66387939453125,
+              "observed": 8.708984375,
+              "p_value": 0.8875,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor2",
+              "mean_rep": 1809.5154845285415,
+              "observed": 1252.4758567810059,
+              "p_value": 0.7175,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor2",
+              "mean_rep": 0.3389306640625,
+              "observed": 0.3359375,
+              "p_value": 0.93875,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor3",
+              "mean_rep": 7.555272216796875,
+              "observed": 7.875,
+              "p_value": 0.67125,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor3",
+              "mean_rep": 1556.7179173398017,
+              "observed": 1704.3671875,
+              "p_value": 0.63625,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor3",
+              "mean_rep": 0.398829345703125,
+              "observed": 0.44140625,
+              "p_value": 0.02375,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor4",
+              "mean_rep": 12.693314208984376,
+              "observed": 14.310546875,
+              "p_value": 0.35875,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor4",
+              "mean_rep": 4166.610329391956,
+              "observed": 5361.546138763428,
+              "p_value": 0.47125,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor4",
+              "mean_rep": 0.308009033203125,
+              "observed": 0.330078125,
+              "p_value": 0.23875,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor5",
+              "mean_rep": 11.27148681640625,
+              "observed": 10.50390625,
+              "p_value": 0.67125,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor5",
+              "mean_rep": 3198.868560500145,
+              "observed": 1798.945297241211,
+              "p_value": 0.41375,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor5",
+              "mean_rep": 0.34182861328125,
+              "observed": 0.341796875,
+              "p_value": 1.0,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor6",
+              "mean_rep": 7.21228759765625,
+              "observed": 7.10546875,
+              "p_value": 0.985,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor6",
+              "mean_rep": 1844.4814053297043,
+              "observed": 1239.6529388427734,
+              "p_value": 0.8975,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor6",
+              "mean_rep": 0.40193359375,
+              "observed": 0.421875,
+              "p_value": 0.32375,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor7",
+              "mean_rep": 9.59262939453125,
+              "observed": 10.677734375,
+              "p_value": 0.395,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor7",
+              "mean_rep": 2687.8592016887665,
+              "observed": 2751.1676292419434,
+              "p_value": 0.7025,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor7",
+              "mean_rep": 0.376885986328125,
+              "observed": 0.443359375,
+              "p_value": 0.0,
+              "statistic": "zero_fraction"
+            }
+          ]
+        },
+        "rhat_max_over_blocks": 1.3555825089252818,
+        "step_size": [
+          0.021025640212510983,
+          0.021968994066962427,
+          0.02164348774066072,
+          0.013451375189883642
+        ],
+        "wall_seconds": 62.6,
+        "warmup": 800
+      }
+    },
+    "h4-fixed-u": {
+      "description": "U fixed at the NNLS projection of the pilot H0",
+      "fake": {
+        "blocks": [
+          {
+            "block": "H0",
+            "ess_below_400": 72,
+            "ess_median": 86.42500963593938,
+            "ess_min": 11.020436895347615,
+            "n_params": 96,
+            "rhat_above_1_01": 64,
+            "rhat_max": 1.5631719531039945,
+            "rhat_median": 1.032003334318177
+          },
+          {
+            "block": "gamma",
+            "ess_below_400": 0,
+            "ess_median": 800.0,
+            "ess_min": 534.6304872041713,
+            "n_params": 24,
+            "rhat_above_1_01": 0,
+            "rhat_max": 1.002405756856888,
+            "rhat_median": 0.9993314978576338
+          },
+          {
+            "block": "phi",
+            "ess_below_400": 0,
+            "ess_median": 800.0,
+            "ess_min": 800.0,
+            "n_params": 1,
+            "rhat_above_1_01": 0,
+            "rhat_max": 1.0029589207926317,
+            "rhat_median": 1.0029589207926317
+          }
+        ],
+        "divergences": [
+          0,
+          0
+        ],
+        "fixed_u": "NNLS projection onto the fake-baseline posterior-mean H0",
+        "recovery": {
+          "gamma_contrast_cosine": 0.8275694515785763,
+          "gamma_permutation": [
+            0,
+            1,
+            2
+          ],
+          "h0_cosine": 0.976796162874701,
+          "h0_permutation": [
+            0,
+            1,
+            2
+          ]
+        },
+        "wall_seconds": 7.1
+      },
+      "kwargs": {},
+      "real": {
+        "blocks": [
+          {
+            "block": "H0",
+            "ess_below_400": 80,
+            "ess_median": 89.35560355035332,
+            "ess_min": 44.38600729055586,
+            "n_params": 96,
+            "rhat_above_1_01": 73,
+            "rhat_max": 1.1167142974172937,
+            "rhat_median": 1.0303174156669441
+          },
+          {
+            "block": "gamma",
+            "ess_below_400": 0,
+            "ess_median": 1585.5132160963726,
+            "ess_min": 1219.3137722387228,
+            "n_params": 24,
+            "rhat_above_1_01": 0,
+            "rhat_max": 1.004859063229469,
+            "rhat_median": 0.9998762499673604
+          },
+          {
+            "block": "phi",
+            "ess_below_400": 0,
+            "ess_median": 1600.0,
+            "ess_min": 1600.0,
+            "n_params": 1,
+            "rhat_above_1_01": 0,
+            "rhat_max": 0.9999066843646907,
+            "rhat_median": 0.9999066843646907
+          }
+        ],
+        "chain_seeds": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "divergences": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "divergences_total": 0,
+        "draws_per_chain": 400,
+        "ess_min_over_blocks": 44.38600729055586,
+        "fixed_u": "NNLS projection onto the baseline posterior-mean H0",
+        "phi_mean": 0.7442486311485506,
+        "phi_programme_mean": [
+          0.7442486311485529,
+          0.7442486311485529,
+          0.7442486311485529
+        ],
+        "ppc": {
+          "by_statistic": {
+            "mean": {
+              "median_p": 0.034999999999999996,
+              "min_p": 0.0,
+              "n_rejected": 9
+            },
+            "variance": {
+              "median_p": 0.23625,
+              "min_p": 0.0,
+              "n_rejected": 5
+            },
+            "zero_fraction": {
+              "median_p": 0.010624999999999999,
+              "min_p": 0.0,
+              "n_rejected": 11
+            }
+          },
+          "median_p": 0.045625,
+          "n_checks": 48,
+          "n_rejected": 25,
+          "table": [
+            {
+              "group": "type0",
+              "mean_rep": 5.089852294921875,
+              "observed": 1.744140625,
+              "p_value": 0.0,
+              "statistic": "mean"
+            },
+            {
+              "group": "type0",
+              "mean_rep": 494.2086472296715,
+              "observed": 46.17477035522461,
+              "p_value": 0.0,
+              "statistic": "variance"
+            },
+            {
+              "group": "type0",
+              "mean_rep": 0.40064453125,
+              "observed": 0.564453125,
+              "p_value": 0.0,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type1",
+              "mean_rep": 10.32920166015625,
+              "observed": 25.251953125,
+              "p_value": 0.0,
+              "statistic": "mean"
+            },
+            {
+              "group": "type1",
+              "mean_rep": 2203.9158730983736,
+              "observed": 7035.165035247803,
+              "p_value": 0.0475,
+              "statistic": "variance"
+            },
+            {
+              "group": "type1",
+              "mean_rep": 0.2830859375,
+              "observed": 0.107421875,
+              "p_value": 0.0,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type2",
+              "mean_rep": 5.912939453125,
+              "observed": 2.552734375,
+              "p_value": 0.0,
+              "statistic": "mean"
+            },
+            {
+              "group": "type2",
+              "mean_rep": 702.4278927421569,
+              "observed": 129.42300033569336,
+              "p_value": 0.01625,
+              "statistic": "variance"
+            },
+            {
+              "group": "type2",
+              "mean_rep": 0.372191162109375,
+              "observed": 0.544921875,
+              "p_value": 0.0,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type3",
+              "mean_rep": 4.022340087890625,
+              "observed": 1.796875,
+              "p_value": 0.0,
+              "statistic": "mean"
+            },
+            {
+              "group": "type3",
+              "mean_rep": 301.00543278455734,
+              "observed": 77.974365234375,
+              "p_value": 0.035,
+              "statistic": "variance"
+            },
+            {
+              "group": "type3",
+              "mean_rep": 0.44359375,
+              "observed": 0.578125,
+              "p_value": 0.0,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type4",
+              "mean_rep": 15.3662060546875,
+              "observed": 17.693359375,
+              "p_value": 0.33625,
+              "statistic": "mean"
+            },
+            {
+              "group": "type4",
+              "mean_rep": 4497.20269862175,
+              "observed": 2443.5329246520996,
+              "p_value": 0.4975,
+              "statistic": "variance"
+            },
+            {
+              "group": "type4",
+              "mean_rep": 0.21753662109375,
+              "observed": 0.173828125,
+              "p_value": 0.01875,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type5",
+              "mean_rep": 10.7959521484375,
+              "observed": 22.859375,
+              "p_value": 0.0,
+              "statistic": "mean"
+            },
+            {
+              "group": "type5",
+              "mean_rep": 2363.6180891275408,
+              "observed": 7154.394287109375,
+              "p_value": 0.05125,
+              "statistic": "variance"
+            },
+            {
+              "group": "type5",
+              "mean_rep": 0.275616455078125,
+              "observed": 0.126953125,
+              "p_value": 0.0,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type6",
+              "mean_rep": 6.615216064453125,
+              "observed": 7.888671875,
+              "p_value": 0.25125,
+              "statistic": "mean"
+            },
+            {
+              "group": "type6",
+              "mean_rep": 967.8736697602272,
+              "observed": 1281.891902923584,
+              "p_value": 0.3975,
+              "statistic": "variance"
+            },
+            {
+              "group": "type6",
+              "mean_rep": 0.370753173828125,
+              "observed": 0.421875,
+              "p_value": 0.025,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type7",
+              "mean_rep": 3.670692138671875,
+              "observed": 1.345703125,
+              "p_value": 0.0,
+              "statistic": "mean"
+            },
+            {
+              "group": "type7",
+              "mean_rep": 243.57250408887865,
+              "observed": 20.605098724365234,
+              "p_value": 0.0,
+              "statistic": "variance"
+            },
+            {
+              "group": "type7",
+              "mean_rep": 0.458743896484375,
+              "observed": 0.576171875,
+              "p_value": 0.0,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor0",
+              "mean_rep": 8.145302734375,
+              "observed": 11.068359375,
+              "p_value": 0.07625,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor0",
+              "mean_rep": 1659.864821767807,
+              "observed": 2196.7589988708496,
+              "p_value": 0.4175,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor0",
+              "mean_rep": 0.344405517578125,
+              "observed": 0.369140625,
+              "p_value": 0.22,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor1",
+              "mean_rep": 7.239921875,
+              "observed": 10.8828125,
+              "p_value": 0.02625,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor1",
+              "mean_rep": 1364.4357721805573,
+              "observed": 2575.9120483398438,
+              "p_value": 0.22125,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor1",
+              "mean_rep": 0.369517822265625,
+              "observed": 0.41015625,
+              "p_value": 0.06625,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor2",
+              "mean_rep": 7.956702880859375,
+              "observed": 8.708984375,
+              "p_value": 0.515,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor2",
+              "mean_rep": 1321.6739085030556,
+              "observed": 1252.4758567810059,
+              "p_value": 0.77625,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor2",
+              "mean_rep": 0.331300048828125,
+              "observed": 0.3359375,
+              "p_value": 0.87125,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor3",
+              "mean_rep": 7.228175048828125,
+              "observed": 7.875,
+              "p_value": 0.57875,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor3",
+              "mean_rep": 1433.4621298623085,
+              "observed": 1704.3671875,
+              "p_value": 0.51875,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor3",
+              "mean_rep": 0.374017333984375,
+              "observed": 0.44140625,
+              "p_value": 0.0025,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor4",
+              "mean_rep": 9.01791015625,
+              "observed": 14.310546875,
+              "p_value": 0.01,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor4",
+              "mean_rep": 1946.9564464521409,
+              "observed": 5361.546138763428,
+              "p_value": 0.0925,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor4",
+              "mean_rep": 0.324141845703125,
+              "observed": 0.330078125,
+              "p_value": 0.815,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor5",
+              "mean_rep": 7.6559375,
+              "observed": 10.50390625,
+              "p_value": 0.04375,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor5",
+              "mean_rep": 1303.6053282785415,
+              "observed": 1798.945297241211,
+              "p_value": 0.395,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor5",
+              "mean_rep": 0.344500732421875,
+              "observed": 0.341796875,
+              "p_value": 0.9525,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor6",
+              "mean_rep": 6.771527099609375,
+              "observed": 7.10546875,
+              "p_value": 0.68875,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor6",
+              "mean_rep": 1192.1620450234414,
+              "observed": 1239.6529388427734,
+              "p_value": 0.63,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor6",
+              "mean_rep": 0.376217041015625,
+              "observed": 0.421875,
+              "p_value": 0.0375,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor7",
+              "mean_rep": 7.716402587890625,
+              "observed": 10.677734375,
+              "p_value": 0.055,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor7",
+              "mean_rep": 1524.4572424197197,
+              "observed": 2751.1676292419434,
+              "p_value": 0.25125,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor7",
+              "mean_rep": 0.35759765625,
+              "observed": 0.443359375,
+              "p_value": 0.0,
+              "statistic": "zero_fraction"
+            }
+          ]
+        },
+        "rhat_max_over_blocks": 1.1167142974172937,
+        "step_size": [
+          0.09924266272257064,
+          0.11693347993758238,
+          0.1251488854219827,
+          0.12007002746975344
+        ],
+        "wall_seconds": 11.1,
+        "warmup": 800
+      }
+    },
+    "h4b-fixed-u-posterior": {
+      "description": "U fixed at the pilot posterior mean",
+      "fake": {
+        "blocks": [
+          {
+            "block": "H0",
+            "ess_below_400": 65,
+            "ess_median": 80.21237839238816,
+            "ess_min": 15.584215157396786,
+            "n_params": 96,
+            "rhat_above_1_01": 62,
+            "rhat_max": 1.271181959301704,
+            "rhat_median": 1.042762701073507
+          },
+          {
+            "block": "gamma",
+            "ess_below_400": 0,
+            "ess_median": 637.3866848236081,
+            "ess_min": 445.686981514583,
+            "n_params": 24,
+            "rhat_above_1_01": 1,
+            "rhat_max": 1.0144240472320272,
+            "rhat_median": 1.0003527027151944
+          },
+          {
+            "block": "phi",
+            "ess_below_400": 0,
+            "ess_median": 800.0,
+            "ess_min": 800.0,
+            "n_params": 1,
+            "rhat_above_1_01": 0,
+            "rhat_max": 1.0012911772285626,
+            "rhat_median": 1.0012911772285626
+          }
+        ],
+        "divergences": [
+          0,
+          0
+        ],
+        "fixed_u": "fake-baseline posterior-mean U",
+        "recovery": {
+          "gamma_contrast_cosine": 0.625226538136438,
+          "gamma_permutation": [
+            2,
+            1,
+            0
+          ],
+          "h0_cosine": 0.885583209938599,
+          "h0_permutation": [
+            2,
+            1,
+            0
+          ]
+        },
+        "wall_seconds": 8.2
+      },
+      "kwargs": {},
+      "real": {
+        "blocks": [
+          {
+            "block": "H0",
+            "ess_below_400": 96,
+            "ess_median": 17.13967353252563,
+            "ess_min": 9.983937354962816,
+            "n_params": 96,
+            "rhat_above_1_01": 96,
+            "rhat_max": 1.8326173531914105,
+            "rhat_median": 1.37197631508764
+          },
+          {
+            "block": "gamma",
+            "ess_below_400": 0,
+            "ess_median": 1448.1487284080763,
+            "ess_min": 1187.928674312803,
+            "n_params": 24,
+            "rhat_above_1_01": 0,
+            "rhat_max": 1.001097190373005,
+            "rhat_median": 0.9991542214248486
+          },
+          {
+            "block": "phi",
+            "ess_below_400": 0,
+            "ess_median": 1600.0,
+            "ess_min": 1600.0,
+            "n_params": 1,
+            "rhat_above_1_01": 0,
+            "rhat_max": 0.9990156392900753,
+            "rhat_median": 0.9990156392900753
+          }
+        ],
+        "chain_seeds": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "divergences": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "divergences_total": 0,
+        "draws_per_chain": 400,
+        "ess_min_over_blocks": 9.983937354962816,
+        "fixed_u": "baseline posterior-mean U",
+        "phi_mean": 0.17673874228205208,
+        "phi_programme_mean": [
+          0.17673874228205197,
+          0.17673874228205197,
+          0.17673874228205197
+        ],
+        "ppc": {
+          "by_statistic": {
+            "mean": {
+              "median_p": 0.0,
+              "min_p": 0.0,
+              "n_rejected": 13
+            },
+            "variance": {
+              "median_p": 0.0,
+              "min_p": 0.0,
+              "n_rejected": 13
+            },
+            "zero_fraction": {
+              "median_p": 0.0,
+              "min_p": 0.0,
+              "n_rejected": 16
+            }
+          },
+          "median_p": 0.0,
+          "n_checks": 48,
+          "n_rejected": 42,
+          "table": [
+            {
+              "group": "type0",
+              "mean_rep": 1.837548828125,
+              "observed": 1.744140625,
+              "p_value": 0.95625,
+              "statistic": "mean"
+            },
+            {
+              "group": "type0",
+              "mean_rep": 89.83028701305389,
+              "observed": 46.17477035522461,
+              "p_value": 0.9975,
+              "statistic": "variance"
+            },
+            {
+              "group": "type0",
+              "mean_rep": 0.689447021484375,
+              "observed": 0.564453125,
+              "p_value": 0.0,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type1",
+              "mean_rep": 996.2812072753907,
+              "observed": 25.251953125,
+              "p_value": 0.0,
+              "statistic": "mean"
+            },
+            {
+              "group": "type1",
+              "mean_rep": 6673788.976047871,
+              "observed": 7035.165035247803,
+              "p_value": 0.0,
+              "statistic": "variance"
+            },
+            {
+              "group": "type1",
+              "mean_rep": 0.221146240234375,
+              "observed": 0.107421875,
+              "p_value": 0.0,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type2",
+              "mean_rep": 1.8813232421875,
+              "observed": 2.552734375,
+              "p_value": 0.1825,
+              "statistic": "mean"
+            },
+            {
+              "group": "type2",
+              "mean_rep": 117.10594139575959,
+              "observed": 129.42300033569336,
+              "p_value": 0.49,
+              "statistic": "variance"
+            },
+            {
+              "group": "type2",
+              "mean_rep": 0.693846435546875,
+              "observed": 0.544921875,
+              "p_value": 0.0,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type3",
+              "mean_rep": 1.815233154296875,
+              "observed": 1.796875,
+              "p_value": 0.9425,
+              "statistic": "mean"
+            },
+            {
+              "group": "type3",
+              "mean_rep": 62.62201297521591,
+              "observed": 77.974365234375,
+              "p_value": 0.42125,
+              "statistic": "variance"
+            },
+            {
+              "group": "type3",
+              "mean_rep": 0.687958984375,
+              "observed": 0.578125,
+              "p_value": 0.0,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type4",
+              "mean_rep": 1001.5809680175781,
+              "observed": 17.693359375,
+              "p_value": 0.0,
+              "statistic": "mean"
+            },
+            {
+              "group": "type4",
+              "mean_rep": 7616122.214753463,
+              "observed": 2443.5329246520996,
+              "p_value": 0.0,
+              "statistic": "variance"
+            },
+            {
+              "group": "type4",
+              "mean_rep": 0.232451171875,
+              "observed": 0.173828125,
+              "p_value": 0.00125,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type5",
+              "mean_rep": 893.5700866699219,
+              "observed": 22.859375,
+              "p_value": 0.0,
+              "statistic": "mean"
+            },
+            {
+              "group": "type5",
+              "mean_rep": 5328627.46687833,
+              "observed": 7154.394287109375,
+              "p_value": 0.0,
+              "statistic": "variance"
+            },
+            {
+              "group": "type5",
+              "mean_rep": 0.22600830078125,
+              "observed": 0.126953125,
+              "p_value": 0.0,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type6",
+              "mean_rep": 273.80424438476564,
+              "observed": 7.888671875,
+              "p_value": 0.0,
+              "statistic": "mean"
+            },
+            {
+              "group": "type6",
+              "mean_rep": 1328233.714845879,
+              "observed": 1281.891902923584,
+              "p_value": 0.0,
+              "statistic": "variance"
+            },
+            {
+              "group": "type6",
+              "mean_rep": 0.358887939453125,
+              "observed": 0.421875,
+              "p_value": 0.00625,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "type7",
+              "mean_rep": 4.303587646484375,
+              "observed": 1.345703125,
+              "p_value": 0.0,
+              "statistic": "mean"
+            },
+            {
+              "group": "type7",
+              "mean_rep": 369.2603775334358,
+              "observed": 20.605098724365234,
+              "p_value": 0.0,
+              "statistic": "variance"
+            },
+            {
+              "group": "type7",
+              "mean_rep": 0.6318310546875,
+              "observed": 0.576171875,
+              "p_value": 0.02,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor0",
+              "mean_rep": 474.5461767578125,
+              "observed": 11.068359375,
+              "p_value": 0.0,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor0",
+              "mean_rep": 3649426.935771985,
+              "observed": 2196.7589988708496,
+              "p_value": 0.0,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor0",
+              "mean_rep": 0.457955322265625,
+              "observed": 0.369140625,
+              "p_value": 0.0,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor1",
+              "mean_rep": 407.52281372070314,
+              "observed": 10.8828125,
+              "p_value": 0.0,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor1",
+              "mean_rep": 2606650.302883055,
+              "observed": 2575.9120483398438,
+              "p_value": 0.0,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor1",
+              "mean_rep": 0.45504638671875,
+              "observed": 0.41015625,
+              "p_value": 0.045,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor2",
+              "mean_rep": 329.9436560058594,
+              "observed": 8.708984375,
+              "p_value": 0.0,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor2",
+              "mean_rep": 1904362.5065930868,
+              "observed": 1252.4758567810059,
+              "p_value": 0.0,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor2",
+              "mean_rep": 0.456746826171875,
+              "observed": 0.3359375,
+              "p_value": 0.0,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor3",
+              "mean_rep": 292.94702880859376,
+              "observed": 7.875,
+              "p_value": 0.0,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor3",
+              "mean_rep": 1535251.8126028348,
+              "observed": 1704.3671875,
+              "p_value": 0.0,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor3",
+              "mean_rep": 0.48985595703125,
+              "observed": 0.44140625,
+              "p_value": 0.015,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor4",
+              "mean_rep": 544.1490002441407,
+              "observed": 14.310546875,
+              "p_value": 0.0,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor4",
+              "mean_rep": 4776361.678659055,
+              "observed": 5361.546138763428,
+              "p_value": 0.0,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor4",
+              "mean_rep": 0.428951416015625,
+              "observed": 0.330078125,
+              "p_value": 0.0,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor5",
+              "mean_rep": 471.98455932617185,
+              "observed": 10.50390625,
+              "p_value": 0.0,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor5",
+              "mean_rep": 3325158.074118135,
+              "observed": 1798.945297241211,
+              "p_value": 0.0,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor5",
+              "mean_rep": 0.465,
+              "observed": 0.341796875,
+              "p_value": 0.0,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor6",
+              "mean_rep": 274.8170104980469,
+              "observed": 7.10546875,
+              "p_value": 0.0,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor6",
+              "mean_rep": 1908516.8685508703,
+              "observed": 1239.6529388427734,
+              "p_value": 0.0,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor6",
+              "mean_rep": 0.487119140625,
+              "observed": 0.421875,
+              "p_value": 0.00125,
+              "statistic": "zero_fraction"
+            },
+            {
+              "group": "donor7",
+              "mean_rep": 385.5754333496094,
+              "observed": 10.677734375,
+              "p_value": 0.0,
+              "statistic": "mean"
+            },
+            {
+              "group": "donor7",
+              "mean_rep": 2868223.2467055726,
+              "observed": 2751.1676292419434,
+              "p_value": 0.0,
+              "statistic": "variance"
+            },
+            {
+              "group": "donor7",
+              "mean_rep": 0.502550048828125,
+              "observed": 0.443359375,
+              "p_value": 0.00375,
+              "statistic": "zero_fraction"
+            }
+          ]
+        },
+        "rhat_max_over_blocks": 1.8326173531914105,
+        "step_size": [
+          0.2275139086713941,
+          0.15579124248928902,
+          0.18730300498671282,
+          0.19117599691427306
+        ],
+        "wall_seconds": 8.6,
+        "warmup": 800
+      }
+    }
+  },
+  "meta": {
+    "hypotheses": {
+      "H1": {
+        "configs": [
+          "baseline",
+          "h1-softplus"
+        ],
+        "replication": "baseline-rep / h1-softplus-rep rerun the pair with seeds 10-13",
+        "statement": "The softplus-normalised Dirichlet mean (a smooth stand-in for the literal linear normalisation) improves gamma ESS and reduces divergences relative to the softmax link."
+      },
+      "H2": {
+        "configs": [
+          "baseline",
+          "h2-phi-per-programme"
+        ],
+        "statement": "One concentration per programme, mixed by usage (phi_eff[c] = sum_k U[c,k] phi_k), fixes the rejected PPC variance checks and keeps convergence, relative to one scalar phi."
+      },
+      "H3": {
+        "configs": [
+          "baseline",
+          "h3-alpha20",
+          "h3-gamma-sd025"
+        ],
+        "statement": "Tighter regularising priors (alpha0 = 20, or gamma_sd = 0.25) identify gamma and improve its ESS at acceptable cost in fit, relative to alpha0 = 1 and gamma_sd = 1."
+      },
+      "H4": {
+        "configs": [
+          "baseline",
+          "h4-fixed-u",
+          "h4b-fixed-u-posterior"
+        ],
+        "statement": "Fixing U removes 384 coordinates and improves H0 / gamma mixing, at a cost in calibration, relative to sampling U."
+      }
+    },
+    "panel": {
+      "n_batch": 0,
+      "n_cell_type": 8,
+      "n_cells": 128,
+      "n_donors": 8,
+      "n_genes": 32,
+      "n_programmes": 3,
+      "source": "Kang 2018 untreated controls"
+    },
+    "settings": {
+      "chains": 4,
+      "draws": 400,
+      "fake_chains": 2,
+      "maxdepth": 8,
+      "seed": 0,
+      "target_accept": 0.95,
+      "warmup": 800
+    }
+  }
+}

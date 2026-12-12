@@ -2,6 +2,99 @@
 
 use crate::error::DagError;
 
+/// Link of the Dirichlet mean `m0` to the linear predictor `v`.
+///
+/// `Softmax` is the model of record: `m0 = softmax(v)`. `Softplus` is the
+/// geometry experiment's alternative, `m0 = softplus(v) / sum softplus(v)`,
+/// a smooth stand-in for the literal linear normalisation `m0 = v_+ / sum v_+`
+/// (which is non-differentiable at zero and makes the Dirichlet density
+/// `-inf` whenever a component reaches the boundary).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum MeanLink {
+    /// `m0 = softmax(v)`.
+    #[default]
+    Softmax,
+    /// `m0 = softplus(v) / sum softplus(v)`.
+    Softplus,
+}
+
+/// Dispersion parameterisation of the negative-binomial likelihood.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Dispersion {
+    /// One concentration `phi` shared by every observation (the model of record).
+    #[default]
+    Scalar,
+    /// One concentration per programme, mixed by usage:
+    /// `phi_eff[c] = sum_k U[c,k] phi_k`, `phi_k = exp(log_phi + z_k)`,
+    /// `sum_k z_k = 0`, `z_free ~ Normal(0, phi_programme_sd^2)`.
+    PerProgramme,
+}
+
+/// Geometry options of the baseline model that are not part of the model of
+/// record. The default value reproduces the baseline exactly.
+#[derive(Clone, Debug, PartialEq)]
+pub struct BaselineOptions {
+    /// Link of the Dirichlet mean.
+    pub link: MeanLink,
+    /// Dispersion parameterisation.
+    pub dispersion: Dispersion,
+    /// When set, `U` is a fixed `n_cells x k` matrix (row-major, rows on the
+    /// simplex) instead of being sampled: the unconstrained vector loses the
+    /// `n_cells * (k - 1)` usage coordinates.
+    pub fixed_u: Option<Vec<f64>>,
+    /// Prior sd of the centred log-dispersion contrasts `z_k`.
+    pub phi_programme_sd: f64,
+}
+
+impl Default for BaselineOptions {
+    fn default() -> Self {
+        Self {
+            link: MeanLink::Softmax,
+            dispersion: Dispersion::Scalar,
+            fixed_u: None,
+            phi_programme_sd: 0.5,
+        }
+    }
+}
+
+impl BaselineOptions {
+    /// Validate the options against the data shape.
+    pub fn validate(&self, n_cells: usize, n_programmes: usize) -> Result<(), DagError> {
+        if let Some(u) = &self.fixed_u {
+            if u.len() != n_cells * n_programmes {
+                return Err(DagError::Data(format!(
+                    "fixed_u has {} entries, expected {} (n_cells x n_programmes)",
+                    u.len(),
+                    n_cells * n_programmes
+                )));
+            }
+            if u.iter().any(|&v| !v.is_finite() || v < 0.0) {
+                return Err(DagError::Data(
+                    "fixed_u entries must be finite and non-negative".to_string(),
+                ));
+            }
+            for cell in 0..n_cells {
+                let sum: f64 = u[cell * n_programmes..(cell + 1) * n_programmes]
+                    .iter()
+                    .sum();
+                if (sum - 1.0).abs() > 1e-8 {
+                    return Err(DagError::Data(format!(
+                        "fixed_u row {cell} sums to {sum}, expected 1"
+                    )));
+                }
+            }
+        }
+        if self.dispersion == Dispersion::PerProgramme
+            && !(self.phi_programme_sd.is_finite() && self.phi_programme_sd > 0.0)
+        {
+            return Err(DagError::Data(
+                "phi_programme_sd must be positive and finite".to_string(),
+            ));
+        }
+        Ok(())
+    }
+}
+
 /// Fixed prior hyper-parameters of the baseline programme model.
 ///
 /// The values are deliberately weakly informative: the Dirichlet

@@ -43,6 +43,9 @@ impl Default for SampleSettings {
 pub struct BaselineSampleOutput {
     /// Post-warmup draws.
     pub draws: Vec<BaselineParams>,
+    /// Per-draw programme concentrations `phi_k` (all equal to `phi` when the
+    /// dispersion is scalar).
+    pub phi_programme: Vec<Vec<f64>>,
     /// Per-draw divergence flag.
     pub diverging: Vec<bool>,
     /// Number of divergent transitions in the kept draws.
@@ -143,6 +146,7 @@ impl<A: AnnotationTerm> BaselineModel<A> {
         }
 
         let mut draws = Vec::with_capacity(settings.draws);
+        let mut phi_programme = Vec::with_capacity(settings.draws);
         let mut diverging = Vec::with_capacity(settings.draws);
         let mut divergences = 0;
         let mut step_size = f64::NAN;
@@ -157,13 +161,26 @@ impl<A: AnnotationTerm> BaselineModel<A> {
                 divergences += 1;
             }
             diverging.push(progress.diverging);
-            draws.push(
-                self.constrain(&position)
-                    .map_err(|e| DagError::Sampler(e.to_string()))?,
-            );
+            let params = self
+                .constrain(&position)
+                .map_err(|e| DagError::Sampler(e.to_string()))?;
+            if self.options().dispersion == crate::params::Dispersion::PerProgramme {
+                let l = self.layout();
+                let free = &position[l.phi_prog..l.phi_prog + self.phi_programme_dim()];
+                let z = Self::expand_sum_zero(free, self.data().n_programmes());
+                phi_programme.push(
+                    z.iter()
+                        .map(|zi| (position[l.log_phi] + zi).exp())
+                        .collect(),
+                );
+            } else {
+                phi_programme.push(vec![params.phi; self.data().n_programmes()]);
+            }
+            draws.push(params);
         }
         Ok(BaselineSampleOutput {
             draws,
+            phi_programme,
             diverging,
             divergences,
             step_size,

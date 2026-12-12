@@ -13,5 +13,5 @@ pub use annotation::{AnnotationTerm, AnyAnnotation, DenseAnnotation, NoAnnotatio
 pub use data::BaselineData;
 pub use error::DagError;
 pub use model::BaselineModel;
-pub use params::{BaselineParams, BaselinePrior};
+pub use params::{BaselineOptions, BaselineParams, BaselinePrior, Dispersion, MeanLink};
 pub use sampler::{BaselineSampleOutput, SampleSettings};
