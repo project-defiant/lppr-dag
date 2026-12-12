@@ -8,6 +8,7 @@ from lppr_dag.model import (
     FitConfig,
     NovelPriors,
     fit_map,
+    initial_state_from_residual,
     model_from_arrays,
     posterior_inclusion,
 )
@@ -101,6 +102,86 @@ def test_fit_is_deterministic_for_a_fixed_start() -> None:
 
     np.testing.assert_array_equal(first.state.a, second.state.a)
     assert first.logp == second.logp
+
+
+def _hard_problem():
+    """Three correlated novel programmes: the harder H2 configuration."""
+    rng = np.random.default_rng(8)
+    n_genes = 30
+    h0 = np.zeros((2, n_genes))
+    h0[0, 0:10] = rng.gamma(2.0, 1.0, 10)
+    h0[1, 5:15] = rng.gamma(2.0, 1.0, 10)
+    d_h = np.zeros((3, n_genes))
+    d_h[0, 15:20] = rng.gamma(2.0, 1.0, 5)
+    d_h[1, 17:22] = 0.6 * rng.gamma(2.0, 1.0, 5)
+    d_h[2, 24:28] = 0.25 * rng.gamma(2.0, 1.0, 4)
+    priors = NovelPriors(phi_log_mean=np.log(10.0), phi_log_sd=0.25)
+    return simulate_novel(
+        rng,
+        h0=h0,
+        d_h=d_h,
+        n_cells=160,
+        n_treated=140,
+        n_types=2,
+        phi=10.0,
+    ), priors
+
+
+def test_fit_recovers_the_dispersion_with_a_tight_prior() -> None:
+    # The truth has phi = 10.  A shared step size across parameter blocks
+    # used to stop the optimiser at phi ~ 2 with a large gradient left.
+    sim, priors = _hard_problem()
+    model = model_from_arrays(
+        residual=sim.residual,
+        size_factor=sim.size_factor,
+        treated=sim.treated,
+        h0=sim.h0,
+        n_novel=3,
+        n_types=sim.n_types,
+        priors=priors,
+    )
+    result = fit_map(
+        model,
+        sim.initial_state(np.random.default_rng(0), scale=0.3),
+        sim.cell_type,
+        sim.baseline_usage,
+        np.ones_like(sim.d_h, dtype=bool),
+        FitConfig(max_iter=400),
+    )
+    assert 5.0 < result.state.phi < 20.0, result.state.phi
+
+
+def test_zero_baseline_programmes_are_allowed() -> None:
+    sim = _problem(seed=6)
+    h0 = np.zeros((0, sim.h0.shape[1]))
+    model = model_from_arrays(
+        residual=sim.residual,
+        size_factor=sim.size_factor,
+        treated=sim.treated,
+        h0=h0,
+        n_novel=1,
+        n_types=sim.n_types,
+        priors=sim.priors,
+    )
+    init = initial_state_from_residual(
+        sim.residual,
+        sim.treated,
+        h0,
+        1,
+        sim.n_types,
+        np.random.default_rng(0),
+        scale=0.1,
+    )
+    baseline_usage = np.zeros((sim.residual.shape[0], 0))
+    result = fit_map(
+        model,
+        init,
+        sim.cell_type,
+        baseline_usage,
+        np.ones((1, sim.residual.shape[1]), dtype=bool),
+        FitConfig(max_iter=25),
+    )
+    assert np.isfinite(result.logp)
 
 
 def test_infeasible_start_is_rejected() -> None:
