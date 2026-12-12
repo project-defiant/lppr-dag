@@ -1,0 +1,21 @@
+# Build artifacts of the LaTeX compilation.
+# The generated tables/ and reports/ are NOT ignored: they are committed so
+# the manuscript builds from a checkout without the experiment worktrees.
+*.aux
+*.bbl
+*.blg
+*.log
+*.out
+*.toc
+*.lof
+*.lot
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.brf
+manuscript.pdf
+supplementary.pdf
+
+# Python bytecode from the collector and its tests.
+__pycache__/
+*.pyc

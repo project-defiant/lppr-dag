@@ -1,0 +1,56 @@
+% ================================================================
+% Supplementary Information body.
+% ================================================================
+
+\section{Supplementary methods}
+
+\subsection{Experiment results schema}
+
+Every experiment records its findings in \texttt{results.json}. The schema is
+versioned and machine-readable
+(\texttt{manuscript/scripts/results.schema.json}) and documented in
+\texttt{manuscript/docs/results-schema.md}. At the top level a file carries
+the experiment id, an optional family (\texttt{E1}, \texttt{E2} or
+\texttt{E3}), an optional title, and a non-empty array of records. Each record
+is one metric:
+
+\begin{center}
+\small
+\begin{tabular}{@{}llp{0.52\textwidth}@{}}
+\toprule
+Field & Required & Meaning \\
+\midrule
+\texttt{hypothesis} & yes & hypothesis id, e.g. \texttt{H1} \\
+\texttt{metric}     & yes & metric name, e.g. \texttt{rhat\_max} \\
+\texttt{value}      & yes & number or string, printed exactly as written \\
+\texttt{verdict}    & yes & one-line verdict (\texttt{supported}, \texttt{refuted}, \texttt{inconclusive}, \texttt{mixed}) \\
+\texttt{config}     & no  & configuration that produced the metric \\
+\texttt{statement}  & no  & one-line statement of the hypothesis \\
+\texttt{unit}       & no  & unit of the value \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Collection workflow}
+
+\texttt{manuscript/scripts/collect\_results.py} scans
+\texttt{experiments/*/results.json}, validates each file, and writes
+\texttt{manuscript/tables/}: one table per experiment, one aggregate table per
+family, and an index. It also converts each \texttt{report.md} into
+\texttt{manuscript/reports/} and writes \texttt{reports/all.tex}, which this
+document includes. Missing experiments produce tables and reports whose
+caption and body say PLACEHOLDER or PENDING; invalid files produce an INVALID
+table quoting the validation error. No number in this document is written by
+hand.
+
+\section{Independent experiment reports}
+
+\input{reports/all}
+
+\section{Supplementary tables}
+
+\input{tables/index}
+
+\section{Experiments outside the E1--E3 families}
+
+\input{tables/other}

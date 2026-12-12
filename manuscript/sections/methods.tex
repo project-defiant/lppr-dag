@@ -1,0 +1,157 @@
+% ================================================================
+\section{Methods}
+% ================================================================
+
+\subsection{Overview and notation}
+
+LPPR-DAG models a single-cell count matrix $Y \in \mathbb{N}^{C \times G}$
+with $C$ cells and $G$ genes. Each cell $c$ carries a size factor $s_c$ (the
+offset), a donor label $d_c$, a cell-type label $t_c$, a perturbation label
+$p_c$ ($p_c = 0$ for control cells) and technical covariates $b_c$. A gene
+$\times$ term annotation matrix $A$ encodes Reactome pathway and Gene Ontology
+membership. The model explains the expected expression of a cell as a
+positive combination of baseline programmes, shared with all cells, and novel
+programmes, induced by perturbation:
+\begin{equation}
+  \label{eq:mean}
+  \begin{aligned}
+    Y_{cg} &\sim \text{NegBinomial}(s_c\,\mu_{cg}, \phi), \\
+    \mu_{cg} &= \sum_{k} U_{ck} H_{0,k g} + \sum_{l} V_{c l}\, dH_{l g},
+  \end{aligned}
+\end{equation}
+with the novel usage $V_{c,:} = 0$ whenever $p_c = 0$. The DAG that states
+these edges, and the conditional independences they imply, is the design
+authority for the model (\texttt{docs/dag.md}).
+
+\subsection{Baseline programmes from control cells}
+
+On control cells only the first term of Equation~\ref{eq:mean} is active. The
+baseline loadings and usage are
+\begin{equation}
+  \label{eq:baseline}
+  \begin{aligned}
+    U_{c,:} &\sim \text{Dirichlet}\bigl(\alpha_0\,\mathrm{softmax}(m_{c,:})\bigr),\\
+    m_{cj} &= \mu_{0j} + \gamma_{j,t_c} + \delta_{d_c,p_c,j} + b_c \cdot \zeta_{:,j}, \\
+    \log H_{0,k g} &= \phi_{0k} + \sum_a \psi_{0ka} A_{ga} + \epsilon_{0kg},
+  \end{aligned}
+\end{equation}
+with $\sum_k H_{0,k g} = 1$ for every gene (a column-L1 scale constraint) and
+a spike-and-slab prior on $\epsilon_{0kg}$. The Dirichlet keeps every usage
+draw on the simplex, so a check on degenerate usage is a check on the prior
+scale, not on validity.
+
+\subsection{Novel programmes}
+
+Perturbed cells add programmes that do not exist at baseline. The novel
+loadings are parameterised in the orthogonal complement of $H_0$,
+\begin{equation}
+  \label{eq:novel}
+  dH H_0^{\top} = 0,
+  \qquad
+  \log dH_{l g} = \phi_{1l} + \sum_a \psi_{1la} A_{ga} + \epsilon_{1lg},
+\end{equation}
+with a point-mass spike-and-slab on $\epsilon_{1lg}$ and hard-EM indicator
+updates. The novel usage follows a Dirichlet whose mean regresses on cell
+type, donor $\times$ perturbation and, optionally, the baseline usage
+$U_{c,:}$, the LPPR level-1 mechanism:
+\begin{equation}
+  \label{eq:novelusage}
+  V_{c,:} \sim \text{Dirichlet}\bigl(\alpha_1\,\mathrm{softmax}(n_{c,:})\bigr),
+  \qquad
+  n_{c l} = \nu_{0l} + \gamma_{1 l,t_c} + \delta_{1 d_c,p_c,l} + U_{c,:}\cdot \beta_{:,l}.
+\end{equation}
+Orthogonality and the novelty prior together resolve the rotation between
+$[H_0\ dH]$ and $[U\ V]$; sequential NMF on the residual is retained as the
+fast baseline. The residual itself is the NNLS projection of treated cells on
+$H_0$, with error propagation from the projection.
+
+\subsection{Structured effects on usage}
+
+The usage regression is the LPPR level-1 model reused: perturbation, donor
+and cell type act on the compositional mean, with partial pooling of donors,
+\begin{equation}
+  \label{eq:delta}
+  \delta_{g,k} \sim \mathrm{Normal}(0, \tau_d^2),
+  \qquad
+  \tau_d \sim \mathrm{HalfNormal}(0.5),
+\end{equation}
+where $g$ indexes donor $\times$ perturbation groups. $\delta$ is separable
+from the cell-type effect $\gamma$ only when every donor contains every cell
+type; otherwise $\gamma$ is free only on marker pairs. The DAG makes this
+condition explicit rather than leaving it to the fit.
+
+\subsection{Annotation priors and the confounding guard}
+
+The annotation matrix $A$ is built from Reactome\cite{reactome2022} and Gene
+Ontology\cite{go2000} releases pinned by URL and checksum, mapped to the
+frozen gene order through HGNC symbols, filtered to terms of 5--500 genes
+after alignment, and deduplicated by identical aligned gene sets. Each
+programme's weights $\psi_a$ use a Bernoulli inclusion indicator with a
+Gaussian slab, so a term can be excluded exactly rather than merely shrunk.
+This is the same sparse-selection principle that underlies SuSiE in
+fine-mapping\cite{susie2020}, applied to gene-set membership instead of
+variants.
+
+Two broad terms, mitochondrion and ribosome, are always included as guard
+columns, are never reported, and every candidate column is residualised
+against them before sampling. A term that is a subset of a guard therefore
+has no variation left and cannot be reported as enriched, while a partially
+overlapping term is judged on the part the guards do not explain. When $A$
+has more than \texttt{max\_terms} columns, the columns with the largest
+marginal association, plus all guards, are kept and exact sampling is done on
+that subset; the number screened out is recorded.
+
+\subsection{Identifiability}
+
+The DAG implies three exact gauge directions, which are removed from the
+target with finite-difference-checked gradients: the residual columns
+$\epsilon_0$ sum to zero per gene; $\gamma$ is double-centred; and $\mu_0$ and
+$\phi_0$ sum to zero. Programme labels are exchangeable, so every R-hat is
+computed after sorting programmes by a label-invariant summary. What remains
+after the gauges is the genuine weak identifiability of $\gamma$ in the
+baseline model, where $U$ is free per cell and the cell-type effect enters
+only through the Dirichlet mean; it is recovered when the usage prior is
+tight and shrinks towards zero otherwise.
+
+\subsection{Inference and implementation}
+
+The density and its analytic gradient are implemented in Rust
+(\texttt{crates/dag-core}, \texttt{crates/lppr-core}) and sampled with the
+No-U-Turn Sampler\cite{nuts2014} through \texttt{nuts-rs}\cite{nutsrs}. A PyO3
+extension exposes the kernels to Python as \texttt{lppr\_dag.\_core}, and a
+NumPyro reference implementation cross-checks the Rust density on the same
+inputs. Tests cover gradient correctness by finite differences, planted-truth
+recovery, and the sampler diagnostics; the Python suite additionally covers
+the data loading, the workflow gate and the projection.
+
+\subsection{Bayesian workflow gate}
+
+Every model change passes the seven-step gate of
+Gelman et al.\ \cite{gelman2013}: prior predictive checks, fake-data recovery,
+simulation-based calibration, posterior predictive checks, sampler
+diagnostics, exact leave-one-out or leave-one-group-out comparison, and prior
+sensitivity. A step that cannot be run in this environment is recorded as
+NOT RUN with its reason, never silently skipped. The gate records live in
+\texttt{docs/bayesian-workflow.md}, \texttt{docs/bayesian-workflow.json} and
+\texttt{docs/loo.json}.
+
+\subsection{Data}
+
+Control cells are prepared from public datasets: K562 and Kang cells for the
+baseline programmes\cite{kang2018}, and sci-Plex for chemical
+perturbations\cite{sciplex2020}, with the harmonised perturbation collections
+of scPerturb\cite{scperturb2024} as the reference for format and metadata.
+Data stays out of git. No individual-level genetic data is reported.
+
+\subsection{Results collection and reproducibility}
+
+Each experiment writes \texttt{results.json} with one record per metric:
+experiment id, hypothesis id, metric, value, configuration and verdict. The
+schema is versioned (\texttt{manuscript/scripts/results.schema.json}) and
+documented (\texttt{manuscript/docs/results-schema.md}).
+\texttt{manuscript/scripts/collect\_results.py} validates every file, renders
+one LaTeX table per experiment and per family, converts each
+\texttt{report.md} into an independent supplementary section, and emits
+visibly marked placeholders for experiments that have not landed. The script
+never invents a number: an invalid file is rendered as INVALID with its
+validation error, and a missing family is rendered as PLACEHOLDER.
