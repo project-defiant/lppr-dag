@@ -8,7 +8,17 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from lppr_dag.annotations import parse_gaf, parse_go_obo, parse_reactome
+from lppr_dag.annotations import (
+    GeneOrder,
+    GOTerm,
+    ReactomeTerm,
+    go_term_genes,
+    parse_gaf,
+    parse_go_obo,
+    parse_reactome,
+    reactome_term_genes,
+    symbol_to_ensembl,
+)
 
 
 REACTOME_TEXT = """\
@@ -93,3 +103,95 @@ def test_parse_gaf_filters_human_and_not_qualifiers(tmp_path: Path) -> None:
 
     assert annotations["GO:0007049"] == {"TP53", "MDM2"}
     assert annotations["GO:0006915"] == {"CDK1"}
+
+
+def test_symbol_to_ensembl_maps_gene_order_symbols() -> None:
+    order = GeneOrder(
+        gene_ids=("ENSG1", "ENSG2", "ENSG3"),
+        gene_names=("TP53", "TP53", "MDM2"),
+    )
+
+    mapping = symbol_to_ensembl(order)
+
+    assert mapping["TP53"] == frozenset({"ENSG1", "ENSG2"})
+    assert mapping["MDM2"] == frozenset({"ENSG3"})
+
+
+def test_symbol_to_ensembl_uses_hgnc_when_given(tmp_path: Path) -> None:
+    order = GeneOrder(gene_ids=("ENSG1", "ENSG2"), gene_names=("OLD1", "OLD2"))
+    hgnc = tmp_path / "hgnc_complete_set.txt"
+    hgnc.write_text(
+        "hgnc_id\tsymbol\tensembl_gene_id\n"
+        "HGNC:1\tNEW1\tENSG1\n"
+        "HGNC:2\tNEW2\tENSG_NOT_IN_ORDER\n"
+    )
+
+    mapping = symbol_to_ensembl(order, hgnc)
+
+    assert mapping["NEW1"] == frozenset({"ENSG1"})
+    assert "NEW2" not in mapping
+
+
+def test_go_term_genes_maps_symbols_filters_namespaces_and_drops_ambiguity() -> None:
+    go_terms = {
+        "GO:1": GOTerm("GO:1", "cell cycle", "biological_process"),
+        "GO:2": GOTerm("GO:2", "mitochondrion", "cellular_component"),
+        "GO:3": GOTerm("GO:3", "obsolete", "biological_process", obsolete=True),
+    }
+    annotations = {
+        "GO:1": {"TP53", "UNKNOWN", "AMBIG"},
+        "GO:2": {"MDM2"},
+        "GO:3": {"TP53"},
+    }
+    symbol_map = {
+        "TP53": frozenset({"E1"}),
+        "AMBIG": frozenset({"E2", "E3"}),
+        "MDM2": frozenset({"E4"}),
+    }
+
+    terms = {
+        term.term_id: term
+        for term in go_term_genes(
+            annotations,
+            go_terms,
+            symbol_map,
+            namespaces=("biological_process",),
+        )
+    }
+
+    assert set(terms) == {"GO:1"}
+    assert terms["GO:1"].genes == frozenset({"E1"})
+    assert terms["GO:1"].source == "go"
+    assert terms["GO:1"].aspect == "biological_process"
+
+
+def test_go_term_genes_propagates_annotations_to_ancestors() -> None:
+    go_terms = {
+        "GO:child": GOTerm("GO:child", "child", "biological_process", is_a=("GO:parent",)),
+        "GO:parent": GOTerm("GO:parent", "parent", "biological_process", is_a=("GO:root",)),
+        "GO:root": GOTerm("GO:root", "root", "biological_process"),
+    }
+    annotations = {"GO:child": {"TP53"}}
+    symbol_map = {"TP53": frozenset({"E1"})}
+
+    direct = {t.term_id: t for t in go_term_genes(annotations, go_terms, symbol_map)}
+    propagated = {
+        t.term_id: t
+        for t in go_term_genes(annotations, go_terms, symbol_map, propagate=True)
+    }
+
+    assert set(direct) == {"GO:child"}
+    assert propagated["GO:parent"].genes == frozenset({"E1"})
+    assert propagated["GO:root"].genes == frozenset({"E1"})
+
+
+def test_reactome_term_genes_adapter() -> None:
+    reactome = {"R-HSA-1": ReactomeTerm("R-HSA-1", "Path", frozenset({"E1", "E2"}))}
+
+    terms = list(reactome_term_genes(reactome))
+
+    assert len(terms) == 1
+    assert terms[0].term_id == "R-HSA-1"
+    assert terms[0].source == "reactome"
+    assert terms[0].genes == frozenset({"E1", "E2"})
+    assert terms[0].aspect is None

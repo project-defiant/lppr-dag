@@ -40,10 +40,13 @@ __all__ = [
     "ReactomeTerm",
     "TermGenes",
     "build_annotation_matrix",
+    "go_term_genes",
     "parse_gaf",
     "parse_go_obo",
     "parse_reactome",
+    "reactome_term_genes",
     "read_gene_order",
+    "symbol_to_ensembl",
 ]
 
 
@@ -260,6 +263,133 @@ def read_gene_order(path: Path | str) -> GeneOrder:
     if not gene_ids:
         raise ValueError(f"{path}: empty gene order")
     return GeneOrder(gene_ids=tuple(gene_ids), gene_names=tuple(gene_names))
+
+
+# ---------------------------------------------------------------------------
+# Symbol mapping and term adapters
+# ---------------------------------------------------------------------------
+
+
+def symbol_to_ensembl(
+    gene_order: GeneOrder,
+    hgnc_path: Path | str | None = None,
+) -> dict[str, frozenset[str]]:
+    """Map gene symbols to frozen-order Ensembl ids.
+
+    Symbols come from the gene-order file itself and, when ``hgnc_path`` is
+    given, from the approved ``symbol`` column of the HGNC complete set.
+    Only Ensembl ids present in the frozen order are kept.  A symbol can map
+    to several ids (duplicated or retired symbols); callers must decide how
+    to treat that ambiguity rather than silently picking one.
+    """
+    allowed = set(gene_order.gene_ids)
+    mapping: dict[str, set[str]] = {}
+    for gene_id, name in zip(gene_order.gene_ids, gene_order.gene_names):
+        if name:
+            mapping.setdefault(name, set()).add(gene_id)
+    if hgnc_path is not None:
+        with Path(hgnc_path).open("r", encoding="utf-8", newline="") as handle:
+            reader = csv.DictReader(handle, delimiter="\t")
+            if reader.fieldnames is None or "symbol" not in reader.fieldnames:
+                raise ValueError(f"{hgnc_path}: expected a TSV header containing 'symbol'")
+            has_ensembl = "ensembl_gene_id" in reader.fieldnames
+            if not has_ensembl:
+                raise ValueError(f"{hgnc_path}: expected an 'ensembl_gene_id' column")
+            for row in reader:
+                symbol = (row.get("symbol") or "").strip()
+                gene_id = (row.get("ensembl_gene_id") or "").strip()
+                if symbol and gene_id in allowed:
+                    mapping.setdefault(symbol, set()).add(gene_id)
+    return {symbol: frozenset(ids) for symbol, ids in mapping.items()}
+
+
+def reactome_term_genes(terms: Mapping[str, ReactomeTerm]) -> Iterator[TermGenes]:
+    """Adapt parsed Reactome pathways to :class:`TermGenes`."""
+    for term in terms.values():
+        yield TermGenes(
+            term_id=term.term_id,
+            name=term.name,
+            genes=term.genes,
+            source="reactome",
+        )
+
+
+def _ancestor_map(go_terms: Mapping[str, GOTerm]) -> dict[str, frozenset[str]]:
+    """Transitive ``is_a`` ancestors for every non-obsolete GO term."""
+    cache: dict[str, frozenset[str]] = {}
+
+    def ancestors(term_id: str, stack: frozenset[str] = frozenset()) -> frozenset[str]:
+        if term_id in cache:
+            return cache[term_id]
+        if term_id in stack or term_id not in go_terms:
+            return frozenset()
+        found: set[str] = set()
+        for parent in go_terms[term_id].is_a:
+            if parent in go_terms and not go_terms[parent].obsolete:
+                found.add(parent)
+                found.update(ancestors(parent, stack | {term_id}))
+        cache[term_id] = frozenset(found)
+        return cache[term_id]
+
+    for term_id in go_terms:
+        ancestors(term_id)
+    return cache
+
+
+def go_term_genes(
+    annotations: Mapping[str, set[str]],
+    go_terms: Mapping[str, GOTerm],
+    symbol_map: Mapping[str, frozenset[str]],
+    *,
+    namespaces: Iterable[str] | None = None,
+    propagate: bool = False,
+) -> Iterator[TermGenes]:
+    """Adapt GAF annotations to :class:`TermGenes`.
+
+    ``annotations`` is ``GO id -> gene symbols`` (as returned by
+    :func:`parse_gaf`), ``go_terms`` supplies names/namespaces/``is_a`` and
+    ``symbol_map`` maps symbols to frozen-order Ensembl ids.  Symbols that map
+    to zero or several Ensembl ids are dropped: guessing would silently move
+    annotations between genes.
+
+    ``namespaces`` restricts to GO namespaces (for example only
+    ``biological_process``); ``None`` keeps all three aspects.  With
+    ``propagate=True`` each annotation is also assigned to all transitive
+    ``is_a`` ancestors.
+    """
+    allowed_namespaces = None if namespaces is None else frozenset(namespaces)
+    alt_to_primary = {
+        alt: term.term_id for term in go_terms.values() for alt in term.alt_ids
+    }
+    parent_genes: dict[str, set[str]] = {}
+    for raw_id, symbols in annotations.items():
+        term_id = alt_to_primary.get(raw_id, raw_id)
+        term = go_terms.get(term_id)
+        if term is None or term.obsolete:
+            continue
+        if allowed_namespaces is not None and term.namespace not in allowed_namespaces:
+            continue
+        genes = parent_genes.setdefault(term_id, set())
+        for symbol in symbols:
+            ids = symbol_map.get(symbol)
+            if ids is not None and len(ids) == 1:
+                genes.update(ids)
+    if propagate:
+        ancestors = _ancestor_map(go_terms)
+        for term_id in list(parent_genes):
+            for ancestor in ancestors.get(term_id, frozenset()):
+                parent_genes.setdefault(ancestor, set()).update(parent_genes[term_id])
+    for term_id in sorted(parent_genes):
+        genes = parent_genes[term_id]
+        term = go_terms[term_id]
+        if genes and not term.obsolete:
+            yield TermGenes(
+                term_id=term_id,
+                name=term.name,
+                genes=frozenset(genes),
+                source="go",
+                aspect=term.namespace,
+            )
 
 
 # ---------------------------------------------------------------------------
