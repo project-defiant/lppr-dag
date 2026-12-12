@@ -622,3 +622,102 @@ The statistically natural choice is per-gene; the cheapest useful step is
 per-programme. The alternative in `docs/dag.md` section 7 - a Poisson
 likelihood with a cell-level random effect - moves the overdispersion into the
 latent scale instead and is a larger model change.
+
+## Geometry experiments (E1): options, not forks
+
+The E1 exploration compares geometry and prior variants of the baseline model.
+The choices below keep the comparison honest and the model of record intact.
+The results are in `experiments/e1-geometry/report.md`.
+
+## 12. One option struct, defaulting to the model of record
+
+**Decision.** `BaselineOptions` carries the experimental switches
+(`MeanLink`, `Dispersion`, `fixed_u`, `phi_programme_sd`);
+`BaselineModel::new` uses `BaselineOptions::default()` and
+`new_with_options` takes them explicitly. The default value is bit-identical
+to the previous model (a test pins `new` and `new_with_options(default)` at
+the same `logp`).
+
+**Why.** A branch per hypothesis would fork the density and the gradient into
+copies that drift; one parameterised implementation keeps every variant on the
+same gauge-fixed coordinates and lets the finite-difference test cover all of
+them.
+
+**Consequence.** The unconstrained vector changes shape with the options
+(`u` disappears when `U` is fixed, `phi_prog` appears for per-programme
+dispersion); the layout struct is the single place that knows the offsets, and
+`sample_prior` reads them instead of counting blocks by hand.
+
+## 13. Softplus-normalised link as the stand-in for the linear-normalised mean
+
+**Context.** H1 asks for the softmax link against a "linear-normalised mean".
+
+**Decision.** The alternative is `m0 = softplus(v) / sum softplus(v)`, not the
+literal `m0 = relu(v) / sum relu(v)`.
+
+**Why.** The literal linear normalisation is not differentiable at zero, and
+whenever a component reaches zero the Dirichlet concentration is zero, so the
+usage density is exactly `-inf` on the boundary: the posterior is singular and
+NUTS cannot even validate an initial position. Softplus has the same "linear
+normalisation" character (it normalises a positive transform of `v` rather
+than exponentiating) but is smooth and strictly positive, so the hypothesis is
+actually testable. Its tail is the real geometric difference: softmax
+saturates (the gradient vanishes as `v` grows), softplus stays linear.
+
+**Consequence.** The comparison tests the tail behaviour of the mean link,
+not the boundary pathology of the relu version - and the boundary pathology is
+recorded in the report as the reason the literal variant was not run.
+
+## 14. Per-programme dispersion is a usage-weighted mixture
+
+**Decision.** With `Dispersion::PerProgramme`,
+`phi_k = exp(log_phi + z_k)`, `sum_k z_k = 0`, `z_free ~ Normal(0, 0.5^2)`,
+and the concentration of cell `c` is `phi_eff[c] = sum_k U[c,k] phi_k`.
+
+**Why.** A programme is a distribution over genes, so the natural reading of
+"a dispersion per programme" is that a cell's dispersion is the mixture of the
+programme dispersions with the cell's usage as the weights. It keeps `phi_eff`
+a single positive number per cell (the negative binomial takes one
+concentration per observation), reduces to the scalar when all `phi_k` are
+equal, and costs only `k - 1 = 2` coordinates. Alternatives (per-gene `phi_g`,
+or H0-responsibility weights) are recorded in the report.
+
+**Consequence.** `phi_eff` depends on `U`, so the gradient of `phi_k` chains
+back into the usage block, and the sampler reports `phi_programme` per draw
+(all equal to `phi` for the scalar model) so the PPC can rebuild the
+per-observation concentration.
+
+## 15. Fixed U keeps the Dirichlet usage prior
+
+**Decision.** `fixed_u` removes the usage block from the sampled coordinates
+but keeps `U[c,:] ~ Dirichlet(alpha0 * m0[c,:])` in the target. The value is
+taken from the per-cell NNLS projection of the counts onto the posterior-mean
+H0 of a pilot baseline run, floored at `1e-8` and renormalised.
+
+**Why.** Dropping the prior would silently change the model more than "U is
+not sampled" (gamma would lose the only path by which it enters, and the
+target would no longer be the marginal of the baseline at fixed U). Keeping it
+makes the variant exactly "the baseline posterior conditioned on U = u_hat".
+The floor is needed because the Dirichlet density is `-inf` on the simplex
+boundary and NNLS returns exact zeros.
+
+**Consequence.** Gamma in this variant is informed by the usage prior only,
+which is precisely the fit-versus-calibration trade-off the hypothesis asks
+about.
+
+## 16. Variants are cross-checked against the NumPy reference, not NumPyro
+
+**Decision.** `reference.reference_logp` gains the same keyword options
+(`link`, `dispersion`, `fixed_u`, `phi_programme_sd`) and
+`tests/test_geometry.py` compares the Rust density with it at random points;
+the NumPyro model in `reference.numpyro_model` stays the model of record.
+
+**Why.** The NumPy implementation is the independent second implementation
+that catches a wrong density; mirroring every experimental switch into the
+NumPyro transcription as well would double the work for variants that are not
+candidates for the model of record. The Rust finite-difference tests cover
+the gradients of every variant.
+
+**Consequence.** A variant promoted to the model of record must also be added
+to `numpyro_model` and re-pass the workflow gate.
+
