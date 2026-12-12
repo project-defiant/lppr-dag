@@ -158,3 +158,28 @@ NumPy implementation at `1e-10`; JAX defaults to 32-bit floats, which agree
 only to about `1e-6`.
 
 **Consequence.** MCMC is somewhat slower, but the validation is meaningful.
+
+## 11. One dispersion parameter, and what a per-programme or per-gene one costs
+
+**Decision.** A single negative-binomial concentration `phi` is shared by all
+genes and programmes.
+
+**Why.** The design writes `phi` without an index, and one scalar keeps the
+geometry simple: `phi` is a global scale that does not compete with the
+loadings.
+
+**Consequence.** A scalar dispersion cannot represent gene-specific
+overdispersion. In the recorded PPC runs the mean and variance checks of some
+groups are rejected (see `docs/bayesian-workflow.md`), and the rejected checks
+are exactly the ones sensitive to the variance-to-mean relation.
+
+**What a wider dispersion would cost.** A per-programme `phi_k` adds `k`
+coordinates to the NUTS target (cheap, `k = 3` here) but only separates
+programmes, not genes. A per-gene `phi_g` adds `g` coordinates (32 in the panel,
+8,248 on the full data) and a digamma term per observation to the gradient;
+each `phi_g` is identified only from the within-gene variance, so the posterior
+gains `g` funnel-like directions that need non-centred parameterisation to mix.
+The statistically natural choice is per-gene; the cheapest useful step is
+per-programme. The alternative in `docs/dag.md` section 7 - a Poisson
+likelihood with a cell-level random effect - moves the overdispersion into the
+latent scale instead and is a larger model change.
