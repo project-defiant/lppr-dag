@@ -176,7 +176,7 @@ impl<A: AnnotationTerm> BaselineModel<A> {
     /// The softmax argument of a programme is unchanged by adding a constant
     /// to every entry, so the level of `mu0` (or `phi0`) is a gauge that the
     /// prior alone would pin. The last entry is minus the sum of the others.
-    fn expand_sum_zero(free: &[f64], n: usize) -> Vec<f64> {
+    pub(crate) fn expand_sum_zero(free: &[f64], n: usize) -> Vec<f64> {
         let mut out = vec![0.0; n];
         for (value, &f) in out.iter_mut().take(n.saturating_sub(1)).zip(free) {
             *value = f;
@@ -194,7 +194,7 @@ impl<A: AnnotationTerm> BaselineModel<A> {
     /// constant to a whole `gamma` column (absorbed by the softmax) or a
     /// whole row (absorbed by `mu0`), so the identifiable content is the
     /// interaction, of dimension `(k-1)(t-1)`.
-    fn expand_gamma(&self, free: &[f64]) -> Vec<f64> {
+    pub(crate) fn expand_gamma(&self, free: &[f64]) -> Vec<f64> {
         let k = self.data.n_programmes();
         let t = self.data.n_cell_type();
         let mut gamma = vec![0.0; k * t];

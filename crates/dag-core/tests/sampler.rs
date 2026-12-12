@@ -112,17 +112,51 @@ fn recovers_the_planted_loading_matrix() {
 }
 
 #[test]
-fn recovers_the_direction_of_the_cell_type_effect() {
-    let (model, _) = simulated();
+fn recovers_the_cell_type_effect_with_a_tight_usage_prior() {
+    // gamma only enters through the Dirichlet mean of U, so it is weakly
+    // identified when U is free per cell (alpha0 small). With a tight usage
+    // prior the planted cell-type effect must be recovered.
+    use dag_core::params::BaselinePrior;
+
+    let prior = BaselinePrior {
+        alpha0: 20.0,
+        ..BaselinePrior::default()
+    };
+    let template =
+        BaselineModel::new(dummy_data(vec![0.0; 12 * 8]), NoAnnotation, prior.clone()).unwrap();
+    let planted = template.sample_prior(9);
+    let counts = template.simulate_counts(&planted, 42);
+    let model = BaselineModel::new(dummy_data(counts), NoAnnotation, prior).unwrap();
     let out = model.sample(&settings()).unwrap();
-    // gamma[0, type1] - gamma[0, type0] is planted at -3 and the same
-    // contrast for programme 1 at +3, so their difference is negative.
-    let mut contrast = 0.0;
+    let k = 2;
+    let t = 2;
+    let mut post = vec![0.0; k * t];
     for draw in &out.draws {
-        contrast += (draw.gamma[1] - draw.gamma[0] - (draw.gamma[3] - draw.gamma[2]))
-            / out.draws.len() as f64;
+        for (i, value) in post.iter_mut().enumerate().take(k * t) {
+            *value += draw.gamma[i] / out.draws.len() as f64;
+        }
     }
-    assert!(contrast < 0.0, "contrast = {contrast}");
+    let post = double_centre(&post, k, t);
+    let truth = double_centre(&planted.gamma, k, t);
+    // Programme labels are exchangeable: score the best of the two orders.
+    let swapped: Vec<f64> = (0..k * t)
+        .map(|i| post[((k - 1 - i / t) * t) + i % t])
+        .collect();
+    let score = cosine(&post, &truth).max(cosine(&swapped, &truth));
+    assert!(score > 0.7, "gamma contrast cosine = {score}");
+}
+
+fn double_centre(values: &[f64], k: usize, t: usize) -> Vec<f64> {
+    let row_mean: Vec<f64> = (0..k)
+        .map(|j| (0..t).map(|ct| values[j * t + ct]).sum::<f64>() / t as f64)
+        .collect();
+    let col_mean: Vec<f64> = (0..t)
+        .map(|ct| (0..k).map(|j| values[j * t + ct]).sum::<f64>() / k as f64)
+        .collect();
+    let total: f64 = values.iter().sum::<f64>() / (k * t) as f64;
+    (0..k * t)
+        .map(|i| values[i] - row_mean[i / t] - col_mean[i % t] + total)
+        .collect()
 }
 
 fn cosine(a: &[f64], b: &[f64]) -> f64 {

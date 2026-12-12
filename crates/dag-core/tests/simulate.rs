@@ -113,3 +113,46 @@ fn simulated_counts_are_finite_under_the_model() {
     let lp = fit.logp(&fit.init()).unwrap();
     assert!(lp.is_finite(), "logp = {lp}");
 }
+
+#[test]
+fn prior_usage_follows_the_dirichlet_mean() {
+    // With a large concentration the prior draw of U must hug m0, the
+    // softmax of the structured effects; an independent logit-normal draw
+    // would not.
+    use dag_core::params::BaselinePrior;
+
+    let template = model();
+    let data = template.data().clone();
+    let tight = BaselineModel::new(
+        data.clone(),
+        DenseAnnotation::new(vec![1.0, 0.0, 0.5, 0.5, 0.0, 1.0, 1.0, 0.0], 4, 2, 1.0).unwrap(),
+        BaselinePrior {
+            alpha0: 1000.0,
+            ..BaselinePrior::default()
+        },
+    )
+    .unwrap();
+    let params = tight.sample_prior(5);
+    let k = data.n_programmes();
+    let t = data.n_cell_type();
+    let b = data.n_batch();
+    for cell in 0..data.n_cells() {
+        let mut v = vec![0.0; k];
+        for (j, value) in v.iter_mut().enumerate() {
+            *value = params.mu0[j] + params.gamma[j * t + data.cell_type(cell)];
+            for batch in 0..b {
+                *value += data.batch(cell, batch) * params.zeta[j * b + batch];
+            }
+        }
+        let max = v.iter().cloned().fold(f64::NEG_INFINITY, f64::max);
+        let sum: f64 = v.iter().map(|x| (x - max).exp()).sum();
+        for (j, &value) in v.iter().enumerate() {
+            let m0 = (value - max).exp() / sum;
+            assert!(
+                (params.u[cell * k + j] - m0).abs() < 0.05,
+                "cell {cell} programme {j}: u={} m0={m0}",
+                params.u[cell * k + j]
+            );
+        }
+    }
+}

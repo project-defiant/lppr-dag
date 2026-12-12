@@ -299,9 +299,7 @@ def main() -> None:
     # 2. Fake data recovery of planted H0 and gamma.
     rng = np.random.default_rng(args.seed)
     planted = {
-        "u_free": rng.normal(0.8 * (rng.random((panel.n, panel.k - 1)) > 0.5), 0.3,
-                             (panel.n, panel.k - 1)),
-        "gamma": rng.normal(0.0, 0.4, (panel.k - 1, panel.t - 1)),
+        "gamma": rng.normal(0.0, 1.0, (panel.k - 1, panel.t - 1)),
         "zeta": np.zeros((panel.k, panel.b)),
         "mu0": np.zeros(panel.k - 1),
         "phi0": np.zeros(panel.k - 1),
@@ -309,6 +307,20 @@ def main() -> None:
         "eps0": rng.normal(0.0, 0.4, (panel.k - 1, panel.g)),
         "log_phi": np.array(np.log(8.0)),
     }
+    # U must come from the model's own prior given the planted effects,
+    # otherwise the planted U and gamma disagree and a "recovery" failure
+    # would only reflect that inconsistency.
+    v = (
+        expand_sum_zero(planted["mu0"], panel.k)[None, :]
+        + expand_gamma(planted["gamma"], panel.k, panel.t)[:, panel.cell_type].T
+    )
+    m0 = np.exp(v - v.max(axis=1, keepdims=True))
+    m0 /= m0.sum(axis=1, keepdims=True)
+    u = np.array(
+        [rng.dirichlet(np.clip(prior.alpha0 * row, 1e-8, None)) for row in m0]
+    )
+    u = np.clip(u, 1e-12, None)
+    planted["u_free"] = np.log(u[:, : panel.k - 1]) - np.log(u[:, panel.k - 1 :])
     for prog in range(panel.k - 1):
         planted["eps0"][prog, prog * (panel.g // panel.k) : (prog + 1) * (panel.g // panel.k)] += 2.0
     counts = simulate_counts(planted, panel, seed=args.seed)

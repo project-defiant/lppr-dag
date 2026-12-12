@@ -80,8 +80,9 @@ def default_records() -> list[StepRecord]:
             "SBC",
             "partial",
             "`scripts/run_baseline_diagnostics.py --sbc-sims`",
-            "Rank test harness exists; a small number of simulations is run, "
-            "not enough for a calibration claim.",
+            "Rank test harness exists; only a handful of simulations is run, "
+            "which has no power to detect miscalibration - no calibration "
+            "claim is made.",
         ),
         StepRecord(
             "PPC",
@@ -98,10 +99,12 @@ def default_records() -> list[StepRecord]:
         ),
         StepRecord(
             "Exact LOO",
-            "deferred",
-            "-",
-            "Exact leave-one-cell-out needs one refit per held-out cell; "
-            "deferred until the model is fast enough on the full panel.",
+            "partial",
+            "`scripts/run_loo.py`, `docs/loo.json`",
+            "Exact leave-one-cell-out on the synthetic panel (one refit per "
+            "cell, latent U integrated by Monte Carlo) and PSIS-LOO with "
+            "Pareto-k on the Kang panel; exact LOO on the real panel is "
+            "deferred because it needs one refit per held-out cell.",
         ),
         StepRecord(
             "Prior sensitivity",
