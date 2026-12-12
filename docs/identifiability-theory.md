@@ -216,11 +216,19 @@ space in `Delta Theta` has dimension `k (d - r)`; adding the `r` choices of
 `a` gives the count. The design shifts are exactly `a = 0`, dimension
 `1 + c` per programme because `dim ker A = 1 + c`.
 
-**Minimal constraint.** Pin `mu0 = 0` and one `gamma` and one `delta` entry
-per programme and component (`k (1 + 2c)` rows, redundant for `c > 1` but
-full rank on the null space), or use sum-to-zero contrasts per component.
-Marker anchoring (`gamma[j, t] = 0` outside the marker mask) is the
-structural-zero version used by the model. The Rust kernel
+**Minimal constraint.** The null space has dimension `r + k(1 + c)`, and a
+pin set is a gauge only if it has that many independent rows on it. A
+correct choice: pin all `d` parameters of one programme, which forces the
+shared softmax kernel to `a = 0` (applying `A` to that zero column gives
+`a`, and `a` is common to all programmes), and for every other programme
+require its parameter column to be orthogonal to the design null space `N`
+(`1 + c` rows each, `N^T N` invertible). Total
+`d + (1 + c)(k - 1) = r + k(1 + c)`. Pinning `mu0 = 0` plus one `gamma` and
+one `delta` entry per programme is **not** sufficient: for `k = 3`, `T = 2`,
+connected, it leaves two softmax directions alive (rank 13 of 15), and
+sum-to-zero contrasts of the same shape also leave two. Marker anchoring
+(`gamma[j, t] = 0` outside the marker mask) is the structural-zero version
+used by the model. The Rust kernel
 `crates/lppr-core/src/identifiability.rs` computes the rank and null
 dimension of the same design for the structural stage; this proposition is
 the softmax-level statement of that count.
@@ -327,8 +335,8 @@ tests/test_identifiability_theory.py`).
 | loading rotation `GL(m)` | `C = G = 5` | 25 | 25 | `m^2 = 25` | 25 pins -> 50 = all |
 | orthogonality | `k = 3, l = 2` | 25 | 25 | exact gauge 13, cross 12, first order 19 | canonical pins -> 50 |
 | scale subgroup | `C = 5` | - | - | diagonal residuals `< 1e-10`, simplex kernel 0 (2 at baseline) | - |
-| structural shift, connected | `T = 2`, 2 groups | 6 | 9 | `r + k(1 + c) = 3 + 6` | 9 pins -> 15 = all |
-| structural shift, disconnected | 2 components | 4 | 11 | `r + k(1 + c) = 2 + 9` | 15 pins -> 15 = all |
+| structural shift, connected | `T = 2`, 2 groups | 6 | 9 | `r + k(1 + c) = 3 + 6` | correct 9 pins -> 15; naive 9 pins -> 13 |
+| structural shift, disconnected | 2 components | 4 | 11 | `r + k(1 + c) = 2 + 9` | correct 11 pins -> 15; naive 9 pins -> 11 |
 | usage/structural coupling | `k = 3`, `l = 2` | - | - | coupled `3e-11`, truncated `8e-3` | - |
 | concentration/dispersion | `G = 6` | - | - | mean rank 0; variance ratio 0.13; at `alpha = 1e8` rank 1, ratio `4e-9`; pin -> 2 | - |
 | donor scale | `k = 3`, 2 groups | 4 | 3 | `e_tau` residual exactly 0 | pin -> 5 |
@@ -345,7 +353,7 @@ are `0.56`.
 | `U`, `H0` | fitted mean, `row(H0)`, `col(U)`, matched programmes | individual loadings or usages, programme order | orthogonality + pivot pin, or annotation prior |
 | `dH`, `V` | novel row space, number of novel programmes up to `l` | individual novel programmes, `dH` scale at baseline | orthogonality + spike-and-slab + pin |
 | `U` scale | fixed by the simplex | a free loading scale | none; pin `H` if `U` is unconstrained |
-| `mu0`, `gamma`, `delta` | `m0`, contrasts within a component, marker effects | absolute levels, `gamma` vs `delta` inside a component | `mu0 = 0` and one anchor per component |
+| `mu0`, `gamma`, `delta` | `m0`, contrasts within a component, marker effects | absolute levels, `gamma` vs `delta` inside a component | `d + (1 + c)(k - 1)` pins (one programme full, others orthogonal to the design null), or marker anchoring |
 | `nu0`, `gamma1`, `delta1`, `Beta` | `m1`, contrasts, `U Beta` | `Beta` separately from `U` | tie `Beta`'s gauge to `U` |
 | `tau_d` | posterior scale of `delta` | data-identified donor heterogeneity | hierarchical prior; report as hyperparameter |
 | `alpha0`, `phi` | the marginal count distribution given second moments | either one from the mean alone | pin one or informative priors |

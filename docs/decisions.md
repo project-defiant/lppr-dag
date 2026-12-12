@@ -944,3 +944,29 @@ overdispersion summary they trade off; the singular-value ratio at
 
 **Consequence.** Neither is reported as a data-identified quantity without
 naming the second-moment statistic that separates them.
+
+## 7. The shift anchor set is a gauge only after a rank check
+
+**Context.** The first version of the structural-shift experiment pinned
+`mu0 = 0` plus one `gamma` and one `delta` entry per programme. For the
+`k = 3`, `T = 2`, connected instance this is 9 rows against a 9-dimensional
+null space, but the augmented rank is 13 of 15: the softmax kernel is shared
+across programmes and two of its directions survive. The test could not see
+it because the pin set had grown to every coordinate, so `[J; I]` was
+trivially full rank.
+
+**Decision.** Pin one programme completely (`d` rows) and require every
+other programme's parameter column to be orthogonal to the design null
+space (`1 + c` rows each), for `d + (1 + c)(k - 1) = r + k(1 + c)` rows.
+Report the naive rank next to the corrected one so the test fails if the
+naive set is used.
+
+**Why.** Pinning a programme fully forces the shared softmax kernel to zero
+(applying `A` to that zero column returns `a`), and `N^T N` is invertible,
+so the set is provably full rank on the null space. Testing only
+`rank([J; pin]) == p` is vacuous when `pin` is the identity; asserting the
+naive rank is below `p` makes the test falsifiable.
+
+**Consequence.** The corrected set reaches rank 15 for the connected
+instance (naive 13) and for the disconnected one (naive 11); the headline
+null count `r + k(1 + c)` is unchanged.

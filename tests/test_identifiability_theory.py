@@ -107,6 +107,11 @@ def test_structural_shift_gauge_follows_the_design() -> None:
     assert report["null_dim"] == 9
     assert report["max_shift_residual"] < 1e-8
     assert report["nonnull_residual"] > 1e-3
+    # The naive coordinate pins (mu0, one gamma, one delta per programme)
+    # leave two softmax directions alive, so they must not be reported as a
+    # complete gauge: the corrected pin set is the one that reaches 15.
+    assert report["naive_constrained_rank"] == 13
+    assert report["naive_constrained_rank"] < report["n_parameters"]
     assert report["constrained_rank"] == report["n_parameters"]
 
 
@@ -116,6 +121,7 @@ def test_disconnected_design_has_one_extra_split_per_component() -> None:
     assert report["jacobian_rank"] == 4
     assert report["null_dim"] == 11
     assert report["max_shift_residual"] < 1e-8
+    assert report["naive_constrained_rank"] < report["n_parameters"]
     assert report["constrained_rank"] == report["n_parameters"]
 
 

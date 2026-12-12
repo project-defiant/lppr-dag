@@ -198,6 +198,30 @@ def _coordinate_constraints(
     return np.asarray(rows)
 
 
+def _shift_row(
+    layout: Layout,
+    n_cell_types: int,
+    n_groups: int,
+    programme: int,
+    vector: np.ndarray,
+) -> np.ndarray:
+    """Constraint row for a shift of ``programme`` by a design vector.
+
+    ``vector`` has length ``d = 1 + n_groups + n_cell_types`` and is ordered
+    ``(mu0, gamma[:, t], delta[:, g])``; the row places it in the
+    parameter block of ``programme``.
+    """
+    row = np.zeros(layout.size)
+    row[layout.slices["mu0"].start + programme] = vector[0]
+    gamma = layout.slices["gamma"].start
+    for t in range(n_cell_types):
+        row[gamma + programme * n_cell_types + t] = vector[1 + t]
+    delta = layout.slices["delta"].start
+    for g in range(n_groups):
+        row[delta + programme * n_groups + g] = vector[1 + n_cell_types + g]
+    return row
+
+
 def _rotation_direction(
     layout: Layout,
     values: dict[str, np.ndarray],
@@ -450,8 +474,11 @@ def structural_shift(
     The design has ``d = 1 + G + T`` columns and rank ``r = G + T - c`` for
     ``c`` connected components, so the Jacobian null space is
     ``r + k (1 + c)``: ``r`` cell-wise softmax reparameterisations plus
-    ``1 + c`` design shifts per programme.  The disconnected instance uses
-    one cell type per donor.
+    ``1 + c`` design shifts per programme.  The corrected pin set pins one
+    programme completely and projects every other programme off the design
+    null space; the naive anchor set is reported alongside it because it
+    leaves softmax directions alive.  The disconnected instance uses one
+    cell type per donor.
     """
     k = int(k)
     donors = tuple(int(value) for value in donors)
@@ -526,18 +553,35 @@ def structural_shift(
         )
     nonnull = relative_residual(jacobian, layout.direction("mu0", np.array([1.0, 0.0, 0.0])))
 
-    pins = _coordinate_constraints(
+    # Naive coordinate pins: mu0 = 0 and one gamma and one delta anchor per
+    # programme.  They leave the softmax kernel alive and are reported to
+    # show that a pin set must be checked against the rank, not assumed.
+    naive = _coordinate_constraints(
         layout,
         [("mu0", (j,)) for j in range(k)]
-        + [("gamma", (j, t)) for j in range(k) for t in range(n_cell_types)]
-        + [("delta", (j, g)) for j in range(k) for g in range(n_groups)],
+        + [("gamma", (j, 0)) for j in range(k)]
+        + [("delta", (j, 0)) for j in range(k)],
     )
+    # Correct gauge: pin programme 0 completely (d rows) and require every
+    # other programme's parameter column to be orthogonal to the design null
+    # space ((1 + c) rows each).  Total d + (1 + c)(k - 1) = null_dim rows;
+    # this kills both the softmax kernel and the design shifts.
+    pins = []
+    for coordinate in range(d):
+        vector = np.zeros(d)
+        vector[coordinate] = 1.0
+        pins.append(_shift_row(layout, n_cell_types, n_groups, 0, vector))
+    for programme in range(1, k):
+        for vector in null_vectors:
+            pins.append(_shift_row(layout, n_cell_types, n_groups, programme, vector))
+    pins = np.asarray(pins)
     return {
         "n_parameters": int(theta.size),
         "jacobian_rank": rank,
         "null_dim": null_dim,
         "max_shift_residual": float(shift_residual),
         "nonnull_residual": float(nonnull),
+        "naive_constrained_rank": augmented_rank(jacobian, naive),
         "constrained_rank": augmented_rank(jacobian, pins),
     }
 
