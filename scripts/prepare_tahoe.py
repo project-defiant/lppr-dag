@@ -48,6 +48,14 @@ from lppr_dag.tahoe import (
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def _rel(path: Path) -> str:
+    """Path relative to the repository root when it lies inside it."""
+    try:
+        return str(path.relative_to(ROOT))
+    except ValueError:
+        return str(path)
+
+
 def _scaling(prepared: dict, plates: list[str]) -> list[dict]:
     """Edge and replicate sd after each additional plate."""
     condition = np.array(
@@ -148,11 +156,11 @@ def main() -> None:
     record["seconds"] = {"aggregation_and_projection": aggregation_seconds}
     record["inputs"] = {
         "frozen_order": {
-            "path": str(args.frozen_order.relative_to(ROOT)),
+            "path": _rel(args.frozen_order),
             "sha256": sha256_file(args.frozen_order),
         },
         "basis": {
-            "path": str(args.basis.relative_to(ROOT)),
+            "path": _rel(args.basis),
             "sha256": sha256_file(args.basis),
         },
         "metadata": {
@@ -294,7 +302,7 @@ def main() -> None:
     args.power.parent.mkdir(parents=True, exist_ok=True)
     args.power.write_text(json.dumps(power, indent=2, sort_keys=True) + "\n")
     record["power"] = {
-        "path": str(args.power.relative_to(ROOT)),
+        "path": _rel(args.power),
         "sha256": sha256_file(args.power),
     }
     args.record.parent.mkdir(parents=True, exist_ok=True)
