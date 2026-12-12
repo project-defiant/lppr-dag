@@ -117,7 +117,7 @@ def _masked_rounds(core, panel: P.Planted, k: int, args, seed: int) -> list[dict
         run = model.sample(
             draws=args.draws,
             warmup=args.warmup,
-            seed=seed + round_index,
+            seed=seed * 1000 + round_index,
             maxdepth=args.maxdepth,
             target_accept=args.target_accept,
         )
@@ -126,7 +126,20 @@ def _masked_rounds(core, panel: P.Planted, k: int, args, seed: int) -> list[dict
         cosine, _ = P.h0_cosine(h0, panel.h0)
         changed = model.update_h0_mask(np.ascontiguousarray(h0))
         mask = np.asarray(model.h0_mask(), dtype=bool).reshape(k, g)
+        # Programme counts can differ (over-specified k): match the mask rows
+        # to the planted rows first, and count unmatched mask rows as false
+        # positives against the truth.
+        order, _ = P.match_rows(h0, panel.h0)
         true_support = panel.h0 > 1.0 / panel.k
+        true_positive = false_positive = false_negative = 0
+        for prog in range(k):
+            if order[prog] < 0:
+                false_positive += int(mask[prog].sum())
+                continue
+            truth = true_support[order[prog]]
+            true_positive += int((mask[prog] & truth).sum())
+            false_positive += int((mask[prog] & ~truth).sum())
+            false_negative += int((~mask[prog] & truth).sum())
         rounds.append(
             {
                 "round": round_index,
@@ -137,9 +150,9 @@ def _masked_rounds(core, panel: P.Planted, k: int, args, seed: int) -> list[dict
                 "seconds": secs,
                 "mask_included": int(mask.sum()),
                 "mask_fraction": float(mask.mean()),
-                "mask_true_positive": int((mask & true_support).sum()),
-                "mask_false_positive": int((mask & ~true_support).sum()),
-                "mask_false_negative": int((~mask & true_support).sum()),
+                "mask_true_positive": true_positive,
+                "mask_false_positive": false_positive,
+                "mask_false_negative": false_negative,
                 "mask_programmes_nonempty": int((mask.sum(axis=1) > 0).sum()),
                 "changed": int(changed),
             }
