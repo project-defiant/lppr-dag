@@ -90,13 +90,7 @@ def _fitted(seed: int = 2):
 def test_posterior_predictive_check_reports_bounded_p_values() -> None:
     sim, model, fit, included = _fitted()
     ppc = posterior_predictive_check(
-        model,
-        fit.state,
-        sim.cell_type,
-        sim.baseline_usage,
-        included,
-        np.random.default_rng(5),
-        n_rep=40,
+        model, fit.state, np.random.default_rng(5), n_rep=40
     )
 
     assert isinstance(ppc, PpcResult)

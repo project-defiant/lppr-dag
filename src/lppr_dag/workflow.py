@@ -118,9 +118,6 @@ class PpcResult:
 def posterior_predictive_check(
     model: NovelModel,
     state: State,
-    cell_type: np.ndarray,
-    baseline_usage: np.ndarray,
-    included: np.ndarray,
     rng: np.random.Generator,
     *,
     n_rep: int = 100,
@@ -157,9 +154,6 @@ def posterior_predictive_check(
         key: float(np.mean(replicated_arrays[key] >= observed[key]))
         for key in observed
     }
-    # Touch the arguments that only enter through the state; this keeps the
-    # signature honest for callers that share it with fit_map.
-    _ = (cell_type, baseline_usage, included)
     return PpcResult(
         observed=observed,
         replicated=replicated_arrays,
