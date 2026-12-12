@@ -9,7 +9,7 @@ pub mod params;
 pub mod sampler;
 pub mod simulate;
 
-pub use annotation::{AnnotationTerm, DenseAnnotation, NoAnnotation};
+pub use annotation::{AnnotationTerm, AnyAnnotation, DenseAnnotation, NoAnnotation};
 pub use data::BaselineData;
 pub use error::DagError;
 pub use model::BaselineModel;

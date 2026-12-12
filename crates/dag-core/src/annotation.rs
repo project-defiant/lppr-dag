@@ -46,6 +46,54 @@ impl AnnotationTerm for NoAnnotation {
     fn grad_prior(&self, _psi: &[f64], _grad: &mut [f64]) {}
 }
 
+/// Either annotation variant, for bindings and configuration-driven models.
+#[derive(Clone, Debug, PartialEq)]
+pub enum AnyAnnotation {
+    /// No annotation term.
+    None(NoAnnotation),
+    /// Dense gene x term matrix.
+    Dense(DenseAnnotation),
+}
+
+impl AnnotationTerm for AnyAnnotation {
+    fn n_terms(&self) -> usize {
+        match self {
+            Self::None(a) => a.n_terms(),
+            Self::Dense(a) => a.n_terms(),
+        }
+    }
+    fn n_genes(&self) -> usize {
+        match self {
+            Self::None(a) => a.n_genes(),
+            Self::Dense(a) => a.n_genes(),
+        }
+    }
+    fn add_to_logits(&self, psi: &[f64], n_programmes: usize, logits: &mut [f64]) {
+        match self {
+            Self::None(a) => a.add_to_logits(psi, n_programmes, logits),
+            Self::Dense(a) => a.add_to_logits(psi, n_programmes, logits),
+        }
+    }
+    fn accumulate_grad(&self, dlogits: &[f64], n_programmes: usize, grad: &mut [f64]) {
+        match self {
+            Self::None(a) => a.accumulate_grad(dlogits, n_programmes, grad),
+            Self::Dense(a) => a.accumulate_grad(dlogits, n_programmes, grad),
+        }
+    }
+    fn log_prior(&self, psi: &[f64]) -> f64 {
+        match self {
+            Self::None(a) => a.log_prior(psi),
+            Self::Dense(a) => a.log_prior(psi),
+        }
+    }
+    fn grad_prior(&self, psi: &[f64], grad: &mut [f64]) {
+        match self {
+            Self::None(a) => a.grad_prior(psi, grad),
+            Self::Dense(a) => a.grad_prior(psi, grad),
+        }
+    }
+}
+
 /// Dense gene x term annotation matrix with an independent Normal prior on
 /// `psi`.
 #[derive(Clone, Debug, PartialEq)]
