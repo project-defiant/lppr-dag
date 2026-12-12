@@ -6,3 +6,5 @@
 //! - [`special`]: the log-gamma and digamma functions used by the
 //!   negative-binomial and Dirichlet densities;
 //! - [`novel`]: the novel-programme model for perturbed cells.
+
+pub mod linalg;
