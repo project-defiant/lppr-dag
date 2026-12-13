@@ -13,7 +13,15 @@
 //!
 //! ```text
 //! V[c, :] ~ Dirichlet(alpha1 * softmax(nu0 + gamma1[t[c], :] + U[c, :] Beta)).
+//! nu0 ~ Normal(0, nu0_sd^2) on its sum-zero contrast
+//!       x Normal(0, nu0_shift_sd^2) on its mean (the softmax shift gauge),
+//! gamma1 | tau_g ~ Normal(0, tau_g^2),  tau_g^2 ~ InverseGamma(tau_shape, tau_rate),
+//! beta   | tau_b ~ Normal(0, tau_b^2),  tau_b^2 ~ InverseGamma(tau_shape, tau_rate).
 //! ```
+//!
+//! The regression priors are proper, which makes the joint density
+//! normalisable: the softmax shift is a gauge of the likelihood, so without
+//! them the density would be flat along it.
 //!
 //! `dH` is constrained to be orthogonal to `H0`.  Instead of a penalty the
 //! kernel works with raw coordinates `A` and returns `dH = A P_z`, where
@@ -153,6 +161,20 @@ pub struct NovelPriors {
     pub phi_log_mean: f64,
     /// Standard deviation of `log(phi)`.
     pub phi_log_sd: f64,
+    /// Scale of the sum-zero Normal prior on the identified (contrast) part
+    /// of `nu0`.
+    pub nu0_sd: f64,
+    /// Scale of the Normal prior on the softmax shift coordinate of `nu0`.
+    ///
+    /// The shift `eta -> eta + c` is an exact gauge of the softmax; the
+    /// contrast prior above is flat along it, so this broad proper prior on
+    /// the mean makes the joint density normalisable without a hard
+    /// constraint.
+    pub nu0_shift_sd: f64,
+    /// Shape of the inverse-gamma prior on the hierarchical variances.
+    pub tau_shape: f64,
+    /// Rate of the inverse-gamma prior on the hierarchical variances.
+    pub tau_rate: f64,
 }
 
 /// Latent parameters of the novel-programme model.
@@ -170,6 +192,10 @@ pub struct NovelState {
     pub gamma1: Vec<f64>,
     /// Baseline-usage effects `Beta`, `n_baseline x n_novel`, row-major.
     pub beta: Vec<f64>,
+    /// Log of the hierarchical scale of `gamma1`.
+    pub log_tau_gamma1: f64,
+    /// Log of the hierarchical scale of `beta`.
+    pub log_tau_beta: f64,
 }
 
 /// Gradient of the joint density with respect to [`NovelState`].
@@ -187,6 +213,10 @@ pub struct NovelGradient {
     pub gamma1: Vec<f64>,
     /// Gradient with respect to `beta`.
     pub beta: Vec<f64>,
+    /// Gradient with respect to `log_tau_gamma1`.
+    pub log_tau_gamma1: f64,
+    /// Gradient with respect to `log_tau_beta`.
+    pub log_tau_beta: f64,
 }
 
 impl NovelGradient {
@@ -200,6 +230,8 @@ impl NovelGradient {
             nu0: vec![0.0; model.n_novel],
             gamma1: vec![0.0; model.n_types * model.n_novel],
             beta: vec![0.0; model.n_baseline * model.n_novel],
+            log_tau_gamma1: 0.0,
+            log_tau_beta: 0.0,
         }
     }
 }
@@ -215,6 +247,9 @@ pub struct LogpParts {
     pub novelty: f64,
     /// Log-normal prior on the dispersion.
     pub phi: f64,
+    /// Priors on the usage-regression block `(nu0, gamma1, beta)` and on
+    /// their hierarchical scales.
+    pub regression: f64,
 }
 
 /// The novel-programme model: data, priors and the fixed baseline basis.
@@ -315,6 +350,19 @@ impl NovelModel {
                 name: "phi_log_sd",
                 reason: "must be finite and positive",
             });
+        }
+        for (name, value) in [
+            ("nu0_sd", priors.nu0_sd),
+            ("nu0_shift_sd", priors.nu0_shift_sd),
+            ("tau_shape", priors.tau_shape),
+            ("tau_rate", priors.tau_rate),
+        ] {
+            if !value.is_finite() || value <= 0.0 {
+                return Err(NovelError::InvalidParameter {
+                    name,
+                    reason: "must be finite and positive",
+                });
+            }
         }
         let basis = OrthogonalBasis::from_loadings(&data.h0, data.n_baseline, n_genes, 1e-10)?;
         let mut column_norm = vec![0.0; n_genes];
@@ -490,7 +538,7 @@ impl NovelModel {
         included: &[bool],
     ) -> Result<f64, NovelError> {
         let parts = self.logp_parts(state, cell_type, baseline_usage, included)?;
-        Ok(parts.likelihood + parts.dirichlet + parts.novelty + parts.phi)
+        Ok(parts.likelihood + parts.dirichlet + parts.novelty + parts.phi + parts.regression)
     }
 
     /// Additive components of the joint log density.
@@ -512,6 +560,7 @@ impl NovelModel {
             dirichlet: self.dirichlet(state, cell_type, baseline_usage)?,
             novelty: self.novelty(&dh, included),
             phi: self.phi_prior(state.phi),
+            regression: self.regression_prior(state),
         })
     }
 
@@ -570,6 +619,8 @@ impl NovelModel {
             grad.nu0.fill(0.0);
             grad.gamma1.fill(0.0);
             grad.beta.fill(0.0);
+            grad.log_tau_gamma1 = 0.0;
+            grad.log_tau_beta = 0.0;
             return Ok(f64::NEG_INFINITY);
         }
 
@@ -673,6 +724,25 @@ impl NovelModel {
             - 0.5 * z * z;
         grad_phi += -1.0 / phi - z / (self.priors.phi_log_sd * phi);
 
+        // Priors on the usage-regression block.  The softmax shift
+        // `eta -> eta + c` is a gauge, so `nu0` is split into its sum-zero
+        // contrast (scale `nu0_sd`) and its mean (scale `nu0_shift_sd`);
+        // `gamma1` and `beta` are hierarchical Normals with sampled scales.
+        let regression = self.regression_prior(state);
+        self.regression_grad(state, &mut grad.nu0, &mut grad.gamma1, &mut grad.beta);
+        let shape = self.priors.tau_shape;
+        let rate = self.priors.tau_rate;
+        let variance_gamma1 = (2.0 * state.log_tau_gamma1).exp();
+        let variance_beta = (2.0 * state.log_tau_beta).exp();
+        let sum_gamma1_sq: f64 = state.gamma1.iter().map(|x| x * x).sum();
+        let sum_beta_sq: f64 = state.beta.iter().map(|x| x * x).sum();
+        grad.log_tau_gamma1 = sum_gamma1_sq / variance_gamma1 - state.gamma1.len() as f64
+            + 2.0 * rate / variance_gamma1
+            - 2.0 * shape;
+        grad.log_tau_beta = sum_beta_sq / variance_beta - state.beta.len() as f64
+            + 2.0 * rate / variance_beta
+            - 2.0 * shape;
+
         // dH = A P_z, so dL/dA = (dL/ddH) P_z, row by row.
         grad.a.copy_from_slice(&grad_dh);
         for (l, projector) in projectors.iter().enumerate() {
@@ -680,7 +750,7 @@ impl NovelModel {
         }
         grad.phi = grad_phi;
 
-        Ok(likelihood + dirichlet + novelty + phi_prior)
+        Ok(likelihood + dirichlet + novelty + phi_prior + regression)
     }
 
     fn check_hyperparameters(
@@ -733,6 +803,12 @@ impl NovelModel {
             return Err(NovelError::InvalidParameter {
                 name: "phi",
                 reason: "must be finite and positive",
+            });
+        }
+        if !state.log_tau_gamma1.is_finite() || !state.log_tau_beta.is_finite() {
+            return Err(NovelError::InvalidParameter {
+                name: "log_tau",
+                reason: "must be finite",
             });
         }
         for c in 0..self.n_cells {
@@ -832,6 +908,75 @@ impl NovelModel {
         -phi.ln()
             - (self.priors.phi_log_sd * (2.0 * std::f64::consts::PI).sqrt()).ln()
             - 0.5 * z * z
+    }
+
+    /// Log prior density of the usage regression and its hierarchical scales.
+    ///
+    /// `nu0` is split into its sum-zero contrast and its mean: the contrast
+    /// is the identified part and the mean is the softmax shift gauge.  Both
+    /// get proper Normals, so the density is normalisable on all of `R^L`
+    /// even though the likelihood only sees the contrast.  `gamma1` and
+    /// `beta` are hierarchical Normals, `theta | tau ~ Normal(0, tau^2)`,
+    /// with `tau^2 ~ InverseGamma(tau_shape, tau_rate)` sampled through
+    /// `log tau` (the Jacobian is included).  The conjugate inverse-gamma,
+    /// rather than the half-Normal of the structural stage, keeps the joint
+    /// MAP finite: a half-Normal leaves `tau^{1-n} -> infinity` as
+    /// `tau -> 0` when all `n` coefficients are zero.
+    fn regression_prior(&self, state: &NovelState) -> f64 {
+        const LOG_2PI: f64 = 1.837_877_066_409_345_3;
+        let l = self.n_novel as f64;
+        let mean_nu0 = state.nu0.iter().sum::<f64>() / l;
+        let contrast: f64 = state.nu0.iter().map(|x| (x - mean_nu0).powi(2)).sum();
+        let nu0_var = self.priors.nu0_sd.powi(2);
+        let shift_var = self.priors.nu0_shift_sd.powi(2);
+        let mut total = -0.5 * contrast / nu0_var
+            - 0.5 * mean_nu0 * mean_nu0 / shift_var
+            - 0.5 * (l - 1.0) * (LOG_2PI + nu0_var.ln())
+            - 0.5 * (LOG_2PI + shift_var.ln());
+        let shape = self.priors.tau_shape;
+        let rate = self.priors.tau_rate;
+        for (values, log_tau) in [
+            (&state.gamma1, state.log_tau_gamma1),
+            (&state.beta, state.log_tau_beta),
+        ] {
+            let variance = (2.0 * log_tau).exp();
+            let n = values.len() as f64;
+            let sum_sq: f64 = values.iter().map(|x| x * x).sum();
+            total += -0.5 * sum_sq / variance
+                - 0.5 * n * (LOG_2PI + variance.ln())
+                - shape * variance.ln()
+                - rate / variance
+                + std::f64::consts::LN_2
+                + shape * rate.ln()
+                - lgamma(shape);
+        }
+        total
+    }
+
+    /// Add the gradient of [`Self::regression_prior`] to the regression
+    /// blocks.  The `log tau` coordinates are handled by the caller.
+    fn regression_grad(
+        &self,
+        state: &NovelState,
+        grad_nu0: &mut [f64],
+        grad_gamma1: &mut [f64],
+        grad_beta: &mut [f64],
+    ) {
+        let l = self.n_novel as f64;
+        let mean_nu0 = state.nu0.iter().sum::<f64>() / l;
+        let nu0_var = self.priors.nu0_sd.powi(2);
+        let shift_var = self.priors.nu0_shift_sd.powi(2);
+        for (slot, value) in grad_nu0.iter_mut().zip(&state.nu0) {
+            *slot += -(value - mean_nu0) / nu0_var - mean_nu0 / (l * shift_var);
+        }
+        let tau_gamma1 = state.log_tau_gamma1.exp();
+        for (slot, value) in grad_gamma1.iter_mut().zip(&state.gamma1) {
+            *slot += -value / (tau_gamma1 * tau_gamma1);
+        }
+        let tau_beta = state.log_tau_beta.exp();
+        for (slot, value) in grad_beta.iter_mut().zip(&state.beta) {
+            *slot += -value / (tau_beta * tau_beta);
+        }
     }
 }
 

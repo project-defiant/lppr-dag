@@ -34,6 +34,10 @@ class NovelPriors:
     novelty_kappa: float = 1.0
     phi_log_mean: float = 0.0
     phi_log_sd: float = 1.0
+    nu0_sd: float = 1.0
+    nu0_shift_sd: float = 5.0
+    tau_shape: float = 3.0
+    tau_rate: float = 0.5
 
 
 @dataclass(frozen=True)
@@ -46,6 +50,8 @@ class State:
     nu0: np.ndarray
     gamma1: np.ndarray
     beta: np.ndarray
+    log_tau_gamma1: float = 0.0
+    log_tau_beta: float = 0.0
 
     def with_(self, **changes: Any) -> "State":
         return replace(self, **changes)
@@ -107,6 +113,8 @@ class NovelModel:
             nu0=np.asarray(state.nu0, dtype=float).ravel().tolist(),
             gamma1=np.asarray(state.gamma1, dtype=float).ravel().tolist(),
             beta=np.asarray(state.beta, dtype=float).ravel().tolist(),
+            log_tau_gamma1=float(state.log_tau_gamma1),
+            log_tau_beta=float(state.log_tau_beta),
         )
 
     def d_h(self, a: np.ndarray, included: np.ndarray | None = None) -> np.ndarray:
@@ -181,6 +189,8 @@ class NovelModel:
             nu0=np.asarray(grad.nu0),
             gamma1=np.asarray(grad.gamma1).reshape(self.n_types, self.n_novel),
             beta=np.asarray(grad.beta).reshape(self.n_baseline, self.n_novel),
+            log_tau_gamma1=float(grad.log_tau_gamma1),
+            log_tau_beta=float(grad.log_tau_beta),
         )
 
 
@@ -216,6 +226,10 @@ def model_from_arrays(
         novelty_kappa=priors.novelty_kappa,
         phi_log_mean=priors.phi_log_mean,
         phi_log_sd=priors.phi_log_sd,
+        nu0_sd=priors.nu0_sd,
+        nu0_shift_sd=priors.nu0_shift_sd,
+        tau_shape=priors.tau_shape,
+        tau_rate=priors.tau_rate,
     )
     return NovelModel(inner, residual, size_factor, np.asarray(treated, dtype=bool))
 
@@ -268,6 +282,8 @@ def initial_state_from_residual(
         nu0=np.zeros(n_novel),
         gamma1=np.zeros((n_types, n_novel)),
         beta=np.zeros((h0.shape[0], n_novel)),
+        log_tau_gamma1=0.0,
+        log_tau_beta=0.0,
     )
 
 
@@ -310,6 +326,8 @@ def _fit_once(
         "nu0": (n_novel,),
         "gamma1": (n_types, n_novel),
         "beta": (n_baseline, n_novel),
+        "log_tau_gamma1": (1,),
+        "log_tau_beta": (1,),
     }
     offsets = {}
     start = 0
@@ -325,6 +343,8 @@ def _fit_once(
         nu0 = theta[slice(*offsets["nu0"])]
         gamma1 = theta[slice(*offsets["gamma1"])].reshape(shapes["gamma1"])
         beta = theta[slice(*offsets["beta"])].reshape(shapes["beta"])
+        log_tau_gamma1 = theta[slice(*offsets["log_tau_gamma1"])][0]
+        log_tau_beta = theta[slice(*offsets["log_tau_beta"])][0]
         v = np.zeros((model.n_cells, n_novel))
         v[treated] = _softmax(z)
         return State(
@@ -334,6 +354,8 @@ def _fit_once(
             nu0=nu0,
             gamma1=gamma1,
             beta=beta,
+            log_tau_gamma1=float(log_tau_gamma1),
+            log_tau_beta=float(log_tau_beta),
         )
 
     theta0 = np.concatenate(
@@ -344,6 +366,8 @@ def _fit_once(
             init.nu0.ravel(),
             init.gamma1.ravel(),
             init.beta.ravel(),
+            [init.log_tau_gamma1],
+            [init.log_tau_beta],
         ]
     )
 
@@ -367,6 +391,8 @@ def _fit_once(
                 grad.nu0.ravel(),
                 grad.gamma1.ravel(),
                 grad.beta.ravel(),
+                [grad.log_tau_gamma1],
+                [grad.log_tau_beta],
             ]
         )
         return -value, -grad_theta

@@ -199,6 +199,8 @@ def exact_loo_joint(
             nu0=full.state.nu0.copy(),
             gamma1=full.state.gamma1.copy(),
             beta=full.state.beta.copy(),
+            log_tau_gamma1=full.state.log_tau_gamma1,
+            log_tau_beta=full.state.log_tau_beta,
         )
         fold_fit = fit_map(
             fold_model,

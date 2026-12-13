@@ -29,6 +29,12 @@ def _reference_logp(
     kappa: float,
     phi_log_mean: float,
     phi_log_sd: float,
+    nu0_sd: float,
+    nu0_shift_sd: float,
+    tau_shape: float,
+    tau_rate: float,
+    log_tau_gamma1: float,
+    log_tau_beta: float,
 ) -> float:
     """Independent numpy/scipy transcription of the joint density."""
     q, _ = np.linalg.qr(h0.T)
@@ -99,6 +105,23 @@ def _reference_logp(
         - np.log(phi_log_sd * np.sqrt(2.0 * np.pi))
         - 0.5 * z**2
     )
+
+    # Usage-regression priors: nu0 sum-zero contrast x shift, hierarchical
+    # gamma1 and beta with inverse-gamma variances sampled through log tau.
+    mean_nu0 = nu0.mean()
+    contrast = ((nu0 - mean_nu0) ** 2).sum()
+    total += -0.5 * contrast / nu0_sd**2 - 0.5 * mean_nu0**2 / nu0_shift_sd**2
+    total += -0.5 * (nu0.size - 1) * np.log(2.0 * np.pi * nu0_sd**2)
+    total += -0.5 * np.log(2.0 * np.pi * nu0_shift_sd**2)
+    for values, log_tau in (
+        (gamma1.ravel(), log_tau_gamma1),
+        (beta.ravel(), log_tau_beta),
+    ):
+        variance = np.exp(2.0 * log_tau)
+        total += -0.5 * (values**2).sum() / variance
+        total += -0.5 * values.size * np.log(2.0 * np.pi * variance)
+        total += -tau_shape * np.log(variance) - tau_rate / variance
+        total += np.log(2.0) + tau_shape * np.log(tau_rate) - gammaln(tau_shape)
     return float(total)
 
 
@@ -123,6 +146,10 @@ def _model(core):
         novelty_kappa=1.0,
         phi_log_mean=0.0,
         phi_log_sd=1.0,
+        nu0_sd=1.0,
+        nu0_shift_sd=5.0,
+        tau_shape=3.0,
+        tau_rate=0.5,
     )
 
 
@@ -134,6 +161,8 @@ def _state(core):
         nu0=[0.1, -0.2],
         gamma1=[0.3, -0.1, -0.2, 0.4],
         beta=[0.2, -0.3, 0.1, 0.5],
+        log_tau_gamma1=0.0,
+        log_tau_beta=0.0,
     )
 
 
@@ -179,6 +208,12 @@ def test_logp_matches_an_independent_reference() -> None:
         kappa=1.0,
         phi_log_mean=0.0,
         phi_log_sd=1.0,
+        nu0_sd=1.0,
+        nu0_shift_sd=5.0,
+        tau_shape=3.0,
+        tau_rate=0.5,
+        log_tau_gamma1=0.0,
+        log_tau_beta=0.0,
     )
     assert value == expected or abs(value - expected) < 1e-10
 
@@ -218,6 +253,8 @@ def test_d_h_is_orthogonal_and_gradient_matches_finite_differences() -> None:
             nu0=list(state.nu0),
             gamma1=list(state.gamma1),
             beta=list(state.beta),
+            log_tau_gamma1=state.log_tau_gamma1,
+            log_tau_beta=state.log_tau_beta,
         )
         state_minus = core.NovelState(
             a=minus,
@@ -226,6 +263,8 @@ def test_d_h_is_orthogonal_and_gradient_matches_finite_differences() -> None:
             nu0=list(state.nu0),
             gamma1=list(state.gamma1),
             beta=list(state.beta),
+            log_tau_gamma1=state.log_tau_gamma1,
+            log_tau_beta=state.log_tau_beta,
         )
         fd = (
             model.logp(state_plus, cell_type, baseline_usage, included)
