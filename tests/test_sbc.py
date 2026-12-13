@@ -25,10 +25,25 @@ def test_rank_statistic_counts_draws_below_the_truth():
     assert rank_statistic(draws, 2.0) == 4.0
 
 
-def test_rank_statistic_splits_ties():
+def test_rank_statistic_randomises_ties_reproducibly():
     draws = np.array([0.0, 1.0, 1.0, 2.0])
-    # One draw below, two ties: 1 + 0.5 * 2.
-    assert rank_statistic(draws, 1.0) == 2.0
+    first = rank_statistic(draws, 1.0, np.random.default_rng(0))
+    again = rank_statistic(draws, 1.0, np.random.default_rng(0))
+    assert first == again
+    assert first in (1.0, 2.0, 3.0)
+    # Every position among the tied draws must occur: the mid-rank 2 is not
+    # uniform and would bias the SBC histogram.
+    ranks = [rank_statistic(draws, 1.0, np.random.default_rng(seed)) for seed in range(90)]
+    assert set(ranks) == {1.0, 2.0, 3.0}
+    assert np.allclose(np.mean(ranks), 2.0, atol=0.3)
+
+
+def test_rank_statistic_without_ties_does_not_consume_the_rng():
+    draws = np.array([0.1, 0.4, 0.9])
+    rng = np.random.default_rng(0)
+    state = rng.bit_generator.state
+    assert rank_statistic(draws, 0.5, rng) == 2.0
+    np.testing.assert_equal(rng.bit_generator.state, state)
 
 
 def test_rank_histogram_has_one_bin_per_rank_interval():

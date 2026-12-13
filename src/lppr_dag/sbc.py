@@ -14,16 +14,24 @@ import numpy as np
 from scipy.stats import chi2
 
 
-def rank_statistic(draws: np.ndarray, truth: float) -> float:
+def rank_statistic(
+    draws: np.ndarray, truth: float, rng: np.random.Generator | None = None
+) -> float:
     """Rank of ``truth`` among ``draws``, in ``[0, n_draws]``.
 
-    Ties are split evenly, which keeps the rank uniform in the SBC sense when
-    the posterior is discrete or clipped at a boundary.
+    Ties are broken uniformly at random: with ``T`` draws exactly equal to the
+    truth, the rank is ``below + Uniform{0, ..., T}``. The mid-rank
+    ``below + T / 2`` is not uniform for a discrete or point-mass posterior and
+    biases the SBC histogram, so a generator should be supplied for
+    reproducibility; the same generator state gives the same rank.
     """
     draws = np.asarray(draws, dtype=np.float64)
     below = int(np.count_nonzero(draws < truth))
     ties = int(np.count_nonzero(draws == truth))
-    return float(below + 0.5 * ties)
+    if ties == 0:
+        return float(below)
+    rng = np.random.default_rng() if rng is None else rng
+    return float(below + rng.integers(0, ties + 1))
 
 
 def rank_histogram(ranks: np.ndarray, n_draws: int, n_bins: int = 10) -> np.ndarray:
