@@ -35,6 +35,7 @@ import numpy as np
 import pandas as pd
 
 from lppr_dag.fetch import sha256_file
+from lppr_dag.paths import raw_root
 from lppr_dag.tahoe import (
     ACCESSION,
     LICENCE,
@@ -119,7 +120,7 @@ def _scaling(prepared: dict, plates: list[str]) -> list[dict]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--raw-dir", type=Path, default=ROOT / "data/raw/tahoe")
+    parser.add_argument("--raw-dir", type=Path, default=raw_root() / "tahoe")
     parser.add_argument(
         "--frozen-order",
         type=Path,
