@@ -1,6 +1,6 @@
 # LPPR-DAG manuscript
 
-LaTeX source of the manuscript describing LPPR-DAG, the fully Bayesian
+LaTeX source of the manuscript describing LPPR-DAG, the staged Bayesian
 programme DAG for single-cell perturbation response, following the pattern of
 the Open Targets `manuscript_gentropy` repository: a main driver, `sections/`,
 `figures/`, `references.bib`, a `Makefile` and a README, with a separate

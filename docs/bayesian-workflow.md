@@ -1,11 +1,11 @@
 # Bayesian workflow gate - structural effects (stage 3)
 
-Every model change passes the seven-step Bayesian workflow protocol (Gelman
-et al., *Bayesian Data Analysis* 3rd ed. and the 2020 *Bayesian Workflow*
-paper). The gate definition is owned by the LPPR documentation; this file
-records the pass for the structural-effects stage. A step that cannot be run
-in this environment is marked **NOT RUN** with the reason, never silently
-skipped.
+Every model change is recorded against the seven-step Bayesian workflow
+protocol (Gelman et al., *Bayesian Data Analysis* 3rd ed. and the 2020
+*Bayesian Workflow* paper). The gate definition is owned by the LPPR
+documentation; this file records the outcome for the structural-effects stage.
+A step that cannot be run in this environment is marked **NOT RUN** with the
+reason, never silently skipped.
 
 The component under test: the compositional usage regression
 

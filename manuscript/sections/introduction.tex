@@ -14,8 +14,8 @@ Gene-expression programmes are a useful level of description between
 individual genes and whole-cell states. Consensus non-negative matrix
 factorisation recovers reusable gene spectra and their per-cell usage from
 single-cell data\cite{cnmf2019}, and programme-based pipelines built on it are
-used in practice for post-processing and annotation\cite{scblipper}. The LPPR
-model takes the next step and treats programmes as mediators in a causal
+used in practice for post-processing and annotation\cite{scblipper}. Ota et
+al.\ take the next step and treat programmes as mediators in a causal
 graph from regulators through programmes to complex traits\cite{ota2026}.
 That view makes a programme model's assumptions explicit: which variables
 cause usage, which variables load on which programme, and what is identifiable
@@ -34,20 +34,24 @@ perturbation-specific signal from systematic variation\cite{systema2026}.
 What this literature largely predicts is expression, or a latent state, for a
 given perturbation; what is missing is a single generative model in which the
 causal assumptions are written down, the programmes are shared between
-baseline and perturbed cells, and the posterior uncertainty of every
-component is available.
+baseline and perturbed cells, and the uncertainty of each component is
+reported rather than left implicit.
 
-We introduce LPPR-DAG, a fully Bayesian directed acyclic graph for
-programme-structured expression (Figure~\ref{fig:dag} and Methods). Control
-cells identify baseline programmes and their usage. Perturbed cells add novel
-programmes, constrained to the orthogonal complement of the baseline
-loadings, with a novelty prior on the genes they recruit. Usage is a
-compositional regression on perturbation, donor and cell type, with
-hierarchical donor effects. Loading matrices are tied to Reactome and Gene
-Ontology membership through spike-and-slab annotation weights, guarded
-against confounding by broad mitochondrial and ribosomal terms. The
-implementation is a Rust kernel with the No-U-Turn Sampler\cite{nuts2014,nutsrs}
-and Python bindings, validated against a NumPyro reference.
+We introduce LPPR-DAG, a directed acyclic graph for programme-structured
+expression whose level-1 model is hierarchical Bayesian
+(Figure~\ref{fig:dag} and Methods). Control cells identify baseline
+programmes and their usage. Perturbed cells add novel programmes,
+constrained to the orthogonal complement of the baseline loadings, with a
+novelty prior on the genes they recruit. Usage is a compositional regression
+on perturbation, donor and cell type, with hierarchical donor effects.
+Loading matrices are tied to Reactome and Gene Ontology membership through
+spike-and-slab annotation weights, guarded against confounding by broad
+mitochondrial and ribosomal terms. The implementation is a Rust kernel with
+the No-U-Turn Sampler\cite{nuts2014,nutsrs} and Python bindings, validated
+against a NumPyro reference. The fitted pipeline is staged: the level-1 model
+is sampled, the novel-programme stage is a MAP fit with hard-EM indicators and
+no posterior sampler, and the annotation weights are read out by a separate
+Gibbs sampler (with a variational mixture for the latent cell-type variant).
 
 The paper asks three questions. Which geometry and priors make the baseline
 programme posterior identifiable and samplable, and at what cost in
@@ -63,7 +67,8 @@ cross-check; and an evidence base organised as independent experiments whose
 machine-readable results, tables and reports are collected mechanically.
 Negative results are part of that evidence base: the triangular pin is not a
 canonical gauge, the novelty prior does not reliably break the combined
-rotation, and the constrained kernel is infeasible on a dense real $H_0$.
+rotation, and the constrained kernel is infeasible on a dense real $H_0$ at
+$L=1$ and $L=2$.
 The Discussion states what the experiments support, what they refute and
 what is still open.
 

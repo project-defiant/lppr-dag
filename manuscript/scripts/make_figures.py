@@ -325,14 +325,14 @@ def figure_mask_recovery(e2: list[dict], path: Path) -> None:
 
 
 def figure_loo_joint_sequential(e3: list[dict], path: Path) -> None:
-    """E3 H1: exact-LOO difference of the joint model over sequential NMF."""
+    """E3 H1: profiled predictive LOO difference, joint over sequential NMF."""
     difference = value(e3, "H1", "loo_difference_mean")
     wins_record = find(e3, "H1", "loo_joint_wins")
     wins = int(wins_record["value"])
     config = wins_record.get("config") or {}
     folds = int(config["treated"]) * len(config["seeds"])
     pdf = Pdf(300, 220)
-    _figure_title(pdf, "E3 H1 - exact LOO, joint model vs sequential NMF")
+    _figure_title(pdf, "E3 H1 - profiled predictive LOO, joint vs sequential NMF")
     panel = Panel(pdf, 55, 55, 190, 120, 0.0, difference * 1.3)
     panel.axes(ticks=[0, difference / 2, difference], ylabel="nats",
                yformat="{:.0f}")
