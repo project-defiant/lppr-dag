@@ -53,7 +53,13 @@ These results come with honest limitations. The baseline cell-type effect
 remains weakly identified, divergences remain in real-data chains, one scalar
 dispersion leaves posterior predictive checks rejected, and the failure of
 $\gamma$ is structural: $U$ is free per cell, so $\gamma$ enters only through
-the Dirichlet mean. PSIS-LOO's Pareto-$k$ diagnostic fails in most of the
+the Dirichlet mean. The powered calibration round is complete and does not
+pass: SBC rejects 30 of 40 parameters, interval coverage is below nominal at
+every level, all four posterior predictive blocks reject, and the real-panel
+chains fail R-hat/ESS in the ridge blocks with 469 divergences
+(\texttt{docs/calibration.json}). That round finds the model, not the
+machinery, at fault; no block that fails these checks is presented as a
+calibrated result. PSIS-LOO's Pareto-$k$ diagnostic fails in most of the
 structural comparisons, so those ELPD rankings are suggestive rather than
 certified. The structural and novel-programme experiments are synthetic MAP
 or short-chain studies - one panel per hypothesis, two chains, no SBC - and
@@ -74,9 +80,10 @@ interferon-stimulated-gene panel and a held-out mask-selection protocol, so
 that the novel-programme claim can be tested on real data rather than
 argued from simulation. Third, scale-up: the full 8,248-gene order, more
 donors and cell types, per-gene dispersion with a non-centred
-parameterisation, and the many-chain runs that SBC and the workflow gate
-require. Each of these is already an experiment in the collection, and each
-answer, positive or negative, is recorded.
+parameterisation, and the many-chain runs that the workflow gate requires;
+the calibration round has to be repeated once the model is fixed, since it
+fails at the current design. Each of these is already an experiment in the
+collection, and each answer, positive or negative, is recorded.
 
 The infrastructure reported here is part of the contribution. Results are
 machine-readable, tables and figures are generated from them, independent

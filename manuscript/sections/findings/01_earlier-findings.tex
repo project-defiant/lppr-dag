@@ -23,6 +23,24 @@ inside the 5.7 standard error); on the Kang panel, 29 of 128 cells had
 Pareto-$k$ above 0.7, so that panel value is reported as a diagnostic rather
 than as a trustworthy model comparison.
 
+The powered calibration round on the level-1 model is complete and does not
+pass (\texttt{docs/calibration.json}, \texttt{docs/bayesian-workflow.md}).
+With 400 SBC simulations and truth drawn from the model's own prior, 30 of
+the 40 ranked parameters reject at $p<0.01$: all 8 \texttt{eps0}
+coordinates, 11 of 16 \texttt{H0} entries, 9 of 12 \texttt{u\_free} entries,
+\texttt{gamma} and \texttt{phi0}, while \texttt{mu0} and \texttt{log\_phi}
+are not rejected. Central-interval coverage at the nominal 50/80/95\% levels
+is 0.536/0.814/0.930; the average hides both directions, with \texttt{eps0}
+covering 0.760 and \texttt{u\_free} 1.000 at the 95\% level. On the real
+panel, four chains record 469 divergences and R-hat/ESS failures in the
+\texttt{U}, \texttt{u\_free}, \texttt{gamma}, \texttt{mu0} and \texttt{phi0}
+blocks (863 recorded parameter entries, 659 free), and all four posterior
+predictive blocks reject. Randomised tie-breaking leaves the \texttt{eps0}
+U-shape unchanged (0 tied draws), so it is not a tie artefact. The model is
+not calibrated: the record attributes the failure to the model rather than
+to the sampler or the SBC machinery, and the affected blocks are not
+presented as calibrated results.
+
 These findings motivate the three experiment families. E1 attacks the
 geometry and the priors behind the remaining divergences and the weak
 $\gamma$ identifiability; E2 asks which structural choices are supported by

@@ -152,17 +152,30 @@ passes. For the structural-effects stage three steps pass (prior predictive,
 fake data and prior sensitivity), sampler diagnostics are PARTIAL (one chain
 of 30 kept draws) and simulation-based calibration, posterior predictive
 checks and exact LOO are NOT RUN; the outcome is recorded as accepted with
-concerns. For the baseline stage prior predictive, fake data, posterior
-predictive checks and prior sensitivity are done, while simulation-based
-calibration (too few simulations to detect miscalibration), diagnostics
-(divergences remain and $\gamma$ fails R-hat/ESS) and exact LOO (exact only on
-the synthetic panel) are PARTIAL. For the novel-programme stage six steps are
-recorded done and simulation-based calibration is deferred because the stage
-has no posterior sampler; its posterior predictive check is smoke-tested for
-range only and its LOO is the profiled predictive comparison described above.
+concerns. For the baseline stage prior predictive, fake data and prior
+sensitivity are done, posterior predictive checks are done and reject,
+diagnostics are PARTIAL (divergences remain and $\gamma$ fails R-hat/ESS) and
+exact LOO is PARTIAL (exact only on the synthetic panel). The powered
+calibration round has since been run and does not pass: 400
+simulation-based calibration fits reject 30 of the 40 ranked parameters at
+$p<0.01$ (all 8 \texttt{eps0} coordinates, 11 of 16 \texttt{H0}, 9 of 12
+\texttt{u\_free}, \texttt{gamma} and \texttt{phi0}; \texttt{mu0} and
+\texttt{log\_phi} are not rejected), central-interval coverage at the nominal
+50/80/95\% levels is 0.536/0.814/0.930 (\texttt{eps0} 0.760 and
+\texttt{u\_free} 1.000 at 95\%), all four posterior predictive blocks reject,
+and four chains on the real panel record 469 divergences with R-hat/ESS
+failures in the \texttt{U}, \texttt{u\_free}, \texttt{gamma}, \texttt{mu0}
+and \texttt{phi0} blocks (863 recorded parameter entries, 659 free). The
+record concludes that the model is not calibrated and attributes the
+failures to model misspecification rather than to the sampler; randomised
+tie-breaking leaves the \texttt{eps0} U-shape unchanged (0 tied draws), so it
+is not a tie artefact. For the novel-programme stage six steps are recorded
+done and simulation-based calibration is deferred because the stage has no
+posterior sampler; its posterior predictive check is smoke-tested for range
+only and its LOO is the profiled predictive comparison described above.
 The gate records live in \texttt{docs/bayesian-workflow.md},
-\texttt{docs/bayesian-workflow.json}, \texttt{docs/workflow.md} and
-\texttt{docs/loo.json}.
+\texttt{docs/bayesian-workflow.json}, \texttt{docs/workflow.md},
+\texttt{docs/loo.json} and \texttt{docs/calibration.json}.
 
 \subsection{Data}
 
