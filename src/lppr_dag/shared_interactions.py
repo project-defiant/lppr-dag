@@ -29,10 +29,12 @@ import numpy as np
 
 __all__ = [
     "build_tahoe_inputs",
+    "bulk_ess",
     "interaction_matrices",
     "paired_elpd",
     "row_folds",
     "select_rank",
+    "split_rhat",
     "sum_zero_basis",
     "synergy_readout",
 ]
@@ -202,6 +204,129 @@ def select_rank(fold_elpd: dict) -> int:
         key=lambda item: (-float(np.sum(item[1])), int(item[0])),
     )
     return int(ranked[0][0])
+
+
+def _as_chains(chains) -> np.ndarray:
+    """Validate an ``(m chains, n draws)`` array."""
+    chains = np.asarray(chains, dtype=float)
+    if chains.ndim != 2 or chains.shape[0] < 2 or chains.shape[1] < 4:
+        raise ValueError(f"chains must be (m >= 2, n >= 4), got {chains.shape}")
+    if not np.all(np.isfinite(chains)):
+        raise ValueError("chains must be finite")
+    return chains
+
+
+def _split_chains(chains: np.ndarray) -> np.ndarray:
+    """Split every chain in half (the split-R-hat convention)."""
+    m, n = chains.shape
+    half = n // 2
+    return np.concatenate([chains[:, :half], chains[:, n - half :]], axis=0)
+
+
+def _rank_normalise(chains: np.ndarray) -> np.ndarray:
+    """Rank-normalise pooled draws to normal scores."""
+    from scipy.special import ndtri
+    from scipy.stats import rankdata
+
+    pooled = chains.ravel()
+    ranks = rankdata(pooled, method="average")
+    n = pooled.shape[0]
+    return ndtri((ranks - 0.375) / (n - 0.25)).reshape(chains.shape)
+
+
+def _variance_components(z: np.ndarray) -> tuple[float, float]:
+    """Within-chain variance ``W`` and the marginal variance estimate."""
+    m, n = z.shape
+    within = float(z.var(axis=1, ddof=1).mean())
+    between = float(n * z.mean(axis=1).var(ddof=1))
+    return within, (n - 1) / n * within + between / n
+
+
+def split_rhat(chains) -> float:
+    """Rank-normalised split R-hat of ``(m chains, n draws)`` draws.
+
+    The diagnostic of Vehtari et al. (2021): split every chain in half,
+    rank-normalise the pooled draws to normal scores and take the maximum of
+    the R-hat of the values and of the folded values ``|x - median|``.
+
+    Parameters
+    ----------
+    chains
+        ``(m, n)`` draws, ``m >= 2`` chains of ``n >= 4`` draws.
+
+    Returns
+    -------
+    float
+        R-hat (1 when the chains agree, larger when they disagree).
+
+    Raises
+    ------
+    ValueError
+        If the shape is not ``(m >= 2, n >= 4)`` or a draw is not finite.
+    """
+    split = _split_chains(_as_chains(chains))
+    out = 0.0
+    for values in (split, np.abs(split - np.median(split))):
+        z = _rank_normalise(values)
+        within, var_plus = _variance_components(z)
+        if within <= 1e-12 * max(var_plus, 1.0):
+            rhat = 1.0 if var_plus <= 1e-24 else float("inf")
+        else:
+            rhat = float(np.sqrt(var_plus / within))
+        out = max(out, rhat)
+    return out
+
+
+def _autocovariance(x: np.ndarray) -> np.ndarray:
+    """Biased autocovariance of one chain (FFT, lags ``0..n-1``)."""
+    n = x.shape[0]
+    centred = x - x.mean()
+    size = 1 << (2 * n - 1).bit_length()
+    fft = np.fft.rfft(centred, size)
+    return np.fft.irfft(fft * np.conj(fft), size)[:n].real / n
+
+
+def bulk_ess(chains) -> float:
+    """Bulk effective sample size of ``(m chains, n draws)`` draws.
+
+    Rank-normalised draws, Geyer's initial positive sequence of the
+    autocorrelations and ``ESS = m n / tau`` (Vehtari et al., 2021).
+
+    Parameters
+    ----------
+    chains
+        ``(m, n)`` draws, ``m >= 2`` chains of ``n >= 4`` draws.
+
+    Returns
+    -------
+    float
+        Bulk ESS, at most ``m * n``.
+
+    Raises
+    ------
+    ValueError
+        If the shape is not ``(m >= 2, n >= 4)`` or a draw is not finite.
+    """
+    split = _split_chains(_as_chains(chains))
+    z = _rank_normalise(split)
+    m, n = z.shape
+    acov = np.stack([_autocovariance(z[c]) for c in range(m)]).mean(axis=0)
+    within, var_plus = _variance_components(z)
+    if var_plus <= 1e-24:
+        return float(m * n)
+    rho = 1.0 - (within - acov) / var_plus
+    total = 0.0
+    t = 0
+    while t + 1 < n:
+        pair = rho[t] + rho[t + 1]
+        if pair < 0.0:
+            break
+        total += pair
+        t += 2
+    tau = -1.0 + 2.0 * total
+    if tau <= 0.0:
+        return float(m * n)
+    return float(m * n / tau)
 
 
 def row_folds(inputs: dict, n_folds: int) -> np.ndarray:

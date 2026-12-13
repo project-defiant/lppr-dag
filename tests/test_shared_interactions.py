@@ -7,10 +7,12 @@ import pytest
 
 from lppr_dag.shared_interactions import (
     build_tahoe_inputs,
+    bulk_ess,
     interaction_matrices,
     paired_elpd,
     row_folds,
     select_rank,
+    split_rhat,
     sum_zero_basis,
     synergy_readout,
 )
@@ -163,6 +165,55 @@ def test_build_tahoe_inputs_floors_the_reference() -> None:
     assert inputs["x"].min() >= 1e-3 / (1.0 + 3 * 1e-3) - 1e-12
     with pytest.raises(ValueError):
         build_tahoe_inputs(prepared, n_conditions=2, reference_floor=0.0)
+
+
+def test_split_rhat_is_one_for_iid_chains() -> None:
+    rng = np.random.default_rng(0)
+    chains = rng.normal(size=(4, 1000))
+    assert split_rhat(chains) == pytest.approx(1.0, abs=0.02)
+
+
+def test_split_rhat_flags_disagreeing_chains() -> None:
+    rng = np.random.default_rng(0)
+    chains = rng.normal(size=(4, 1000))
+    chains[:, :] += np.array([[-8.0], [-3.0], [3.0], [8.0]])
+    assert split_rhat(chains) > 1.1
+
+
+def test_split_rhat_rejects_bad_shapes() -> None:
+    with pytest.raises(ValueError):
+        split_rhat(np.zeros(10))
+    with pytest.raises(ValueError):
+        split_rhat(np.zeros((1, 10)))
+    with pytest.raises(ValueError):
+        split_rhat(np.zeros((4, 2)))
+
+
+def test_split_rhat_of_constant_chains_is_one() -> None:
+    assert split_rhat(np.ones((4, 100))) == pytest.approx(1.0)
+
+
+def test_bulk_ess_of_iid_chains_approaches_the_draw_count() -> None:
+    rng = np.random.default_rng(1)
+    chains = rng.normal(size=(4, 1000))
+    assert bulk_ess(chains) > 0.6 * 4000
+
+
+def test_bulk_ess_penalises_autocorrelation() -> None:
+    rng = np.random.default_rng(2)
+    n_chains, n_draws, phi = 4, 2000, 0.9
+    chains = np.empty((n_chains, n_draws))
+    for c in range(n_chains):
+        x = rng.normal(size=n_draws)
+        for t in range(1, n_draws):
+            x[t] = phi * x[t - 1] + x[t]
+        chains[c] = x
+    iid = rng.normal(size=(n_chains, n_draws))
+    assert bulk_ess(chains) < 0.5 * bulk_ess(iid)
+    # AR(1): the effective sample size is roughly n (1 - phi) / (1 + phi).
+    assert bulk_ess(chains) == pytest.approx(
+        n_chains * n_draws * (1 - phi) / (1 + phi), rel=0.6
+    )
 
 
 def test_row_folds_keep_every_condition_in_training() -> None:
