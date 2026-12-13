@@ -58,7 +58,10 @@ class AdapterShapeChecks:
         result = self.adapt()
         self.assertEqual(result["schema_version"], 1)
         self.assertEqual(result["experiment"], self.fixture)
-        self.assertEqual(result["family"], self.family)
+        if self.family:
+            self.assertEqual(result["family"], self.family)
+        else:
+            self.assertNotIn("family", result)
         self.assertTrue(result["title"])
 
     def test_record_count(self) -> None:
@@ -139,6 +142,28 @@ class E3NovelTest(AdapterShapeChecks, unittest.TestCase):
         self.assertEqual(record["verdict"], "recorded")
 
 
+class CbComparatorsTest(AdapterShapeChecks, unittest.TestCase):
+    fixture = "cb-comparators"
+    family = ""
+    expected_records = 9
+
+    def test_known_metric_value_and_config(self) -> None:
+        record = find(self.adapt()["records"], "control_reference_shift_corr",
+                      method="cinemaot")
+        self.assertAlmostEqual(record["value"], 0.7734286981133623)
+        self.assertEqual(record["config"]["dataset"], "Kang PBMC IFNB (GSE96583)")
+        self.assertEqual(record["config"]["genes_used"], 2000)
+
+    def test_unrecorded_summary_is_skipped(self) -> None:
+        pairs = {(record["hypothesis"], record["metric"])
+                 for record in self.adapt()["records"]}
+        self.assertNotIn(("m0", "control_reference_shift_corr"), pairs)
+
+    def test_no_source_verdict_is_recorded(self) -> None:
+        self.assertEqual({record["verdict"] for record in self.adapt()["records"]},
+                         {"recorded"})
+
+
 class VerdictMappingTest(unittest.TestCase):
     def test_no_verdict_is_recorded(self) -> None:
         self.assertEqual(adapt_results.map_verdict(None), "recorded")
@@ -166,7 +191,8 @@ class AdaptAllTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             experiments = root / "experiments"
-            for name in ("e1-geometry", "e2-structure", "e3-novel"):
+            for name in ("e1-geometry", "e2-structure", "e3-novel",
+                         "cb-comparators"):
                 directory = experiments / name
                 directory.mkdir(parents=True)
                 (directory / "results.json").write_text(
@@ -179,7 +205,8 @@ class AdaptAllTest(unittest.TestCase):
 
             self.assertEqual(
                 sorted(path.name for path in written),
-                ["e1-geometry.json", "e2-structure.json", "e3-novel.json"])
+                ["cb-comparators.json", "e1-geometry.json",
+                 "e2-structure.json", "e3-novel.json"])
             for path in written:
                 data = json.loads(path.read_text(encoding="utf-8"))
                 self.assertEqual(data["schema_version"], 1)
@@ -190,7 +217,8 @@ class RealExperimentsTest(unittest.TestCase):
 
     def test_committed_experiments_produce_valid_results(self) -> None:
         experiments = Path(__file__).resolve().parents[2] / "experiments"
-        for name in ("e1-geometry", "e2-structure", "e3-novel"):
+        for name in ("e1-geometry", "e2-structure", "e3-novel",
+                     "cb-comparators"):
             data = json.loads((experiments / name / "results.json").read_text(
                 encoding="utf-8"))
             result = adapt_results.adapt_experiment(name, data)

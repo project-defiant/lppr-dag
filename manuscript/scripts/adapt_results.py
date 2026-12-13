@@ -79,6 +79,20 @@ Mapping tables
     H4.noise_levels.by_phi           -> noise_angle_mean, noise_n_infeasible per phi
     H4.mask_feasibility              -> mask_feasibility per L and fraction
 
+``cb-comparators`` (top-level ``dataset`` and ``methods``)::
+
+    dataset.name / genes_used / groups     -> config of every method record
+    methods.<method>.status / predictions -> config
+    methods.<method>.seconds             -> seconds
+    methods.<method>.peak_rss_mb         -> peak_rss_mb
+    methods.<method>.<reference>_<score>  -> one record per summary, where
+        <reference> is control_reference or centroid_reference and <score> is
+        rmse, corr, shift_corr, shift_spearman or sign_agreement.  The value is
+        the summary mean, dropped when n == 0 or the mean is not finite.
+        shift_rmse is not extracted because it duplicates rmse in the source.
+        The methods have no E family, so ``family`` is omitted and the
+        collector renders them in the ``other`` table.
+
 Usage::
 
     python3 manuscript/scripts/adapt_results.py
@@ -89,6 +103,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -109,6 +124,7 @@ TITLES = {
     "e1-geometry": "Geometry, priors and convergence of the baseline model",
     "e2-structure": "Model structure and identifiability",
     "e3-novel": "Novel programmes: comparison and real-data behaviour",
+    "cb-comparators": "Comparator methods on the Kang IFNB benchmark",
 }
 FAMILIES = {"e1-geometry": "E1", "e2-structure": "E2", "e3-novel": "E3"}
 
@@ -171,6 +187,9 @@ def _add(records: list[dict], hypothesis: str, metric: str, source, path: str,
         return
     if transform is not None:
         value = transform(value)
+    if isinstance(value, float) and not math.isfinite(value):
+        # A NaN/inf summary is not a recorded number: never put it in a table.
+        return
     record = {
         "hypothesis": hypothesis,
         "metric": metric,
@@ -416,10 +435,48 @@ def adapt_e3(data: dict) -> list[dict]:
     return records
 
 
+# ------------------------------------------------------------------ CB
+
+
+_REFERENCES = ("control_reference", "centroid_reference")
+_SCORES = ("rmse", "corr", "shift_corr", "shift_spearman", "sign_agreement")
+
+
+def adapt_cb(data: dict) -> list[dict]:
+    """cb-comparators: per method, the summary scores against two references."""
+    records: list[dict] = []
+    dataset = data.get("dataset", {})
+    for name, method in sorted(data.get("methods", {}).items()):
+        config = _config(
+            method=name,
+            dataset=dataset.get("name"),
+            genes_used=dataset.get("genes_used"),
+            groups=dataset.get("groups"),
+            status=method.get("status"),
+            predictions=method.get("predictions"),
+        )
+        for reference in _REFERENCES:
+            for score in _SCORES:
+                summary = method.get(f"{reference}_{score}")
+                if not isinstance(summary, dict):
+                    continue
+                n_groups = summary.get("n")
+                if not isinstance(n_groups, (int, float)) or n_groups <= 0:
+                    continue
+                _add(records, name, f"{reference}_{score}", summary, "mean",
+                     config=config, unit=f"mean over {n_groups} groups")
+        _add(records, name, "seconds", method, "seconds", config=config,
+             unit="wall seconds")
+        _add(records, name, "peak_rss_mb", method, "peak_rss_mb", config=config,
+             unit="MB")
+    return records
+
+
 EXTRACTORS = {
     "e1-geometry": adapt_e1,
     "e2-structure": adapt_e2,
     "e3-novel": adapt_e3,
+    "cb-comparators": adapt_cb,
 }
 
 
@@ -430,13 +487,12 @@ def adapt_experiment(identifier: str, data: dict) -> dict:
     except KeyError:
         raise ValueError(
             f"no extraction rules for experiment {identifier!r}") from None
-    return {
-        "schema_version": 1,
-        "experiment": identifier,
-        "family": FAMILIES[identifier],
-        "title": TITLES[identifier],
-        "records": extractor(data),
-    }
+    document = {"schema_version": 1, "experiment": identifier}
+    if identifier in FAMILIES:
+        document["family"] = FAMILIES[identifier]
+    document["title"] = TITLES[identifier]
+    document["records"] = extractor(data)
+    return document
 
 
 def adapt_all(experiments_dir: Path, out_dir: Path) -> list[Path]:

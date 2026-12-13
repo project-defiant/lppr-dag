@@ -1,0 +1,74 @@
+{
+  "dataset": {
+    "name": "Kang PBMC IFNB (GSE96583)",
+    "cells": 24452,
+    "genes_total": 35635,
+    "genes_used": 2000,
+    "hvg_selection": "top variance of log-normalised fit cells",
+    "split": {
+      "fraction_held_out": 0.3,
+      "seed": 0,
+      "stratified_by": "donor | cell type | condition",
+      "fit_cells": 17111,
+      "held_out_cells": 7341
+    },
+    "groups": 46,
+    "min_eval_cells": 5
+  },
+  "methods": {
+    "m0": {
+      "status": "ran",
+      "predictions": 46,
+      "uncertainty": null,
+      "seconds": 0.01,
+      "peak_rss_mb": 904.4,
+      "maxrss_delta_mb": 0.0,
+      "scores": {"groups": [], "n_groups": 46, "n_missing": 0},
+      "control_reference_rmse": {
+        "mean": 0.41080045338955207,
+        "sd": 0.10946615832957632,
+        "median": 0.4094303550020547,
+        "n": 46
+      },
+      "control_reference_shift_corr": {
+        "mean": null,
+        "sd": null,
+        "median": null,
+        "n": 0
+      },
+      "centroid_reference_rmse": {
+        "mean": 0.41080045338955207,
+        "sd": 0.10946615832957632,
+        "median": 0.4094303550020547,
+        "n": 46
+      }
+    },
+    "cinemaot": {
+      "status": "ran",
+      "predictions": 46,
+      "uncertainty": null,
+      "seconds": 29.88,
+      "peak_rss_mb": 2052.9,
+      "maxrss_delta_mb": 1146.7,
+      "scores": {"groups": [], "n_groups": 46, "n_missing": 0},
+      "control_reference_rmse": {
+        "mean": 0.2515418760153774,
+        "sd": 0.08235425577165217,
+        "median": 0.24372339223575062,
+        "n": 46
+      },
+      "control_reference_shift_corr": {
+        "mean": 0.7734286981133623,
+        "sd": 0.11060491616054402,
+        "median": 0.785595567332631,
+        "n": 46
+      },
+      "centroid_reference_corr": {
+        "mean": 0.9387832270572687,
+        "sd": 0.03773984520838421,
+        "median": 0.948619723107677,
+        "n": 46
+      }
+    }
+  }
+}
