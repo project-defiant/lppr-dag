@@ -19,6 +19,10 @@ fn priors() -> NovelPriors {
         novelty_kappa: 1.0,
         phi_log_mean: 0.0,
         phi_log_sd: 1.0,
+        nu0_sd: 1.0,
+        nu0_shift_sd: 5.0,
+        tau_shape: 3.0,
+        tau_rate: 0.5,
     }
 }
 
@@ -69,6 +73,8 @@ fn state() -> NovelState {
         nu0: vec![0.1, -0.2],
         gamma1: vec![0.3, -0.1, -0.2, 0.4], // types x novel
         beta: vec![0.2, -0.3, 0.1, 0.5],    // baseline x novel
+        log_tau_gamma1: 0.0,
+        log_tau_beta: 0.0,
     }
 }
 
@@ -177,6 +183,8 @@ fn negative_binomial_likelihood_matches_a_hand_computed_value() {
         nu0: vec![0.0],
         gamma1: vec![0.0],
         beta: vec![0.0],
+        log_tau_gamma1: 0.0,
+        log_tau_beta: 0.0,
     };
     let parts = m
         .logp_parts(&s, &[0, 0], &[1.0, 0.0], &[true, true])
@@ -224,6 +232,123 @@ fn non_zero_usage_for_untreated_cells_is_rejected() {
         m.logp(&s, &cell_type(), &baseline_usage(), &included()),
         Err(NovelError::UntreatedUsage { cell: 3 })
     ));
+}
+
+fn softmax(eta: &[f64]) -> Vec<f64> {
+    let max = eta.iter().cloned().fold(f64::NEG_INFINITY, f64::max);
+    let exp: Vec<f64> = eta.iter().map(|v| (v - max).exp()).collect();
+    let total: f64 = exp.iter().sum();
+    exp.iter().map(|v| v / total).collect()
+}
+
+#[test]
+fn regression_prior_draws_keep_usage_plausible() {
+    // Prior predictive check of the new regression block: draw nu0, gamma1,
+    // beta and both variances from their priors and check that the implied
+    // Dirichlet mean is not degenerate.
+    use rand::{SeedableRng, rngs::StdRng};
+    use rand_distr::{Distribution, Gamma, Normal};
+
+    let p = priors();
+    let mut rng = StdRng::seed_from_u64(7);
+    let normal = |scale: f64, rng: &mut StdRng| Normal::new(0.0, scale).unwrap().sample(rng);
+    let variance = |rng: &mut StdRng| {
+        // Inverse-gamma(a, b) is the reciprocal of Gamma(a, scale = 1 / b).
+        let draw: f64 = Gamma::new(p.tau_shape, 1.0 / p.tau_rate)
+            .unwrap()
+            .sample(rng);
+        1.0 / draw
+    };
+    let mut shares = Vec::new();
+    for _ in 0..2000 {
+        let mut nu0: Vec<f64> = (0..N_NOVEL).map(|_| normal(p.nu0_sd, &mut rng)).collect();
+        let mean = nu0.iter().sum::<f64>() / N_NOVEL as f64;
+        nu0.iter_mut().for_each(|x| *x -= mean);
+        let shift = normal(p.nu0_shift_sd, &mut rng);
+        nu0.iter_mut().for_each(|x| *x += shift);
+
+        let tau_gamma1 = variance(&mut rng).sqrt();
+        let tau_beta = variance(&mut rng).sqrt();
+        let gamma1: Vec<f64> = (0..N_TYPES * N_NOVEL)
+            .map(|_| normal(tau_gamma1, &mut rng))
+            .collect();
+        let beta: Vec<f64> = (0..N_BASELINE * N_NOVEL)
+            .map(|_| normal(tau_beta, &mut rng))
+            .collect();
+        // One cell of type 0 with baseline usage 0.5 / 0.5.
+        let eta: Vec<f64> = (0..N_NOVEL)
+            .map(|l| nu0[l] + gamma1[l] + 0.5 * beta[l] + 0.5 * beta[N_NOVEL + l])
+            .collect();
+        shares.push(softmax(&eta).into_iter().fold(0.0, f64::max));
+    }
+    shares.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    // With only two programmes the maximum share concentrates quickly, so
+    // the check is on the bulk of the prior predictive distribution: 90% of
+    // draws keep the largest programme share below 0.95, i.e. the prior does
+    // not force degenerate usage.
+    let q90 = shares[(0.90 * shares.len() as f64) as usize];
+    assert!(q90 < 0.95, "prior predictive max share 90% = {q90}");
+}
+
+#[test]
+fn the_softmax_shift_is_penalised_by_the_prior() {
+    // eta -> eta + c is the exact softmax gauge: shifting nu0 by c and every
+    // gamma1 row by -c leaves the Dirichlet mean unchanged.  Without a prior
+    // on the regression block the density is flat along that direction.
+    let m = model();
+    let s = state();
+    let base = logp(&m, &s);
+    let c = 1.0;
+    let mut shifted = s.clone();
+    for value in &mut shifted.nu0 {
+        *value += c;
+    }
+    for value in &mut shifted.gamma1 {
+        *value -= c;
+    }
+    let moved = logp(&m, &shifted);
+    assert!(
+        moved < base - 0.1,
+        "the shift gauge must carry a prior penalty: {base} -> {moved}"
+    );
+}
+
+#[test]
+fn the_gauge_direction_has_a_finite_normaliser() {
+    // Integrate exp(logp) along the exact softmax shift gauge.  An improper
+    // density is flat there, so the integral grows with the range; a proper
+    // prior makes it a finite Gaussian integral that converges.
+    let m = model();
+    let s = state();
+    let base = logp(&m, &s);
+    let integrate = |half_width: f64, steps: usize| {
+        let h = 2.0 * half_width / steps as f64;
+        let mut total = 0.0;
+        for i in 0..=steps {
+            let c = -half_width + i as f64 * h;
+            let mut shifted = s.clone();
+            for value in &mut shifted.nu0 {
+                *value += c;
+            }
+            for value in &mut shifted.gamma1 {
+                *value -= c;
+            }
+            let weight = if i == 0 || i == steps { 0.5 } else { 1.0 };
+            total += weight * (logp(&m, &shifted) - base).exp();
+        }
+        total * h
+    };
+    let narrow = integrate(30.0, 6000);
+    let wide = integrate(60.0, 12000);
+    assert!(narrow.is_finite() && wide.is_finite());
+    assert!(
+        (wide - narrow).abs() < 1e-6,
+        "the gauge integral must converge: {narrow} vs {wide}"
+    );
+    assert!(
+        wide < 100.0,
+        "the gauge integral must be finite, got {wide}"
+    );
 }
 
 #[test]
@@ -335,6 +460,27 @@ fn gradient_matches_finite_differences() {
             (logp(&m, &plus) - logp(&m, &minus)) / (2.0 * eps),
         );
     }
+
+    // Hierarchical log scales.
+    let mut plus = s.clone();
+    plus.log_tau_gamma1 += eps;
+    let mut minus = s.clone();
+    minus.log_tau_gamma1 -= eps;
+    check_fd(
+        "log_tau_gamma1",
+        g.log_tau_gamma1,
+        (logp(&m, &plus) - logp(&m, &minus)) / (2.0 * eps),
+    );
+
+    let mut plus = s.clone();
+    plus.log_tau_beta += eps;
+    let mut minus = s.clone();
+    minus.log_tau_beta -= eps;
+    check_fd(
+        "log_tau_beta",
+        g.log_tau_beta,
+        (logp(&m, &plus) - logp(&m, &minus)) / (2.0 * eps),
+    );
 }
 
 #[test]
@@ -344,7 +490,7 @@ fn logp_is_the_sum_of_its_parts() {
     let parts = m
         .logp_parts(&s, &cell_type(), &baseline_usage(), &included())
         .unwrap();
-    let total = parts.likelihood + parts.dirichlet + parts.novelty + parts.phi;
+    let total = parts.likelihood + parts.dirichlet + parts.novelty + parts.phi + parts.regression;
     assert!((logp(&m, &s) - total).abs() < 1e-12);
 }
 
@@ -367,6 +513,8 @@ fn a_non_positive_mean_with_positive_count_has_zero_density() {
         nu0: vec![0.0],
         gamma1: vec![0.0],
         beta: vec![0.0],
+        log_tau_gamma1: 0.0,
+        log_tau_beta: 0.0,
     };
     assert_eq!(
         m.logp(&s, &[0, 0], &[1.0, 0.0], &[true, true]).unwrap(),

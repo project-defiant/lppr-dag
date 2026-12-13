@@ -308,12 +308,19 @@ pub struct NovelState {
     /// Baseline-usage effects, `n_baseline x n_novel`.
     #[pyo3(get, set)]
     pub beta: Vec<f64>,
+    /// Log of the hierarchical scale of `gamma1`.
+    #[pyo3(get, set)]
+    pub log_tau_gamma1: f64,
+    /// Log of the hierarchical scale of `beta`.
+    #[pyo3(get, set)]
+    pub log_tau_beta: f64,
 }
 
 #[pymethods]
 impl NovelState {
     #[new]
-    #[pyo3(signature = (a, v, phi, nu0, gamma1, beta))]
+    #[pyo3(signature = (a, v, phi, nu0, gamma1, beta, log_tau_gamma1, log_tau_beta))]
+    #[allow(clippy::too_many_arguments)]
     fn new(
         a: Vec<f64>,
         v: Vec<f64>,
@@ -321,6 +328,8 @@ impl NovelState {
         nu0: Vec<f64>,
         gamma1: Vec<f64>,
         beta: Vec<f64>,
+        log_tau_gamma1: f64,
+        log_tau_beta: f64,
     ) -> Self {
         Self {
             a,
@@ -329,6 +338,8 @@ impl NovelState {
             nu0,
             gamma1,
             beta,
+            log_tau_gamma1,
+            log_tau_beta,
         }
     }
 }
@@ -342,6 +353,8 @@ impl NovelState {
             nu0: self.nu0.clone(),
             gamma1: self.gamma1.clone(),
             beta: self.beta.clone(),
+            log_tau_gamma1: self.log_tau_gamma1,
+            log_tau_beta: self.log_tau_beta,
         }
     }
 }
@@ -362,6 +375,10 @@ pub struct NovelGradient {
     pub gamma1: Vec<f64>,
     #[pyo3(get)]
     pub beta: Vec<f64>,
+    #[pyo3(get)]
+    pub log_tau_gamma1: f64,
+    #[pyo3(get)]
+    pub log_tau_beta: f64,
 }
 
 /// The novel-programme model.
@@ -376,7 +393,7 @@ impl NovelModel {
     #[pyo3(signature = (
         residual, n_genes, size_factor, treated, h0, n_baseline, n_novel, n_types,
         dirichlet_concentration, novelty_pi0, novelty_slab, novelty_kappa,
-        phi_log_mean, phi_log_sd
+        phi_log_mean, phi_log_sd, nu0_sd, nu0_shift_sd, tau_shape, tau_rate
     ))]
     #[allow(clippy::too_many_arguments)]
     fn new(
@@ -394,6 +411,10 @@ impl NovelModel {
         novelty_kappa: f64,
         phi_log_mean: f64,
         phi_log_sd: f64,
+        nu0_sd: f64,
+        nu0_shift_sd: f64,
+        tau_shape: f64,
+        tau_rate: f64,
     ) -> PyResult<Self> {
         let data = NovelData {
             residual,
@@ -410,6 +431,10 @@ impl NovelModel {
             novelty_kappa,
             phi_log_mean,
             phi_log_sd,
+            nu0_sd,
+            nu0_shift_sd,
+            tau_shape,
+            tau_rate,
         };
         let inner = CoreModel::new(data, priors, n_novel, n_types).map_err(to_py_err)?;
         Ok(Self { inner })
@@ -516,6 +541,8 @@ impl NovelModel {
                 nu0: grad.nu0,
                 gamma1: grad.gamma1,
                 beta: grad.beta,
+                log_tau_gamma1: grad.log_tau_gamma1,
+                log_tau_beta: grad.log_tau_beta,
             },
         ))
     }

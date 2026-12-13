@@ -27,11 +27,33 @@ and never enter the likelihood):
 ```text
 R[c, g] ~ NegBinomial(s[c] * sum_l V[c, l] dH[l, g], phi)
 V[c, :] ~ Dirichlet(alpha1 * softmax(nu0 + gamma1[t[c], :] + U[c, :] Beta))
+nu0 = contrast + mean * 1,
+    contrast ~ Normal(0, nu0_sd^2),  mean ~ Normal(0, nu0_shift_sd^2)
+gamma1 | tau_g ~ Normal(0, tau_g^2),  tau_g^2 ~ InverseGamma(tau_shape, tau_rate)
+beta   | tau_b ~ Normal(0, tau_b^2),  tau_b^2 ~ InverseGamma(tau_shape, tau_rate)
 dH = A P_z,  P_z = Z - Z Q^T (Q Z Q^T)^+ Q Z,  Z = diag(z)
 z[l, g] ~ Bernoulli(pi_g),   pi_g = sigmoid(logit(pi0) + kappa * novelty_g)
 dH[l, g] | z = 1 ~ Normal(0, tau^2),   dH[l, g] | z = 0 = 0
 phi ~ LogNormal(phi_log_mean, phi_log_sd^2)
 ```
+
+The regression priors are proper. The softmax has an exact shift gauge
+`eta -> eta + c` (adding `c` to `nu0` and `-c` to every `gamma1` row leaves
+the Dirichlet mean unchanged); the sum-zero Normal on the `nu0` contrast and
+the broad Normal on its mean, together with the hierarchical Normals on
+`gamma1` and `beta`, make the density normalisable along it. The gauge is
+broken by the prior, not removed by a hard constraint, so the regression
+summaries are prior-dependent along the gauge. `tau_g` and `tau_b` are
+sampled through their logs; the inverse-gamma (rather than a half-Normal)
+keeps the joint MAP finite (see `docs/decisions.md`, novel stage #10).
+
+Propriety is a statement about the identified loading, not about the raw
+coordinate. The priors make the joint density proper for `dH = A P_z`, `V`,
+`phi`, `nu0`, `gamma1`, `beta` and the two scales, so every reported quantity
+has a proper posterior. `A` is redundant: `P_z` annihilates `ker P_z` and the
+density does not depend on that part, so the posterior over `A` itself
+retains a flat direction over `ker P_z`. MAP estimates and reported summaries
+are unaffected because they depend on `A` only through `dH`.
 
 `novelty_g = 1 - ||H0[:, g]|| / max_g ||H0[:, g]||`, so a gene that already
 loads on the baseline is a priori less likely to appear again.
