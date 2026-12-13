@@ -442,28 +442,35 @@ def collect(experiments_dir: Path, tables_dir: Path, reports_dir: Path,
     return invalid
 
 
-def main(argv: list[str] | None = None) -> int:
-    manuscript_dir = Path(__file__).resolve().parents[1]
-    repository_root = manuscript_dir.parent
+def build_parser(manuscript_dir: Path,
+                 repository_root: Path) -> argparse.ArgumentParser:
+    """The command line of the collector (kept separate for the tests)."""
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--experiments", type=Path,
                         default=repository_root / "experiments",
                         help="directory holding the experiment worktrees' output "
                              "(default: %(default)s)")
-    parser.add_argument("--adapted", type=Path,
+    parser.add_argument("--adapted", type=Path, nargs="?", const=manuscript_dir / "results",
                         default=manuscript_dir / "results",
                         help="directory of adapted results written by "
                              "adapt_results.py, keyed by experiment id; a file "
                              "there takes precedence over the experiment's "
-                             "native results.json (default: %(default)s)")
+                             "native results.json (default: %(default)s; "
+                             "--adapted alone selects it)")
     parser.add_argument("--tables", type=Path, default=manuscript_dir / "tables")
     parser.add_argument("--reports", type=Path, default=manuscript_dir / "reports")
     parser.add_argument("--check", action="store_true",
                         help="validate only, write nothing")
     parser.add_argument("--fail-on-invalid", action="store_true",
                         help="exit 1 when a results.json fails validation")
-    args = parser.parse_args(argv)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    manuscript_dir = Path(__file__).resolve().parents[1]
+    repository_root = manuscript_dir.parent
+    args = build_parser(manuscript_dir, repository_root).parse_args(argv)
     invalid = collect(args.experiments, args.tables, args.reports,
                       check_only=args.check, adapted_dir=args.adapted)
     return 1 if (invalid and args.fail_on_invalid) else 0

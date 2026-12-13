@@ -198,6 +198,15 @@ class CollectorTest(unittest.TestCase):
         self.assertFalse(self.reports.exists())
 
 
+class CommandLineTest(unittest.TestCase):
+    def test_adapted_flag_without_a_value_uses_the_manuscript_results(self) -> None:
+        parser = collect_results.build_parser(Path("manuscript"), Path("."))
+        self.assertEqual(parser.parse_args(["--adapted"]).adapted,
+                         Path("manuscript") / "results")
+        self.assertEqual(parser.parse_args(["--adapted", "elsewhere"]).adapted,
+                         Path("elsewhere"))
+
+
 class MarkdownTest(unittest.TestCase):
     def test_math_passes_through(self) -> None:
         latex, _ = md_to_tex.markdown_to_latex("Value $\\alpha + 1$ keeps math.")
