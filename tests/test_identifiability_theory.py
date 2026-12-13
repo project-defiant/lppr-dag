@@ -17,6 +17,7 @@ from lppr_dag.identifiability_theory import (
     augmented_rank,
     concentration_dispersion,
     donor_scale,
+    doubly_stochastic_gauge,
     finite_difference_jacobian,
     loading_rotation,
     null_space,
@@ -79,6 +80,16 @@ def test_loading_rotation_is_the_full_general_linear_group() -> None:
     assert report["constrained_rank"] == 50
 
 
+def test_rank_deficient_loading_adds_flat_directions() -> None:
+    report = loading_rotation(n_genes=7)
+    # W = [U V] has rank m - 1 by construction, so for G > m the null space
+    # is m^2 rotations plus (G - m) flat directions dH = z q^T with dW = 0,
+    # z in ker W and q not in row(H).
+    assert report["null_dim"] == 25 + (7 - 5)
+    assert report["flat_dim"] == 7 - 5
+    assert report["flat_residual"] < 1e-8
+
+
 def test_orthogonality_leaves_only_block_diagonal_rotations() -> None:
     report = orthogonality_gauge()
     assert report["null_dim"] == 25
@@ -98,6 +109,26 @@ def test_simplex_normalisation_fixes_the_scale_gauge() -> None:
     assert report["simplex_kernel_dim"] == 0
     # At baseline V = 0 the scale of the novel block is free.
     assert report["simplex_kernel_dim_baseline"] == 2
+
+
+def test_doubly_stochastic_rotation_survives_both_simplices() -> None:
+    report = doubly_stochastic_gauge()
+    # The mean map has the full GL(k) rotation null space, k^2 = 9 ...
+    assert report["null_dim"] == 9
+    # ... of which U rows and H0 columns on their simplices leave the doubly
+    # stochastic group, of dimension (k - 1)^2 = 4 at k = 3.
+    assert report["doubly_stochastic_dim"] == 4
+    assert report["constraint_kernel_dim"] == 4
+    # Every DS(k) direction is an exact invariance of U H0 ...
+    assert report["max_residual"] < 1e-8
+    # ... and preserves both simplex constraints.
+    assert report["max_row_sum_violation"] < 1e-12
+    assert report["max_column_sum_violation"] < 1e-12
+    # The diagonal scale is still a null direction of the mean, but it
+    # violates both simplices, so only D = I survives them.
+    assert report["diagonal_residual"] < 1e-8
+    assert report["diagonal_row_sum_violation"] > 1e-2
+    assert report["diagonal_column_sum_violation"] > 1e-2
 
 
 def test_structural_shift_gauge_follows_the_design() -> None:

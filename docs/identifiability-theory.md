@@ -57,9 +57,9 @@ The numerical module measures exact invariances by the relative residual
 
 | Block | Shape | Domain | Enters through | Likelihood invariance | Broken by |
 | --- | --- | --- | --- | --- | --- |
-| `H0` | `k x G` | real | `U H0` | `GL(k)` inside `G_rot`; diagonal scale | annotation prior, Dirichlet |
+| `H0` | `k x G` | real | `U H0` | `GL(k)` inside `G_rot`; diagonal scale; `DS(k)` residual (P3) | annotation prior, Dirichlet |
 | `dH` | `l x G` | real, `dH H0^T = 0` | `V dH` | `GL(l)`; cross-mixing with `H0` before orthogonality | spike-and-slab, orthogonality |
-| `U` | `C x k` | simplex | `U H0`, `U Beta` | `GL(k)` with `H0`; row-stochastic on the simplex | Dirichlet |
+| `U` | `C x k` | simplex | `U H0`, `U Beta` | `GL(k)` with `H0`; row-stochastic on the simplex; `DS(k)` with `H0` (P3) | Dirichlet |
 | `V` | `C x l` | simplex, `0` if `p = 0` | `V dH` | `GL(l)` with `dH` | Dirichlet |
 | `mu0` | `k` | real | `eta0` | shift group (P5) | normal prior |
 | `gamma` | `k x T` | real | `eta0` | shift group | normal prior, marker zeros |
@@ -98,7 +98,8 @@ invariances.
 `G_scale = (R^*)^m`, the diagonal subgroup `H -> D H`, `W -> W D^{-1}`, is a
 subgroup of `G_rot`. `U` and `V` are separate compositions, so on the
 simplices the only exact diagonal that survives is `D = I`; when `V = 0`
-the `dH` scale is free (`l` directions).
+the `dH` scale is free (`l` directions). The simplices also leave a
+non-diagonal doubly stochastic rotation, which is not a scale group; see P3.
 
 ### G4 - softmax shift (the compositional gauge)
 
@@ -156,11 +157,19 @@ Dirichlet prior also fix a representative stochastically.
 
 **Remark (rank deficiency).** `W = [U V]` with `U` and `V` separate
 compositions always satisfies `W (1_k, -1_l) = 0`, so `W` has rank at most
-`m - 1`. If in addition `G > m`, then `dW = z q^T` with `z in ker W` and
-`q in ker H^T` is a flat direction with `dH = 0` and `dM = z (q^T H) = 0`.
-It adds `G - m` null directions (`G = m` gives the clean `m^2`). It is not a
-group orbit: it is a point-dependent flat direction caused by the small rank
-of the loading.
+`m - 1`. If in addition `G > m`, then for every `z in ker W` and every
+`q not in row(H)` the direction `dH = z q^T` (the differential of the full
+`m x G` matrix `H`, whose `H0` part is `z[:k] q^T` and whose `dH` part is
+`z[k:] q^T`), `dW = 0`, is a flat direction:
+`dM = W dH = (W z) q^T = 0`. Taking `q in ker H` gives `G - m` independent
+directions beyond the rotations (`q in row(H)` reproduces `m` of the `m^2`
+rotation directions with `dW = 0`), so the null space is `m^2 + (G - m)`
+(`G = m` gives the clean `m^2`), since `ker W` is one-dimensional here.
+Note the shapes: `dH` is `m x G` and `dW` is `C x m`. A direction written in
+`dW` alone would have to satisfy `dW H = 0`, and `H` has full row rank, so
+`dW = 0`; `z q^T` has the shape of `dH`, not of `dW`. It is not a group
+orbit: it is a point-dependent flat direction caused by the small rank of
+the loading.
 
 ### P2 - orthogonality removes the cross-block rotations
 
@@ -183,23 +192,55 @@ remaining block gauge pin the pivot block of `H0` and of `dH`. The
 spike-and-slab novelty prior is what separates the `l^2` novel rotations in
 practice (`dH` rotations stay orthogonal to `H0`).
 
-### P3 - the simplex fixes the scale gauge
+### P3 - the simplices fix the diagonal scale, not the doubly stochastic rotation
 
 **Statement.** `H -> D H`, `W -> W D^{-1}` for diagonal invertible `D` is
 the `m`-dimensional diagonal subgroup of P1. If `U` and `V` are separate
 compositions with full column rank (`k` and `l`), the only diagonal that
-keeps them on their simplices is `D = I`. No scale constraint is therefore
-needed in the model of record. If `V = 0`, the `dH` scale is free in `l`
-directions.
+keeps them on their simplices is `D = I`; if `V = 0`, the `dH` scale is
+free in `l` directions. The simplex constraints do not, however, fix the
+whole rotation: with `U` row-stochastic and `H0` column-stochastic, every
+doubly stochastic `R` (`R 1 = 1`, `1^T R = 1^T`) acts by
+`U -> U R^{-1}`, `H0 -> R H0` and preserves both simplices and the mean
+`U H0`. The group `DS(k)` has dimension `(k - 1)^2` (4 at `k = 3`), contains
+the permutations of P8, and is broken only by the Dirichlet and annotation
+priors (or by a pin). No scale constraint is therefore needed in the model
+of record, but the `(k - 1)^2` rotation is a likelihood gauge whose
+representative the priors fix arbitrarily. The column-L1 constraint on
+`H0` is not a scale constraint: it is an additional compositional
+restriction (`docs/decisions.md`, column-L1 decision) that narrows the
+surviving rotation from the row-stochastic subgroup of `GL(k)`
+(`k (k - 1)` directions, left by the row simplex on `U`) to `DS(k)`
+(`(k - 1)^2` directions).
 
-*Proof sketch.* `U D_U^{-1}` must have row sums one:
-`U (1/d_U - 1) = 0`, and `U` has rank `k`, so `1/d_U = 1`; likewise
-`V`. With `V = 0` every `D_V` is admissible. If `U` is only non-negative,
-or if the size factor `s` were free, the scale would survive and one pins
-`H` (for example unit row norms).
+*Proof sketch.* **Scale.** `U D_U^{-1}` must have row sums one:
+`U (1/d_U - 1) = 0`, and `U` has rank `k`, so `1/d_U = 1`; likewise `V`.
+With `V = 0` every `D_V` is admissible. If `U` is only non-negative, or if
+the size factor `s` were free, the scale would survive and one pins `H`
+(for example unit row norms).
+
+**Doubly stochastic.** `R` doubly stochastic has a doubly stochastic
+inverse `R^{-1}` (`R^{-1} 1 = 1`, `1^T R^{-1} = 1^T`), so
+`(U R^{-1}) 1 = U (R^{-1} 1) = 1` and
+`1^T (R H0) = (1^T R) H0 = 1^T`, while `(U R^{-1})(R H0) = U H0`.
+Conversely, if `R` preserves the row sums of a full-rank `U` and the column
+sums of a full-rank `H0`, then `R^{-1} 1 = 1` and `1^T R = 1^T`, so `R` is
+doubly stochastic. The Birkhoff polytope has dimension
+`k^2 - (2k - 1) = (k - 1)^2`: the `k` row and `k` column sum equations have
+one dependency, and the rotation gauge uses the invertible part, which is
+open and dense with the same dimension.
+
+**Minimal constraint.** Pin `H0` on a `k x k` pivot block (P1), or fix a
+representative of the `DS(k)` orbit (for example a triangular normalisation
+or an ordering rule). The priors make the posterior proper without
+identifying the representative. With `V` present, `V -> V R_{11}^{-1}` for
+row-stochastic `R_{11}` is the analogous residual on the novel block
+(`l (l - 1)` directions), because `dH` carries no simplex constraint.
 
 **Remark.** The Dirichlet prior is not scale invariant even when the
 simplex constraint is dropped, so the posterior scale is proper either way.
+Orthogonality (G2) is invariant under block-diagonal rotations and does not
+remove the `DS(k)` gauge.
 
 ### P4 - the softmax shift gauge
 
@@ -333,8 +374,10 @@ tests/test_identifiability_theory.py`).
 | Experiment | Instance | Rank | Null | Predicted | Constrained rank |
 | --- | --- | --- | --- | --- | --- |
 | loading rotation `GL(m)` | `C = G = 5` | 25 | 25 | `m^2 = 25` | 25 pins -> 50 = all |
+| rank-deficient loading | `C = 5, G = 7` | 33 | 27 | `m^2 + (G - m) = 25 + 2`; flat residual `1e-11` | - |
 | orthogonality | `k = 3, l = 2` | 25 | 25 | exact gauge 13, cross 12, first order 19 | canonical pins -> 50 |
 | scale subgroup | `C = 5` | - | - | diagonal residuals `< 1e-10`, simplex kernel 0 (2 at baseline) | - |
+| doubly stochastic | `k = 3`, `C = 5, G = 6` | 24 | 9 | `DS(k)` dim 4 of the 9; diagonal violates both simplices | pivot pin |
 | structural shift, connected | `T = 2`, 2 groups | 6 | 9 | `r + k(1 + c) = 3 + 6` | correct 9 pins -> 15; naive 9 pins -> 13 |
 | structural shift, disconnected | 2 components | 4 | 11 | `r + k(1 + c) = 2 + 9` | correct 11 pins -> 15; naive 9 pins -> 11 |
 | usage/structural coupling | `k = 3`, `l = 2` | - | - | coupled `3e-11`, truncated `8e-3` | - |
@@ -352,7 +395,7 @@ are `0.56`.
 | --- | --- | --- | --- |
 | `U`, `H0` | fitted mean, `row(H0)`, `col(U)`, matched programmes | individual loadings or usages, programme order | orthogonality + pivot pin, or annotation prior |
 | `dH`, `V` | novel row space, number of novel programmes up to `l` | individual novel programmes, `dH` scale at baseline | orthogonality + spike-and-slab + pin |
-| `U` scale | fixed by the simplex | a free loading scale | none; pin `H` if `U` is unconstrained |
+| `U`, `H0` rotation | diagonal scale fixed by the simplex | an identified rotation: `DS(k)` is prior-broken | pivot pin on `H0`; the simplex alone leaves `(k-1)^2` directions |
 | `mu0`, `gamma`, `delta` | `m0`, contrasts within a component, marker effects | absolute levels, `gamma` vs `delta` inside a component | `d + (1 + c)(k - 1)` pins (one programme full, others orthogonal to the design null), or marker anchoring |
 | `nu0`, `gamma1`, `delta1`, `Beta` | `m1`, contrasts, `U Beta` | `Beta` separately from `U` | tie `Beta`'s gauge to `U` |
 | `tau_d` | posterior scale of `delta` | data-identified donor heterogeneity | hierarchical prior; report as hyperparameter |
@@ -364,7 +407,9 @@ are `0.56`.
 1. Keep `dH H0^T = 0` (the orthogonality section) and the spike-and-slab
    novelty prior; together they remove the cross-mixing and the novel-block
    rotation in practice.
-2. Keep the simplex on `U` and `V`; it fixes the loading scale.
+2. Keep the simplex on `U` and `V`; it fixes the diagonal loading scale,
+   but leaves the `(k - 1)^2` doubly stochastic rotation of P3, which only
+   the priors (or a pivot pin on `H0`) break.
 3. Keep `mu0 = 0` as the reference level and anchor `gamma` at one cell type
    per component and `delta` at one group per component when reporting
    effects; the sampler may keep the prior-chosen split because the zero
