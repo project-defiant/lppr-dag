@@ -150,6 +150,113 @@ def ess(draws: np.ndarray) -> np.ndarray:
     return out
 
 
+def _split_chains(chains: np.ndarray) -> np.ndarray:
+    """Split every chain in half, as recommended for R-hat and ESS."""
+    chains = np.asarray(chains, dtype=np.float64)
+    if chains.ndim != 3:
+        raise ValueError("chains must be n_chains x n_draws x n_params")
+    half = chains.shape[1] // 2
+    if half == 0:
+        raise ValueError("at least two draws per chain are required")
+    return np.concatenate([chains[:, :half], chains[:, half : 2 * half]], axis=0)
+
+
+def _rank_normalise(values: np.ndarray) -> np.ndarray:
+    """Normal scores of the ranks along the last axis (Blom offset)."""
+    from scipy.special import ndtri
+    from scipy.stats import rankdata
+
+    values = np.asarray(values, dtype=np.float64)
+    ranks = rankdata(values, axis=-1)
+    n = values.shape[-1]
+    return ndtri((ranks - 0.375) / (n + 0.25))
+
+
+def _pooled_normal_scores(values: np.ndarray) -> np.ndarray:
+    """Rank-normalise every parameter over all chains and draws pooled."""
+    n_chains, n_draws, n_params = values.shape
+    flat = values.reshape(-1, n_params)
+    return _rank_normalise(flat.T).T.reshape(n_chains, n_draws, n_params)
+
+
+def rank_normalise(chains: np.ndarray) -> np.ndarray:
+    """Split chains and rank-normalise every parameter independently."""
+    return _pooled_normal_scores(_split_chains(chains))
+
+
+def _rhat(chains: np.ndarray) -> np.ndarray:
+    """Classic split R-hat on already-transformed chains."""
+    n_chains, n_draws, _ = chains.shape
+    means = chains.mean(axis=1)
+    variances = chains.var(axis=1, ddof=1)
+    within = variances.mean(axis=0)
+    between = n_draws * means.var(axis=0, ddof=1)
+    var_hat = (n_draws - 1) / n_draws * within + between / n_draws
+    with np.errstate(invalid="ignore", divide="ignore"):
+        out = np.sqrt(var_hat / within)
+    return np.where(within > 0.0, out, 1.0)
+
+
+def rhat_rank(chains: np.ndarray) -> np.ndarray:
+    """Rank-normalised split R-hat, max of the bulk and folded versions."""
+    z = rank_normalise(chains)
+    bulk = _rhat(z)
+    folded = _pooled_normal_scores(
+        np.abs(z - np.median(z, axis=(0, 1), keepdims=True))
+    )
+    tail = _rhat(folded)
+    return np.maximum(bulk, tail)
+
+
+def _autocorrelation(chains: np.ndarray) -> np.ndarray:
+    """Autocorrelation by lag, averaged over chains, per parameter."""
+    chains = np.asarray(chains, dtype=np.float64)
+    n_draws = chains.shape[1]
+    centred = chains - chains.mean(axis=1, keepdims=True)
+    size = 1 << (2 * n_draws - 1).bit_length()
+    spectrum = np.fft.rfft(centred, n=size, axis=1)
+    acov = (
+        np.fft.irfft(spectrum * np.conj(spectrum), n=size, axis=1)[:, :n_draws]
+        / n_draws
+    )
+    variance = acov[:, 0, :]
+    with np.errstate(invalid="ignore", divide="ignore"):
+        rho = acov / variance[:, None, :]
+    rho = np.where(variance[:, None, :] > 0.0, rho, 0.0)
+    return rho.mean(axis=0)
+
+
+def _ess(chains: np.ndarray) -> np.ndarray:
+    """ESS of every parameter from the averaged autocorrelation."""
+    chains = np.asarray(chains, dtype=np.float64)
+    n_chains, n_draws, n_params = chains.shape
+    rho = _autocorrelation(chains)
+    out = np.full(n_params, float(n_chains * n_draws))
+    for j in range(n_params):
+        if np.allclose(chains[:, :, j], chains[0, 0, j]):
+            continue
+        tau = tau_from_autocorrelation(rho[:, j])
+        out[j] = n_chains * n_draws / tau
+    return out
+
+
+def ess_bulk(chains: np.ndarray) -> np.ndarray:
+    """Bulk effective sample size of rank-normalised split chains."""
+    return _ess(rank_normalise(chains))
+
+
+def ess_tail(chains: np.ndarray) -> np.ndarray:
+    """Tail ESS: the minimum of the lower and upper 5% indicator ESS."""
+    split = _split_chains(chains)
+    n_params = split.shape[2]
+    pooled = split.transpose(1, 0, 2).reshape(-1, n_params)
+    lower = np.quantile(pooled, 0.05, axis=0)
+    upper = np.quantile(pooled, 0.95, axis=0)
+    below = (split < lower[None, None, :]).astype(np.float64)
+    above = (split > upper[None, None, :]).astype(np.float64)
+    return np.minimum(_ess(below), _ess(above))
+
+
 def cosine(a: np.ndarray, b: np.ndarray) -> float:
     """Cosine similarity of two vectors."""
     a = np.asarray(a, dtype=np.float64).ravel()
