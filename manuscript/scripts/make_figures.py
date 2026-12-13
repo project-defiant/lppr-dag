@@ -332,7 +332,7 @@ def figure_loo_joint_sequential(e3: list[dict], path: Path) -> None:
     config = wins_record.get("config") or {}
     folds = int(config["treated"]) * len(config["seeds"])
     pdf = Pdf(300, 220)
-    _figure_title(pdf, "E3 H1 - profiled predictive LOO, joint vs sequential NMF")
+    _figure_title(pdf, "E3 H1 - profiled predictive LOO vs sequential NMF")
     panel = Panel(pdf, 55, 55, 190, 120, 0.0, difference * 1.3)
     panel.axes(ticks=[0, difference / 2, difference], ylabel="nats",
                yformat="{:.0f}")

@@ -64,16 +64,15 @@ Estimators:
   specificity and precision all `1.0` on every seed (14 of 14 true entries
   included, 0 false inclusions).  This is a MAP/EM approximate set, not a
   posterior credible set - the stage has no sampler.
-- **Exact LOO** (joint vs sequential, all 66 treated cells per seed): joint
-  wins 323 of 330 folds; mean total difference `+563 +- 84` nats (range
-  436-648).
+- **Profiled predictive LOO** (joint vs sequential, all 66 treated cells per seed): joint wins 323 of 330 folds; mean total difference `+563 +- 84` nats (range 436-648). The joint folds are warm-started from the full-data fit and profile the held-out usage by maximum likelihood, while the sequential baseline is refitted from scratch; this is not a Bayesian LOO.
 - **Rotation**: a combined `H0`/`dH` rotation changes the likelihood by at
   most `9.1e-13` (invariance confirmed) but the novelty prior prefers the
   fitted split in only 2 of 5 seeds.
 
-**Verdict.** The exact-LOO comparison is decisive for the joint model over
-sequential NMF (+563 nats, 98% of folds), and the hard-EM mask is exactly the
-true support in this fixture.  The constraint itself is untested here: with
+**Verdict.** The profiled predictive LOO favours the joint model over
+sequential NMF (+563 nats, 98% of folds), with the warm-start asymmetry in
+the joint model's favour, and the hard-EM mask is exactly the true support in
+this fixture.  The constraint itself is untested here: with
 `dH` supported outside `H0`, the projector is the identity, so the
 orthogonality-only and unconstrained fits coincide to machine precision.
 The novelty prior does *not* reliably break the combined H0/dH rotation
