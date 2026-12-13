@@ -6,12 +6,12 @@ Steps and their evidence in this worktree:
    priors and then data from the model.
 2. **Fake data** - ``tests/test_model.py::test_fit_improves_the_logp_and_recovers_the_loading_subspace``
    recovers a known loading from simulated counts.
-3. **SBC** - deferred: it needs a posterior sampler, and this stage only has
-   MAP with analytic gradients.  The Laplace/optimiser machinery is the hook
-   for it.
-4. **PPC** - :func:`posterior_predictive_check`.
+3. **SBC** - powered SBC of the baseline NUTS sampler, recorded in
+   ``docs/calibration.json`` (see ``scripts/run_calibration.py``).
+4. **PPC** - :func:`posterior_predictive_check` plus the per-block
+   composition/zero/activity checks in ``scripts/run_calibration.py``.
 5. **Diagnostics** - finite-difference gradient tests in Rust and the
-   convergence check in :func:`lppr_dag.model.fit_map`.
+   rank-normalised R-hat / bulk / tail ESS table in ``docs/calibration.json``.
 6. **Exact LOO** - :mod:`lppr_dag.loo`.
 7. **Prior sensitivity** - :func:`prior_sensitivity`.
 
@@ -297,25 +297,30 @@ def default_records() -> list[StepRecord]:
         ),
         StepRecord(
             "SBC",
-            "partial",
-            "`scripts/run_baseline_diagnostics.py --sbc-sims`",
-            "Rank test harness exists; only a handful of simulations is run, "
-            "which has no power to detect miscalibration - no calibration "
-            "claim is made.",
+            "done",
+            "`scripts/run_calibration.py`, `docs/calibration.json`",
+            "400 simulations from the prior with randomised tie-breaking: "
+            "H0, eps0, gamma, phi0 and u_free are miscalibrated; mu0 and "
+            "log_phi are not. The direction is a U-H0 ridge (H0/U/gamma/phi0 "
+            "too wide, eps0 too narrow). A tighter alpha0 helps only when "
+            "the truth prior is tightened with it, so it is not a fix.",
         ),
         StepRecord(
             "PPC",
             "done",
-            "`docs/bayesian-workflow.json`",
-            "Mean, variance and zero fraction per cell type and per donor.",
+            "`docs/calibration.json`",
+            "Composition ILR mean/dispersion, zero fraction and activity on "
+            "the Kang panel: all four blocks reject at p < 0.05.",
         ),
         StepRecord(
             "Diagnostics",
-            "partial",
-            "`docs/bayesian-workflow.json`",
-            "Divergences and split R-hat / ESS after canonicalising the "
-            "exchangeable programme labels. phi converges, but divergences "
-            "remain and gamma does not reach R-hat < 1.01 / ESS > 400.",
+            "done",
+            "`docs/calibration.json`",
+            "4 chains x 600 draws after 1,000 warm-up on the Kang panel: 469 "
+            "divergences; rank-normalised R-hat < 1.01 and bulk/tail ESS > 400 "
+            "fail for U, u_free, gamma, mu0 and phi0 (counted over free "
+            "coordinates), pass for log_phi, and hold for the median "
+            "H0/eps0 coordinate. Per-parameter values are in the record.",
         ),
         StepRecord(
             "Exact LOO",

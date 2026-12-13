@@ -39,16 +39,17 @@ need a larger sampling budget, not a model change.
 The seven-step gate of `docs/dag.md` section 5, recorded for the baseline
 programme stage. The canonical step list and the table live in
 `lppr_dag.workflow`; the numbers are in `docs/bayesian-workflow.json`
-(diagnostics, PPC, recovery), `docs/loo.json` (held-out predictive checks)
-and `docs/bayesian-workflow-before.json` (the pre-fix diagnostic run).
+(diagnostics, PPC, recovery), `docs/loo.json` (held-out predictive checks),
+`docs/calibration.json` (the calibration round) and
+`docs/bayesian-workflow-before.json` (the pre-fix diagnostic run).
 
 | Step | Status | Evidence | Notes |
 | --- | --- | --- | --- |
 | Prior predictive | done | `crates/dag-core/tests/simulate.rs`, `docs/bayesian-workflow.json` | Prior draws are valid simplices (U from its Dirichlet) and the implied counts are finite. |
 | Fake data | done | `crates/dag-core/tests/sampler.rs`, `tests/test_reference.py`, `docs/bayesian-workflow.json` | Planted H0 recovered by NUTS and by the NumPyro reference; gamma is recovered when the usage prior is tight and is weakly identified otherwise. |
-| SBC | partial | `scripts/run_baseline_diagnostics.py --sbc-sims` | Rank test harness exists; only a handful of simulations is run, which has no power to detect miscalibration - no calibration claim is made. |
-| PPC | done | `docs/bayesian-workflow.json` | Mean, variance and zero fraction per cell type and per donor. |
-| Diagnostics | partial | `docs/bayesian-workflow.json` | Divergences and split R-hat / ESS after canonicalising the exchangeable programme labels. phi converges, but divergences remain and gamma does not reach R-hat < 1.01 / ESS > 400. |
+| SBC | done | `scripts/run_calibration.py`, `docs/calibration.json` | Powered run: 400 simulations. H0, eps0, gamma, phi0 and u_free are miscalibrated; mu0 and log_phi are not - see the calibration round below. |
+| PPC | done | `docs/calibration.json` | Per-block composition ILR mean / dispersion, zero fraction and activity on the Kang panel: all four blocks reject at p < 0.05. |
+| Diagnostics | done | `docs/calibration.json` | 4 chains x 600 draws after 1,000 warm-up on the Kang panel: 469 divergences. Rank-normalised R-hat < 1.01 and bulk/tail ESS > 400 fail for U, u_free, gamma, mu0 and phi0. |
 | Exact LOO | partial | `scripts/run_loo.py`, `docs/loo.json` | Exact leave-one-cell-out on the synthetic panel (one refit per cell, latent U integrated by Monte Carlo) and PSIS-LOO with Pareto-k on the Kang panel; exact LOO on the real panel is deferred because it needs one refit per held-out cell. |
 | Prior sensitivity | done | `docs/bayesian-workflow.json` | Two slab scales compared by the cosine of the H0 posterior mean. |
 
@@ -128,11 +129,12 @@ trustworthy model comparison.
 
 ## SBC
 
-The recorded run uses the corrected prior draw (U from its Dirichlet). With 3
+*Superseded by the powered calibration round below.* The earlier recorded run
+uses the corrected prior draw (U from its Dirichlet). With 3
 simulations the ranks of the planted `phi` among 100 posterior draws are
 [90, 97, 100]: all near the upper edge, which is exactly the kind of signal
 that needs hundreds of simulations before it means anything. No calibration
-claim is made.
+claim is made from it.
 
 ## Posterior predictive checks
 
@@ -184,3 +186,187 @@ Outcome: **accepted with concerns** - steps 1 and 2 pass, steps 5-7 are
 partial, steps 3-4 are NOT RUN with their reasons. The concern is the one the
 review raised: the stage is MAP/EM, so the priors make the density proper
 but do not turn novel-stage intervals into posterior credible sets.
+## Calibration round (2026-12-13)
+
+The ML/Bayes review (`reviews/2026-12-13/r3-ml-bayes.md`) found the inference
+uncalibrated: SBC had three simulations and no power, no interval coverage was
+reported, the PPCs rejected the count model and gamma/H0 did not reach
+R-hat < 1.01. This round runs the four checks on the level-1 baseline model
+and records them in `docs/calibration.json`:
+
+```text
+uv run python scripts/run_calibration.py --only all \
+    --sbc-sims 400 --coverage-sims 100 --chains 4 --draws 600 --warmup 1000
+```
+
+The SBC and coverage fits use the Rust NUTS sampler across 20 worker
+processes. This worktree has no `gpu` extra and its `jaxlib` is CPU-only, so
+CUDA JAX was not used; for a model of this size the GPU would not help, and
+the 400 SBC fits complete in about 1.5 minutes on the CPU pool.
+
+### Powered SBC
+
+400 simulations, truth from the model's own prior (`sample_prior`), NUTS
+posterior with 4 chains x 300 draws (1,200 draws per simulation) after 500
+warm-up: 12 cells, 8 genes, 2 programmes, 2 cell types, `target_accept = 0.9`,
+`maxdepth = 8`. Programme labels are matched to the truth before ranking
+(oriented SBC), and ranks are recorded for the 24 unconstrained coordinates
+and the 16 entries of H0. Each rank histogram has 10 bins (40 expected counts
+per bin) and is tested with a chi-square. The edge fraction is the share of
+ranks in the first and last bin (0.2 is uniform).
+
+| Block | Parameters | Rejected p<0.01 | Expected | Median p | Edge fraction | Shape |
+| --- | --- | --- | --- | --- | --- | --- |
+| H0 | 16 | 11 | 0.16 | 0.0066 | 0.126 | dome - too wide |
+| u_free | 12 | 9 | 0.12 | 0.0043 | 0.125 | dome - too wide |
+| gamma | 1 | 1 | 0.01 | 0.0019 | 0.122 | dome - too wide |
+| phi0 | 1 | 1 | 0.01 | 5.2e-5 | 0.107 | dome - too wide |
+| mu0 | 1 | 0 | 0.01 | 0.106 | 0.153 | flat |
+| eps0 | 8 | 8 | 0.08 | 7.5e-8 | 0.330 | U - too narrow |
+| log_phi | 1 | 0 | 0.01 | 0.830 | 0.205 | flat |
+
+The miscalibration is structured, not noise. `mu0` and `log_phi` are
+consistent with uniform ranks; `H0`, `u_free`, `gamma` and `phi0` have
+dome-shaped histograms (credible intervals too wide); every `eps0`
+coordinate has a U-shaped histogram (intervals too narrow). Ties are broken
+uniformly at random with a seeded generator, as SBC requires: a mid-rank is
+not uniform for a discrete posterior. The record shows that no coordinate had
+a single tied draw (0 ties across 400 simulations x 1,200 draws in every
+block), so the `eps0` U-shape is not a tie-handling artefact. This is the
+signature of the U-H0 ridge: U and H0 enter the likelihood only through the
+product U H0, so a cell whose usage concentrates on one programme leaves that
+programme's loadings poorly informed and posterior mass is traded between the
+blocks instead of being pinned. The marginals on the usage side (U, gamma) and
+on H0 are inflated, while the H0-logit coordinates `eps0` are squeezed. The
+`eps0` U-shape is also consistent with a multimodality failure: its
+spike-and-slab prior has a point mass at zero, so the posterior has spike and
+slab modes which NUTS cannot cross reliably; when the truth is in the mode the
+chains did not visit, its rank is extreme.
+
+The Dirichlet concentration is a joint change, not an isolated fix. The
+sensitivity runs 400 simulations per cell (same design and seeds as SBC,
+40 ranked parameters):
+
+| alpha0 | Truth prior | Rejected (400 sims) | Rejected (first 200) | H0 / u_free / eps0 rejected |
+| --- | --- | --- | --- | --- |
+| 1 | alpha0 = 1 | 30 | 24 | 11 / 9 / 8 |
+| 4 | alpha0 = 4 | 23 | 13 | 10 / 3 / 8 |
+| 10 | alpha0 = 10 | 10 | 6 | 0 / 1 / 8 |
+| 4 | fixed at 1 | 38 | 35 | 16 / 12 / 8 |
+| 10 | fixed at 1 | 38 | 37 | 16 / 12 / 8 |
+
+The matched rows tighten the truth prior along with the inference prior, so
+their improvement is not evidence that `alpha0` fixes the ridge. When the
+truth stays at the model of record (`alpha0 = 1`) and only the inference
+prior is tightened, rejections rise from 30 to 38: the earlier claim that
+`alpha0` "controls the usage ridge" is withdrawn. The `alpha0 = 1` matched
+cell also reconciles the previous sensitivity's 24 with the main run's 30 -
+they are the same run counted over 200 and 400 simulations, and the
+first-half count of the 400-simulation row is exactly 24. The `eps0`
+rejections stay at 8 of 8 in every cell.
+
+### Interval coverage
+
+Held-out design: 15 cells, 10 genes, 3 programmes, 3 cell types, 2 batch
+covariates, 3 chains x 300 draws after 500 warm-up, 100 simulations from the
+prior (a different design and seed stream from SBC). Mean empirical coverage
+of central equal-tailed intervals:
+
+| Block | n | 50% | 80% | 95% |
+| --- | --- | --- | --- | --- |
+| H0 | 30 | 0.571 | 0.820 | 0.956 |
+| u_free | 30 | 0.603 | 0.918 | 1.000 |
+| gamma | 4 | 0.568 | 0.870 | 0.980 |
+| phi0 | 2 | 0.610 | 0.850 | 0.970 |
+| mu0 | 2 | 0.550 | 0.840 | 0.950 |
+| eps0 | 20 | 0.376 | 0.623 | 0.760 |
+| zeta | 6 | 0.530 | 0.833 | 0.965 |
+| log_phi | 1 | 0.440 | 0.840 | 0.930 |
+| mean | | 0.536 | 0.814 | 0.930 |
+
+The average 95% coverage (0.930) hides both directions: `eps0` covers only
+0.760 and `u_free` covers 1.000. This agrees with the SBC ranks and shows the
+nominal average is not evidence of calibration.
+
+### Per-parameter diagnostics
+
+Four independent chains on the prepared Kang control panel (128 cells,
+32 genes, 3 programmes, 8 cell types, 8 donors), 600 draws each after 1,000
+warm-up, `target_accept = 0.95`, `maxdepth = 8`. The panel is
+`data/processed/kang_controls.npz` (SHA-256 `a03b7892...74147`); data stays
+out of git. Rank-normalised split R-hat
+is the maximum of the bulk and folded versions; bulk ESS is on the
+rank-normalised draws and tail ESS is the minimum of the lower and upper 5%
+indicator ESS. Every block is canonicalised inside each draw by a
+label-invariant ordering (H0 rows by mean, usage rows sorted, effect rows by
+norm), so label switching alone cannot inflate R-hat. Counts are restricted to
+the algebraically free entries of each block (H0 columns and U rows are on
+simplexes, gamma is double-centred, mu0/phi0 sum to zero, eps0 columns sum to
+zero), so the expanded parameterisation cannot inflate them either; the full
+per-parameter values (863 entries, 659 free) are in `docs/calibration.json`.
+
+| Block | Free / expanded | R-hat median / max | > 1.01 | Bulk ESS median / min | < 400 | Tail ESS median / min | < 400 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| H0 | 64 / 96 | 1.007 / 1.292 | 23 | 809 / 123 | 8 | 1,063 / 203 | 5 |
+| U | 256 / 384 | 1.023 / 1.249 | 187 | 377 / 136 | 140 | 748 / 218 | 39 |
+| u_free | 256 / 256 | 1.126 / 1.707 | 256 | 107 / 48 | 256 | 326 / 191 | 197 |
+| gamma | 14 / 24 | 1.166 / 1.542 | 14 | 123 / 76 | 14 | 524 / 317 | 2 |
+| mu0 | 2 / 3 | 1.484 / 1.634 | 2 | 78 / 59 | 2 | 497 / 383 | 1 |
+| phi0 | 2 / 3 | 1.041 / 1.041 | 2 | 222 / 218 | 2 | 645 / 569 | 0 |
+| eps0 | 64 / 96 | 1.009 / 1.180 | 28 | 925 / 320 | 1 | 1,111 / 227 | 3 |
+| log_phi | 1 / 1 | 1.006 / 1.006 | 0 | 1,916 / 1,916 | 0 | 1,452 / 1,452 | 0 |
+
+There are 469 divergent transitions in 2,400 draws (78 / 100 / 62 / 229 in the
+four chains), with step sizes 0.017-0.021. The R-hat < 1.01 and ESS > 400
+target is met by `log_phi`, is borderline for H0 and eps0 (median near 1, but
+23 of 64 and 28 of 64 free coordinates above 1.01), and fails throughout for
+`U`, `u_free`, `gamma`, `mu0` and `phi0` - the ridge blocks. Convergence and
+calibration are different failures and both are present: `mu0` has calibrated
+SBC ranks but R-hat 1.48, while `H0` mixes acceptably but has miscalibrated
+SBC ranks.
+
+### PPC per data block
+
+Posterior predictive replicates from the same 2,400 draws. Statistics: the
+per-cell count composition is closed and ILR-transformed, and the mean and
+variance across cells of each ILR coordinate are compared with the observed
+values; the zero fraction is per gene; activity is the mean number of detected
+genes per cell. Two-sided Bayesian p-values.
+
+| Block | Statistics | Rejected at 0.05 | Median p | Min p |
+| --- | --- | --- | --- | --- |
+| Composition ILR mean | 31 | 3 | 0.565 | 0.0042 |
+| Composition ILR dispersion | 31 | 8 | 0.182 | 0.0050 |
+| Zero fraction | 32 | 6 | 0.332 | 0.0 |
+| Activity | 1 | 1 | 0.0 | 0.0 |
+
+All four blocks fail. The zero-fraction and activity rejections say the count
+model puts the wrong mass at zero; the dispersion rejections are gene-specific
+overdispersion that the scalar negative-binomial concentration cannot
+represent; the mean rejections are fewer but present. These are model
+misspecifications, not sampler failures, and they survive the ridge.
+
+### Fixes and documented failures
+
+No model fix is applied in this round, because the calibration does not reveal
+a small one:
+
+- `alpha0` is not a fix for the current model: matched sensitivity cells
+  improve only because the truth prior is tightened with the inference prior,
+  and against the model-of-record truths a tighter inference prior makes
+  calibration worse (38 of 40 rejected at alpha0 = 4 or 10, against 30 at
+  alpha0 = 1). Changing it is a modelling decision, not a remediation.
+- The `eps0` spike-and-slab needs a continuous or better-explored slab (or a
+  non-centred parameterisation) before its ranks can be trusted; randomised
+  tie-breaking leaves it unchanged (no ties) and no one-line change does that.
+- The count-model PPC rejections call for per-gene dispersion or a
+  zero-inflated likelihood, which `docs/decisions.md` section 11 already
+  costed.
+- The divergences are only partly a tuning problem: rerunning the same four
+  chains at `target_accept = 0.99` halves them (469 -> 257) but leaves the
+  ridge blocks failing R-hat/ESS, so the rest are geometric.
+
+The recorded verdict is therefore: the calibration round is complete and the
+baseline model does not pass it. The affected blocks are not presented as
+calibrated results.
+

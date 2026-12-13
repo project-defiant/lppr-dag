@@ -691,7 +691,6 @@ fn _core(module: &Bound<'_, PyModule>) -> PyResult<()> {
                 h0_pi,
                 h0_spike,
                 h0_slab,
-                ..BaselinePrior::default()
             };
             let link = match link {
                 "softmax" => MeanLink::Softmax,
