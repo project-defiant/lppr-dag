@@ -7,13 +7,14 @@ eight donors, each split into an untreated and an IFN-beta treated pool
 singlets, the same count QC as the baseline-programmes worktree
 (>= 500 counts and >= 250 detected genes).
 
-The raw files are read read-only from the baseline-programmes worktree and
-the processed matrix is written to the git-ignored ``data/processed``.
+The raw files are read from the raw-data root (``LPPR_DATA_RAW``, default
+``data/raw``; the Kang files are fetched by ``scripts/fetch_controls.sh``)
+and the processed matrix is written to the git-ignored ``data/processed``.
 Nothing is copied into git.
 
 Usage:
     uv run python experiments/cb-comparators/prepare_kang.py \
-        --raw-dir /path/to/baseline-programmes/data/raw/kang
+        --raw-dir /path/to/kang
 """
 
 from __future__ import annotations
@@ -24,6 +25,7 @@ import hashlib
 import io
 import json
 import re
+import sys
 import tarfile
 from pathlib import Path
 
@@ -33,15 +35,16 @@ import scipy.io
 import scipy.sparse
 
 ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT / "src") not in sys.path:
+    sys.path.insert(0, str(ROOT / "src"))
+
+from lppr_dag.paths import raw_root
+
 OUT = ROOT / "data" / "processed"
 ENSEMBL = re.compile(r"(ENSG\d+)")
 
 MIN_COUNTS = 500
 MIN_GENES = 250
-
-DEFAULT_RAW = (
-    "/home/misio-pysio/projects/LPPR-DAG/feat/baseline-programmes/data/raw/kang"
-)
 
 
 def sha256_file(path: Path) -> str:
@@ -79,7 +82,7 @@ def load_pool(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--raw-dir", type=Path, default=Path(DEFAULT_RAW))
+    parser.add_argument("--raw-dir", type=Path, default=raw_root() / "kang")
     parser.add_argument("--out-dir", type=Path, default=OUT)
     args = parser.parse_args()
 

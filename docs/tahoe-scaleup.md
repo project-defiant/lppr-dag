@@ -243,7 +243,7 @@ non-zero interaction.
 scripts/fetch_tahoe.sh --start-shard 0 --end-shard 1205   # 113 GB, git-ignored
 uv run python scripts/prepare_tahoe.py --exclude-plates plate9
 uv run pytest tests/test_tahoe.py tests/test_shared_interactions.py
-PYTHONPATH=/path/to/LPPR/main/src \
+PYTHONPATH=src LPPR_SRC=/path/to/LPPR/main/src \
   uv run python scripts/run_tahoe_shared_interactions.py \
   --n-conditions 12 --n-folds 4 --draws 100 --warmup 200 --target-accept 0.99 \
   --readout-scales estimated,0.1,0.03 --readout-chains 3

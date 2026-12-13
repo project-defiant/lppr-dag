@@ -5,9 +5,9 @@ module puts ``src`` on the path, builds and imports the Rust extension the
 same way ``tests/conftest.py`` does, and provides the metrics and JSON
 helpers used by every hypothesis script.
 
-Data never enters git: the Kang raw files are read read-only from the
-baseline-programmes worktree and the annotation matrix from the
-annotation-priors worktree, both passed as paths.
+Data never enters git: the Kang raw files are read from ``LPPR_DATA_RAW``
+and the annotation matrix from ``LPPR_ANNOTATIONS`` (``lppr_dag.paths``),
+both overridable by the script arguments.
 """
 
 from __future__ import annotations

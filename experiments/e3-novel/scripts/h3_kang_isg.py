@@ -39,18 +39,13 @@ import scipy.sparse
 from common import ROOT, auroc, import_core, summarise, write_results
 
 import lppr_dag.model as M
+from lppr_dag.paths import annotations_root, raw_root
 from lppr_dag.residual import project_onto_h0
 from lppr_dag.sequential import nmf
 
 ENSEMBL = re.compile(r"(ENSG\d+)")
 MIN_COUNTS = 500
 MIN_GENES = 250
-DEFAULT_KANG = Path(
-    "/home/misio-pysio/projects/LPPR-DAG/feat/baseline-programmes/data/raw/kang"
-)
-DEFAULT_ANNOTATIONS = Path(
-    "/home/misio-pysio/projects/LPPR-DAG/feat/annotation-priors/data/annotations/processed/annotations.npz"
-)
 ISG_TERMS = {"primary": "R-HSA-913531", "secondary": "GO:0034340"}
 
 
@@ -170,8 +165,12 @@ def precision_at(scores: np.ndarray, labels: np.ndarray, k: int) -> float:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--kang-raw", type=Path, default=DEFAULT_KANG)
-    parser.add_argument("--annotations", type=Path, default=DEFAULT_ANNOTATIONS)
+    parser.add_argument("--kang-raw", type=Path, default=raw_root() / "kang")
+    parser.add_argument(
+        "--annotations",
+        type=Path,
+        default=annotations_root() / "annotations.npz",
+    )
     parser.add_argument("--n-cells-per-group", type=int, default=200)
     parser.add_argument("--n-genes", type=int, default=1500)
     parser.add_argument("--k", type=int, default=4)

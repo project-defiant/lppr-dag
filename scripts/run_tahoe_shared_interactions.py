@@ -8,7 +8,7 @@ by exact leave-one-fold-out elpd and reads out the synergy structure. Writes
 
 The sampler is the LPPR ``Level1Model`` extension (LPPR main, read-only); the
 readout and the input construction are ``lppr_dag.shared_interactions`` in
-this repository. Set ``PYTHONPATH`` to the LPPR main ``src`` directory (and
+this repository. Set ``LPPR_SRC`` to the LPPR ``src`` directory (and
 ``PYTHONDONTWRITEBYTECODE=1`` so the read-only worktree is never written).
 
 Protocol
@@ -35,7 +35,7 @@ comparison. Per scale it reports the tau posterior, its split R-hat and bulk
 ESS, and the pooled interaction summary.
 
 Usage:
-    PYTHONPATH=/path/to/LPPR/main/src uv run python scripts/run_tahoe_shared_interactions.py
+    LPPR_SRC=/path/to/LPPR/main/src uv run python scripts/run_tahoe_shared_interactions.py
     ... --n-conditions 8 --n-folds 2 --draws 50 --warmup 100 --quick
 """
 
@@ -44,12 +44,14 @@ from __future__ import annotations
 import argparse
 import json
 import resource
+import sys
 import time
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
 
+from lppr_dag.paths import lppr_src
 from lppr_dag.shared_interactions import (
     build_tahoe_inputs,
     bulk_ess,
@@ -344,6 +346,14 @@ def main() -> None:
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--quick", action="store_true")
     args = parser.parse_args()
+    src = lppr_src()
+    if src is None:
+        raise SystemExit(
+            "LPPR_SRC is not set: point it at the LPPR src directory that "
+            "provides lppr.shared_interactions (see README)"
+        )
+    if str(src) not in sys.path:
+        sys.path.insert(0, str(src))
     if args.quick:
         args.n_conditions = 3
         args.draws = 10
