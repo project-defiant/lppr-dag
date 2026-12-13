@@ -182,54 +182,60 @@ posterior), draws 100 / warmup 200 / target acceptance 0.99, seed 0. Rows are
 | shared:2 | 42,423.74 | 10,531.9, 10,821.3, 10,302.1, 10,768.4 | 563 | 75 |
 | shared:3 | 42,559.63 | 10,597.7, 10,847.3, 10,303.3, 10,811.4 | 603 | 76 |
 
-Paired exact-elpd differences (fold-level standard error):
+Paired exact-elpd differences (fold-level standard error). Higher elpd is
+better and a difference is written `first - second`, so a positive value
+favours the first model:
 
 | comparison | difference | se | verdict |
 |---|---|---|---|
-| full - diag | -25.4 | 12.5 | full better than M2 at 2 se |
+| full - diag | -25.4 | 12.5 | diag (M2) better by 25.4 at 2 se - weak evidence |
 | shared:1 - full | +359.0 | 217.1 | no evidence |
-| shared:2 - full | +635.5 | 223.7 | shared better at 2 se |
-| shared:3 - full | +771.4 | 258.6 | shared better at 2 se |
+| shared:2 - full | +635.5 | 223.7 | shared:2 better at 2 se |
+| shared:3 - full | +771.4 | 258.6 | shared:3 better at 2 se |
 | shared:1 - diag | +333.6 | 224.0 | no evidence |
-| shared:2 - diag | +610.0 | 221.4 | shared better at 2 se |
-| shared:3 - diag | +745.9 | 256.5 | shared better at 2 se |
+| shared:2 - diag | +610.0 | 221.4 | shared:2 better at 2 se |
+| shared:3 - diag | +745.9 | 256.5 | shared:3 better at 2 se |
 
-The rank grid over r = 1-3 selects **r = 3** by total elpd.
+The rank grid over r = 1-3 selects **r = 3** by total elpd. The diagonal
+response (M2) is nominally better than the full response (M3) by 25.4
+(se 12.5); the shared ranks beat both.
 
 ### Interaction readout
 
-Full-data fit at r = 3 with a **fixed** horseshoe scale 0.1: 229 s, 77 MB
-peak RSS, 14 divergences, max |interaction| = 0.572. `interaction[p, j, l]`
-is the extra change of programme `j` caused by the state along programme `l`
-in condition `p` that the shared response does not explain; the score is the
-Frobenius norm of condition `p`'s interaction matrix. All 10 strongest entries
-have a 95% interval excluding zero:
+The readout is prior-conditional: at r = 3 the interaction magnitude is set
+by the horseshoe global scale `tau`, so it was run with three chains at the
+estimated scale and at two fixed scales (0.1 and 0.03), 200 draws after 400
+warmup each, target acceptance 0.99. `interaction[p, j, l]` is the extra
+change of programme `j` caused by the state along programme `l` in condition
+`p` that the shared response does not explain; the score is the Frobenius
+norm of condition `p`'s interaction matrix.
 
-| condition | source l | outcome j | interaction | 95% interval |
-|---|---|---|---|---|
-| 10 (Tirabrutinib@0.5) | 8 | 5 | +0.572 | [+0.502, +0.655] |
-| 11 (crizotinib@0.5) | 8 | 5 | +0.507 | [+0.415, +0.606] |
-| 3 (Dapagliflozin@0.5) | 8 | 5 | +0.501 | [+0.404, +0.603] |
-| 9 (Salicylic acid@5) | 8 | 5 | -0.381 | [-0.476, -0.295] |
-| 3 (Dapagliflozin@0.5) | 7 | 5 | -0.365 | [-0.585, -0.120] |
-| 8 (Raltitrexed@5) | 8 | 5 | -0.330 | [-0.482, -0.170] |
-| 11 (crizotinib@0.5) | 7 | 5 | -0.286 | [-0.443, -0.153] |
-| 5 (Hexylresorcinol@0.05) | 8 | 5 | -0.259 | [-0.388, -0.145] |
-| 3 (Dapagliflozin@0.5) | 7 | 9 | +0.253 | [+0.191, +0.301] |
-| 7 (Pasireotide@0.5) | 8 | 5 | -0.240 | [-0.341, -0.167] |
+| scale | tau median [95%] | R-hat | bulk ESS | max \|interaction\| pooled | per-chain max | top entries excluding 0 | divergences |
+|---|---|---|---|---|---|---|---|
+| estimated | 1.91e-21 [9.8e-135, 5.9e-2] | 2.95 | 3 | 0.084 | 4.8e-48, 0.251, 1.1e-6 | 0/10 | 58 |
+| 0.1 | fixed | - | - | 0.197 | 0.572, 0.131, 0.205 | 6/10 | 61 |
+| 0.03 | fixed | - | - | 0.084 | 0.200, 0.115, 3.5e-5 | 0/10 | 263 |
 
-The structure is one dominant axis: the state along programme 8 changes the
-usage of programme 5, positively in some conditions (Tirabrutinib,
-crizotinib, Dapagliflozin) and negatively in others (Salicylic acid,
-Raltitrexed, Hexylresorcinol, Pasireotide), with magnitude 0.24-0.57. The
-per-condition synergy scores are 0.31-0.94, largest for crizotinib (0.94).
+R-hat and bulk ESS are rank-normalised split diagnostics on `log tau` across
+the chains (not applicable when the scale is fixed).
 
-The estimated-scale readout is not usable here: its full-data fit collapsed
-the interaction to zero (max |interaction| = 4.8e-48), the tau funnel of the
-horseshoe. The fixed scale 0.1 is the largest of the LPPR matched grid and is
-a **sensitivity check, not a data-selected value**; the LOO comparison above
-is the data-driven evidence for the interaction (r = 3 beats both M2 and M3
-at two standard errors).
+The estimated-scale `tau` posterior is not converged (R-hat 2.95, bulk ESS 3):
+the chains disagree and the per-chain interaction maxima span 4.8e-48 to
+0.251. At fixed scales the interaction is non-zero but likewise chain-unstable
+(0.131-0.572 at scale 0.1, with 61 divergences). No scale gives a converged,
+chain-stable readout, so no entry-level claim is made; the readout illustrates
+that cross-talk entries can be large (up to ~0.6) when `tau` is fixed, not that
+a particular entry is non-zero.
+
+**Reconciliation with the LOO gain.** The exact-LOO gain of shared:3 over M3
+(+771.4, se 258.6) measures the predictive value of the shared low-rank
+parameterisation of the response, which regularises the per-condition
+response matrix; it does not require the interaction scores `C_p` to be
+non-zero. The `tau` posterior sits near zero with a long upper tail (the
+funnel), so the interaction is shrunk away in the full-data posterior while
+the parameterisation still predicts held-out rows better: the LOO comparison
+is the evidence for the parameterisation, the readout is not evidence for a
+non-zero interaction.
 
 ## 5. Reproduce
 
@@ -240,14 +246,15 @@ uv run pytest tests/test_tahoe.py tests/test_shared_interactions.py
 PYTHONPATH=/path/to/LPPR/main/src \
   uv run python scripts/run_tahoe_shared_interactions.py \
   --n-conditions 12 --n-folds 4 --draws 100 --warmup 200 --target-accept 0.99 \
-  --readout-scale 0.1
+  --readout-scales estimated,0.1,0.03 --readout-chains 3
 ```
 
 Runtime and memory: the 1,204-shard aggregation and projection took 3,064 s
 on one core (the dense running total is bounded by
 `n_groups x 8,248` float64, ~1.6 GB for ~24k groups, plus row-group sparse
 chunks; the machine has 121 GB). The interaction LOO took 166-603 s per model
-kind (parallel workers), the readout 229 s; each worker used under 80 MB RSS.
+kind (parallel workers); the nine readout chains took 237-387 s each in
+parallel, and each worker used under 80 MB RSS.
 
 ## 6. Limits
 
@@ -264,10 +271,12 @@ kind (parallel workers), the readout 229 s; each worker used under 80 MB RSS.
   entries of a programme sit at the composition floor (programmes 9 and 4
   have tiny sds and tiny edges); the technical edge from replicate wells is
   the pessimistic counterpart.
-- The interaction readout uses 12 of 466 conditions, a fixed horseshoe scale
-  and 14 divergences remain; the readout is a demonstration of cross-talk
-  structure, not a condition-level screen. The exact-LOO standard errors are
-  computed from four folds.
+- The interaction readout uses 12 of 466 conditions and is not converged at
+  any horseshoe scale (estimated-scale tau R-hat 2.95, bulk ESS 3; 2-125
+  divergences per chain); it is a prior-conditional illustration, not a
+  condition-level screen. The LOO comparison, not the readout, is the
+  evidence for the shared parameterisation. The exact-LOO standard errors
+  are computed from four folds.
 - The projection transfers a CRISPRi K562 basis onto a chemical screen of 50
   other lines; programme usage is a projection, not a validated biological
   state (the same caveat as sci-Plex).
