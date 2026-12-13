@@ -9,9 +9,9 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 300 220] /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> /Contents 4 0 R >>
 endobj
 4 0 obj
-<< /Length 781 >>
+<< /Length 782 >>
 stream
-BT /F2 10.00 Tf 0.000 g 15.60 198.00 Td (E3 H1 - exact LOO, joint model vs sequential NMF) Tj ET
+BT /F2 10.00 Tf 0.000 g 12.80 198.00 Td (E3 H1 - profiled predictive LOO vs sequential NMF) Tj ET
 0.60 w 0.200 G 55.00 55.00 m 55.00 175.00 l S
 0.60 w 0.200 G 55.00 55.00 m 245.00 55.00 l S
 0.60 w 0.200 G 52.00 55.00 m 55.00 55.00 l S
@@ -40,10 +40,10 @@ xref
 0000000058 00000 n 
 0000000115 00000 n 
 0000000251 00000 n 
-0000001083 00000 n 
-0000001153 00000 n 
+0000001084 00000 n 
+0000001154 00000 n 
 trailer
 << /Size 7 /Root 1 0 R >>
 startxref
-1228
+1229
 %%EOF

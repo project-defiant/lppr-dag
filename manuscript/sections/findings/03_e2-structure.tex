@@ -40,15 +40,16 @@ optimistically biased because the mask is selected on the same data.
 
 \paragraph{H2 -- the number of programmes $k$.}
 Fitting the same planted-$k=6$ panel at $k=4,6,8,10$ gave mean PSIS-LOO
-ELPDs of $-6664.8$, $-6344.7$, $-6656.9$ and $-6604.9$. The planted value is
-the best by 260 to 320 ELPD, about three standard errors of the difference
-(per-run SE of about 70), and it is also the best H0 recovery on one of its
-two seeds. The recorded verdict is \texttt{best\_loo\_k = 6} and
-\texttt{loo\_supported\_range = [6, 6]}. Stability does not discriminate
-(every $k$ is stable at cosine $\geq 0.95$), so the stability range
-$[4, 10]$ is recorded but not used as the supported range. The caveat is the
-Pareto-$k$ diagnostic, above 0.7 in several cells at every $k$ (3.71 at
-$k=6$): the PSIS approximation is strained and the ranking is suggestive,
+ELPDs of $-6664.8$, $-6344.7$, $-6656.9$ and $-6604.9$. PSIS-LOO prefers
+the planted value, better by 260 to 320 ELPD than every neighbour; that is
+about three per-run standard errors (SE of about 70), not three standard
+errors of the paired difference, and it is also the best H0 recovery on one
+of its two seeds. The recorded verdict is \texttt{best\_loo\_k = 6} and
+\texttt{loo\_supported\_range = [6, 6]}, suggestive only. Stability does not
+discriminate (every $k$ is stable at cosine $\geq 0.95$), so the stability
+range $[4, 10]$ is recorded but not used as the supported range. The caveat
+is the Pareto-$k$ diagnostic, above 0.7 in several cells at every $k$ (3.71
+at $k=6$): the PSIS approximation is strained and the ranking is suggestive,
 not certified.
 
 \begin{figure}[htbp]

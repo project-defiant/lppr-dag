@@ -6,7 +6,7 @@
 \begin{flushleft}
 
 {\fontsize{22}{27}\selectfont\bfseries\sffamily
-A fully Bayesian programme DAG for single-cell perturbation response\par}
+A staged Bayesian programme DAG for single-cell perturbation response\par}
 
 \vspace{1.0em}
 
@@ -26,24 +26,32 @@ Single-cell perturbation experiments measure how cells respond to genetic and
 chemical interventions, but the response is heterogeneous, and the
 programmes that mediate it are rarely modelled with explicit causal
 assumptions and calibrated uncertainty.
-We present LPPR-DAG, a fully Bayesian directed acyclic graph that explains
-gene expression as a mixture of baseline programmes, learned from control
-cells, and novel programmes, induced by perturbation, while modelling the
-structured effects of perturbation, donor and cell type on programme usage.
-Loading matrices carry spike-and-slab priors informed by Reactome and Gene
-Ontology annotations, with a confounding guard for mitochondrial and
+We present LPPR-DAG, a directed acyclic graph for programme-structured
+expression in which a hierarchical Bayesian level-1 model explains gene
+expression as a mixture of baseline programmes, learned from control cells,
+and novel programmes, induced by perturbation, while modelling the structured
+effects of perturbation, donor and cell type on programme usage. The
+novel-programme stage is fitted by MAP with hard-EM indicators and has no
+posterior sampler; the annotation weights are read out by a separate Gibbs
+sampler. Loading matrices carry spike-and-slab priors informed by Reactome and
+Gene Ontology annotations, with a confounding guard for mitochondrial and
 ribosomal terms.
-Inference combines a Rust kernel with the No-U-Turn Sampler and Python
-bindings, and every model change passes a seven-step Bayesian workflow gate.
+Inference for the level-1 model combines a Rust kernel with the No-U-Turn
+Sampler and Python bindings, and every model change is recorded against a
+seven-step Bayesian workflow gate, with steps that could not be run marked
+NOT RUN rather than passed.
 The model is staged so that each component is a testable unit: baseline
 programmes, novel programmes in the orthogonal complement of the baseline,
 structured usage effects, and annotation enrichment.
 The evidence is staged with it: the softplus mean link cuts baseline
 divergences from 174 to 40 without changing the posterior predictive checks,
-the number of programmes is selected at the planted value, the joint
-novel-programme model beats sequential NMF on exact leave-one-out in 323 of
-330 folds, and the cell-type effect remains weakly identified - a limitation
-this paper reports rather than hides.
+PSIS-LOO prefers the planted number of programmes, suggestively only
+(Pareto-$k$ up to 3.71), the joint novel-programme model beats sequential NMF
+in 323 of 330 folds of a profiled predictive leave-one-out (warm-started joint
+folds, inactive orthogonality constraint), the constrained novel programme is
+infeasible on a dense real $H_0$ at $L=1$ and $L=2$ (full recovery is
+demonstrated only at $L=1$), and the cell-type effect remains weakly
+identified - a limitation this paper reports rather than hides.
 \par}
 
 \vspace{1.5em}

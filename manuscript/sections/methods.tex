@@ -51,8 +51,10 @@ loadings are parameterised in the orthogonal complement of $H_0$,
   \log dH_{l g} = \phi_{1l} + \sum_a \psi_{1la} A_{ga} + \epsilon_{1lg},
 \end{equation}
 with a point-mass spike-and-slab on $\epsilon_{1lg}$ and hard-EM indicator
-updates. The novel usage follows a Dirichlet whose mean regresses on cell
-type, donor $\times$ perturbation and, optionally, the baseline usage
+updates. This stage is fitted by MAP (L-BFGS on unconstrained coordinates)
+and has no posterior sampler, so its intervals are conditional on a hard mask
+and a point estimate. The novel usage follows a Dirichlet whose mean regresses
+on cell type, donor $\times$ perturbation and, optionally, the baseline usage
 $U_{c,:}$, the LPPR level-1 mechanism:
 \begin{equation}
   \label{eq:novelusage}
@@ -60,10 +62,21 @@ $U_{c,:}$, the LPPR level-1 mechanism:
   \qquad
   n_{c l} = \nu_{0l} + \gamma_{1 l,t_c} + \delta_{1 d_c,p_c,l} + U_{c,:}\cdot \beta_{:,l}.
 \end{equation}
-Orthogonality and the novelty prior together resolve the rotation between
-$[H_0\ dH]$ and $[U\ V]$; sequential NMF on the residual is retained as the
-fast baseline. The residual itself is the NNLS projection of treated cells on
-$H_0$, with error propagation from the projection.
+Orthogonality constrains $[H_0\ dH]$; the novelty prior is intended to break
+the remaining rotation against $[U\ V]$, but E3 finds that it does so in only
+2 of 5 seeds. Sequential NMF on the residual is retained as the fast
+baseline. The residual itself is the NNLS projection of treated cells on
+$H_0$, with a projection-uncertainty diagnostic that is not propagated into
+the likelihood.
+
+The novel-stage leave-one-out reported here is a profiled predictive, not a
+Bayesian LOO: each fold refits at MAP, profiles the held-out usage by maximum
+likelihood, fixes the hard-EM mask, and is warm-started from the full-data
+fit, so the held-out cell has already influenced the fold estimate while the
+sequential baseline is refitted from scratch. The E3 fixture also places the
+novel support outside $H_0$, so the orthogonality projector is the identity
+and the comparison tests the joint kernel against sequential NMF rather than
+the constraint.
 
 \subsection{Structured effects on usage}
 
@@ -90,7 +103,10 @@ programme's weights $\psi_a$ use a Bernoulli inclusion indicator with a
 Gaussian slab, so a term can be excluded exactly rather than merely shrunk.
 This is the same sparse-selection principle that underlies SuSiE in
 fine-mapping\cite{susie2020}, applied to gene-set membership instead of
-variants.
+variants. The weights are read out with a single-site Gibbs sampler on the
+screened subset; the readout is separate from the NUTS target, which uses a
+Normal prior on $\psi$, and the latent cell-type variant is a variational
+mixture.
 
 Two broad terms, mitochondrion and ribosome, are always included as guard
 columns, are never reported, and every candidate column is residualised
@@ -126,13 +142,26 @@ the data loading, the workflow gate and the projection.
 
 \subsection{Bayesian workflow gate}
 
-Every model change passes the seven-step gate of
+Every model change is recorded against the seven-step gate of
 Gelman et al.\ \cite{gelman2013}: prior predictive checks, fake-data recovery,
 simulation-based calibration, posterior predictive checks, sampler
 diagnostics, exact leave-one-out or leave-one-group-out comparison, and prior
 sensitivity. A step that cannot be run in this environment is recorded as
-NOT RUN with its reason, never silently skipped. The gate records live in
-\texttt{docs/bayesian-workflow.md}, \texttt{docs/bayesian-workflow.json} and
+NOT RUN with its reason, never silently skipped. The records are not all
+passes. For the structural-effects stage three steps pass (prior predictive,
+fake data and prior sensitivity), sampler diagnostics are PARTIAL (one chain
+of 30 kept draws) and simulation-based calibration, posterior predictive
+checks and exact LOO are NOT RUN; the outcome is recorded as accepted with
+concerns. For the baseline stage prior predictive, fake data, posterior
+predictive checks and prior sensitivity are done, while simulation-based
+calibration (too few simulations to detect miscalibration), diagnostics
+(divergences remain and $\gamma$ fails R-hat/ESS) and exact LOO (exact only on
+the synthetic panel) are PARTIAL. For the novel-programme stage six steps are
+recorded done and simulation-based calibration is deferred because the stage
+has no posterior sampler; its posterior predictive check is smoke-tested for
+range only and its LOO is the profiled predictive comparison described above.
+The gate records live in \texttt{docs/bayesian-workflow.md},
+\texttt{docs/bayesian-workflow.json}, \texttt{docs/workflow.md} and
 \texttt{docs/loo.json}.
 
 \subsection{Data}

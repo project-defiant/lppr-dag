@@ -2,26 +2,33 @@
 \section{Discussion}
 % ================================================================
 
-We have presented LPPR-DAG, a fully Bayesian programme DAG for single-cell
-perturbation response in which baseline programmes, perturbation-induced
-novel programmes, structured usage effects and annotation-informed loadings
-are one generative model rather than a chain of post-hoc analyses. The DAG is
-the design document: each edge is a modelling decision, and each conditional
-independence is an identifiability claim that can be tested.
+We have presented LPPR-DAG, a programme DAG for single-cell perturbation
+response in which baseline programmes, perturbation-induced novel programmes,
+structured usage effects and annotation-informed loadings are specified as
+one graph rather than a chain of post-hoc analyses. The DAG is the design
+document: each edge is a modelling decision, and each conditional independence
+is an identifiability claim that can be tested. The fitted pipeline is
+staged: the level-1 model is hierarchical Bayesian and sampled, the
+novel-programme stage is a MAP fit with hard-EM indicators and no posterior
+sampler, and the annotation weights are read out by a separate Gibbs sampler.
 
 The experiments support a small number of concrete claims. The mean link is
 the one geometry change that improved sampling without damaging calibration:
 the softplus link cut the total divergences from 174 to 40, raised the median
 H0 and $\gamma$ ESS (321 to 471 and 21 to 30), and left the 48 posterior
-predictive checks unchanged at 9 rejected. On a synthetic panel the number
-of programmes is selected cleanly at the planted $k=6$, better than every
-neighbour by 260 to 320 ELPD at a per-run standard error of about 70. The
-annotation prior carries information only near its unit scale, where the
-planted terms are recovered (term Jaccard 0.444 and 0.278) and the shuffled
-control loses the loading advantage (H0 cosine 0.916 against 0.983). A
+predictive checks unchanged at 9 rejected. On a synthetic panel PSIS-LOO
+prefers the planted $k=6$, better than every neighbour by 260 to 320 ELPD at a
+per-run standard error of about 70 (not the paired difference standard
+error), but the Pareto-$k$ at $k=6$ is 3.71, so the ranking is suggestive
+only. The annotation prior carries information only near its unit scale,
+where the planted terms are recovered (term Jaccard 0.444 and 0.278) and the
+shuffled control loses the loading advantage (H0 cosine 0.916 against 0.983).
+A
 latent cell type is as good as an observed one when usage is clean ($\gamma$
 cosine 0.997 for both, ARI 0.957), and the joint novel-programme model beats
-sequential NMF on exact leave-one-out in 323 of 330 folds by 563 nats.
+sequential NMF by 563 nats in 323 of 330 folds of a profiled predictive
+leave-one-out, on a fixture where the orthogonality constraint is inactive
+and the joint folds are warm-started from the full fit.
 
 The same experiments refute or bound several attractive ideas. A
 per-programme dispersion is not supported: its contrasts do not converge
@@ -36,7 +43,9 @@ not an inference model. The triangular pin is not a gauge: cross-restart
 agreement falls from 0.90 to 0.57 (hard) and 0.99 to 0.43 (clean) and 28 to
 42\% of the pinned usage is negative. The novelty prior does not reliably
 break the combined $H_0$/$dH$ rotation (2 of 5 seeds), and the constrained
-kernel cannot be initialised on a dense real $H_0$ at either $L=1$ or $L=2$.
+kernel cannot be initialised on a dense real $H_0$ at either $L=1$ or $L=2$;
+full recovery of the novel programme is demonstrated only at $L=1$, and at
+$L=3$ only the dominant directions recover.
 On the interferon-$\beta$ panel the novel programme finds no more ISGs than
 the plain $H_0$ projection (AUROC 0.753 for all three feasible arms).
 
@@ -58,8 +67,9 @@ Three lines of work follow. First, identifiability theory: a triangular
 constraint must be part of the parameterisation during estimation, not a
 post-hoc rotation, and the model needs a parameterisation whose mean is
 positive by construction so that dense $H_0$ is feasible. Second, a
-comparator benchmark: exact LOO against sequential NMF and unconstrained
-fits should be extended beyond the planted panel, with a stronger
+comparator benchmark: a Bayesian LOO against sequential NMF and
+unconstrained fits, without warm starts and with the constraint active,
+should be extended beyond the planted panel, with a stronger
 interferon-stimulated-gene panel and a held-out mask-selection protocol, so
 that the novel-programme claim can be tested on real data rather than
 argued from simulation. Third, scale-up: the full 8,248-gene order, more

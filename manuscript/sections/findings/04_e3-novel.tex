@@ -6,7 +6,7 @@ E3 tests the novel-programme component $dH$, which lives in the orthogonal
 complement of $H_0$ under a point-mass spike with hard-EM indicators. The
 hypotheses compare orthogonality plus the novelty prior against sequential
 NMF on the residual and against an unconstrained fit (recovery, rotation,
-credible sets, LOO); ask whether more than one novel programme is recoverable
+hard-EM masks, LOO); ask whether more than one novel programme is recoverable
 after the triangular rotation is pinned; test on interferon-$\beta$-treated
 Kang cells whether the discovered programmes correspond to known
 interferon-stimulated genes; and probe robustness of the masked projector on
@@ -17,27 +17,34 @@ Table~\ref{tab:e3}.
 
 \paragraph{H1 -- joint model against sequential NMF and unconstrained.}
 On a planted panel (40 genes, 90 cells, 66 treated, $K=3$ baseline and one
-novel programme, 5 seeds) exact leave-one-out over all treated cells favours
-the joint model in 323 of 330 folds, with a mean total difference of $+563$
-nats over sequential NMF (range 436 to 648). The usage correlation with the
-truth is 1.000 for the joint fit against 0.927 for sequential, while the
-loading angle is comparable (4.13 against 3.88 degrees). The hard-EM mask
-attained sensitivity, specificity and precision of 1.0 on every seed (14 of
-14 true entries included, no false inclusion). The likelihood is invariant
-to the combined $H_0$/$dH$ rotation (maximum absolute difference
-$9.1\times10^{-13}$), but the novelty prior preferred the fitted split in
-only 2 of 5 seeds: the exact-LOO comparison is decisive, the constraint
-itself is untested here because the novel support lies outside $H_0$ (the
-projector is then the identity), and the prior does not reliably break the
-rotation.
+novel programme, 5 seeds) a profiled predictive leave-one-out over all
+treated cells favours the joint model in 323 of 330 folds, with a mean total
+difference of $+563$ nats over sequential NMF (range 436 to 648). The joint
+folds are warm-started from the full-data fit and profile the held-out usage
+by maximum likelihood, while the sequential baseline is refitted from
+scratch, so the comparison is asymmetric in the joint model's favour and is
+not a Bayesian LOO. The usage correlation with the truth is 1.000 for the
+joint fit against 0.927 for sequential, while the loading angle is comparable
+(4.13 against 3.88 degrees). The hard-EM mask attained sensitivity,
+specificity and precision of 1.0 on every seed (14 of 14 true entries
+included, no false inclusion). The likelihood is invariant to the combined
+$H_0$/$dH$ rotation (maximum absolute difference $9.1\times10^{-13}$), but the
+novelty prior preferred the fitted split in only 2 of 5 seeds: the LOO
+comparison favours the joint kernel, the constraint itself is untested here
+because the novel support lies outside $H_0$ (the projector is then the
+identity), and the prior does not reliably break the rotation. Full recovery
+of the novel programme is demonstrated only at $L=1$; with three planted
+novel programmes (H2, $L=3$) only the dominant directions recover.
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.6\textwidth]{figures/figure_loo_joint_sequential}
-  \caption{\textbf{Figure 4 | Exact LOO, joint model against sequential
-    NMF.} Mean total held-out log-likelihood difference (joint minus
-    sequential) over 330 treated-cell folds, with the number of folds the
-    joint model wins. Values are the \texttt{loo\_difference\_mean} and
+  \caption{\textbf{Figure 4 | Profiled predictive LOO, joint model against
+    sequential NMF.} Mean total held-out log-likelihood difference (joint
+    minus sequential) over 330 treated-cell folds, with the number of folds
+    the joint model wins. The joint folds are warm-started and the fixture
+    has an inactive orthogonality constraint; this is not a Bayesian LOO.
+    Values are the \texttt{loo\_difference\_mean} and
     \texttt{loo\_joint\_wins} records of E3 (Table~\ref{tab:e3}).}
   \label{fig:loo-joint-sequential}
 \end{figure}
@@ -62,9 +69,10 @@ programme adds nothing over the plain projection for ISG discovery. The ISG
 set is nonetheless enriched in the residual (precision@20 of 0.40 against a
 base rate of 0.137), but the ISG response itself is weak in this panel
 (AUROC of $|\log_2 \mathrm{FC}|$ for ISG membership 0.61). The constrained
-arm was infeasible on this dense real $H_0$, and the unconstrained fit
-estimated $\phi=0.029$ while including 2,948 of 3,000 entries. The real-data
-evidence for the novel component is inconclusive, leaning negative.
+arm was infeasible on this dense real $H_0$ at $L=2$ (H4 records the same
+refusal at $L=1$), and the unconstrained fit estimated $\phi=0.029$ while
+including 2,948 of 3,000 entries. The real-data evidence for the novel
+component is inconclusive, leaning negative.
 
 \paragraph{H4 -- robustness: masked projector, spike, gradient, noise.}
 The masked projector was numerically exact: maximum orthogonality violation

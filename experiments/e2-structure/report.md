@@ -58,10 +58,10 @@ Planted `k = 6`; the same panel is fitted at `k = 4, 6, 8, 10`.
 | 8 | -6656.9 | 0.992 | 1.93 | 0.784, 0.787 |
 | 10 | -6604.9 | 0.988 | 1.34 | 0.840, 0.802 |
 
-**Verdict: k = 6 is supported, and it is the only value LOO separates.**
-ELPD at the planted value beats every neighbour by 260-320, about three
-standard errors of the difference (the per-run SE is ~70), and it also has
-the best H0 recovery on one of its two seeds. The recorded verdict is
+**Verdict: PSIS-LOO prefers k = 6, suggestively only.** ELPD at the planted
+value beats every neighbour by 260-320, about three per-run standard errors
+(the per-run SE is ~70, not the paired difference SE), and it also has the
+best H0 recovery on one of its two seeds. The recorded verdict is
 `best_loo_k = 6`, `loo_supported_range = [6, 6]`, and
 `stability_range = [4, 10]` with `stability_discriminates = false`:
 stability does not discriminate, because every k is stable at >= 0.95 - two

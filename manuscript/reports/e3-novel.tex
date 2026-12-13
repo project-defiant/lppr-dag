@@ -75,18 +75,13 @@ usage correlation & 1.000 & 1.000 & 1.000 & 0.927 +- 0.010 \\
 specificity and precision all \texttt{1.0} on every seed (14 of 14 true entries included, 0 false inclusions).  This is a MAP/EM approximate set, not a posterior credible set - the stage has no sampler.
 
 \begin{itemize}
-\item \textbf{Exact LOO} (joint vs sequential, all 66 treated cells per seed): joint
-\end{itemize}
-
-wins 323 of 330 folds; mean total difference \texttt{+563 +- 84} nats (range 436-648).
-
-\begin{itemize}
+\item \textbf{Profiled predictive LOO} (joint vs sequential, all 66 treated cells per seed): joint wins 323 of 330 folds; mean total difference \texttt{+563 +- 84} nats (range 436-648). The joint folds are warm-started from the full-data fit and profile the held-out usage by maximum likelihood, while the sequential baseline is refitted from scratch; this is not a Bayesian LOO.
 \item \textbf{Rotation}: a combined \texttt{H0}/\texttt{dH} rotation changes the likelihood by at
 \end{itemize}
 
 most \texttt{9.1e-13} (invariance confirmed) but the novelty prior prefers the fitted split in only 2 of 5 seeds.
 
-\textbf{Verdict.} The exact-LOO comparison is decisive for the joint model over sequential NMF (+563 nats, 98\% of folds), and the hard-EM mask is exactly the true support in this fixture.  The constraint itself is untested here: with \texttt{dH} supported outside \texttt{H0}, the projector is the identity, so the orthogonality-only and unconstrained fits coincide to machine precision. The novelty prior does \emph{not} reliably break the combined H0/dH rotation (2/5), contrary to what the design hoped; the constraint is what excludes that rotation, the prior is not.
+\textbf{Verdict.} The profiled predictive LOO favours the joint model over sequential NMF (+563 nats, 98\% of folds), with the warm-start asymmetry in the joint model's favour, and the hard-EM mask is exactly the true support in this fixture.  The constraint itself is untested here: with \texttt{dH} supported outside \texttt{H0}, the projector is the identity, so the orthogonality-only and unconstrained fits coincide to machine precision. The novelty prior does \emph{not} reliably break the combined H0/dH rotation (2/5), contrary to what the design hoped; the constraint is what excludes that rotation, the prior is not.
 
 \paragraph{H2 - multi-programme recovery (L > 1) and the triangular pin}
 
