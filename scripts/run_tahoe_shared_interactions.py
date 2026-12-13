@@ -165,8 +165,14 @@ def _render(payload: dict) -> str:
     lines += ["", "## Rank selection", "", f"- selected rank: {payload['selected_rank']}", ""]
     synergy = payload.get("synergy", {})
     if synergy:
+        labels = ", ".join(
+            f"{i} = {label}"
+            for i, label in enumerate(payload["config"]["perturbation_labels"])
+        )
         lines += [
             "## Synergy readout",
+            "",
+            f"Perturbations: {labels}.",
             "",
             f"Full-data fit at the selected rank ({synergy['kind']}), "
             f"{synergy['seconds']:.0f} s, peak RSS {synergy['max_rss_mb']:.0f} MB, "
@@ -312,6 +318,15 @@ def main() -> None:
             or synergy["interaction_hi"][p][j][l] < 0
         )
         diff = payload["vs_full"].get(f"shared:{payload['selected_rank']}", {})
+        scale_note = (
+            f" The readout is at the fixed horseshoe scale "
+            f"{payload['synergy']['kind'].split(':')[2]}, not the estimated "
+            "one: the estimated-scale full-data fit collapsed the interaction "
+            "to zero, so the fixed scale is a sensitivity check, not a "
+            "data-selected value."
+            if payload["synergy"]["kind"].count(":") == 2
+            else ""
+        )
         payload["interpretation"] = (
             f"The rank grid selects r = {payload['selected_rank']}. The "
             f"strongest entries are on perturbation {dominant} (max "
@@ -322,7 +337,7 @@ def main() -> None:
             f"{others.min():.3f}-{others.max():.3f} for the others. The "
             "estimated-scale fit against M3 gives "
             f"{diff.get('difference', float('nan')):+.1f} (se "
-            f"{diff.get('se', float('nan')):.1f}) in exact LOO."
+            f"{diff.get('se', float('nan')):.1f}) in exact LOO." + scale_note
         )
 
     args.out_json.parent.mkdir(parents=True, exist_ok=True)
