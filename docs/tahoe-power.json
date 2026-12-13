@@ -1,0 +1,268 @@
+{
+  "interaction": {
+    "detectable_sd_rank1": null,
+    "k": 12,
+    "noise": {
+      "median_edge": 0.07335755294904067,
+      "median_edge_active": 0.16561572690304452,
+      "median_sd": 0.002559749268091825,
+      "median_sd_active": 0.005779019592148319,
+      "n_above_edge": 47,
+      "n_active": 8,
+      "per_programme_above_edge": [
+        0,
+        6,
+        0,
+        7,
+        8,
+        0,
+        6,
+        5,
+        4,
+        7,
+        4,
+        0
+      ],
+      "per_programme_active": [
+        false,
+        true,
+        false,
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false
+      ],
+      "per_programme_edge": [
+        1.9111307177227434e-12,
+        0.18602398613900836,
+        5.4612226561978094e-12,
+        0.1454790857265704,
+        0.0011787928296691334,
+        1.9111307177227434e-12,
+        0.22268704281350893,
+        0.15460719317862717,
+        0.17662426062746187,
+        0.0012360201715109543,
+        0.3381720553201563,
+        5.0268346270369445e-12
+      ],
+      "per_programme_sd": [
+        6.668727703222236e-14,
+        0.0064911483988245216,
+        1.905647085420077e-13,
+        0.005076368666086023,
+        4.113297079407166e-05,
+        6.668727703222236e-14,
+        0.007770474503850892,
+        0.0053948861933227526,
+        0.006163152990973885,
+        4.3129870097626707e-05,
+        0.011800225556817711,
+        1.7540710860836768e-13
+      ],
+      "per_programme_top_singular": [
+        1.6744322414389116e-11,
+        0.8331104725449754,
+        0.01386566587744038,
+        0.5789393299925994,
+        0.10692220521212847,
+        1.6744322414389116e-11,
+        0.9297986799635352,
+        0.6525544090128559,
+        0.7716899251589092,
+        0.0262781544877453,
+        1.4906810581750836,
+        0.0013719040503957084
+      ],
+      "source": "MAD residual sd of the additive (cell line + condition) model on the prepared subset"
+    },
+    "observations": 55566,
+    "params": {
+      "1": 61,
+      "10": 520,
+      "3": 177,
+      "5": 285
+    },
+    "rank_bound": 49,
+    "residual_df_rank1": 666731
+  },
+  "k562": {
+    "contexts": 1,
+    "guides": 11258,
+    "guides_per_target": {
+      "one": 9078,
+      "two_or_more": 788
+    },
+    "rank_bound_context_interaction": 0,
+    "targets": 9866
+  },
+  "lines_per_well": 50,
+  "n_cell_lines": 50,
+  "n_compounds": 378,
+  "n_conditions": 1134,
+  "n_conditions_with_one_well": 972,
+  "n_control_wells": 31,
+  "n_doses": 3,
+  "n_plates": 14,
+  "n_wells": 1344,
+  "plate_subset": {
+    "cell_lines": 50,
+    "cells": 33567802,
+    "cells_per_row": {
+      "max": 14941,
+      "median": 1260.0,
+      "min": 11
+    },
+    "cells_per_well": {
+      "max": 192420,
+      "median": 66090.0,
+      "min": 11652
+    },
+    "plate_labels": [
+      "plate4",
+      "plate5",
+      "plate6",
+      "plate7",
+      "plate8"
+    ],
+    "plates": 5,
+    "rows": 22895,
+    "wells": 480
+  },
+  "replicate_variability": {
+    "df": 687,
+    "implied_edge_active": 0.3051341226139026,
+    "median_sd": 0.004534764330437077,
+    "median_sd_active": 0.010647395062010349,
+    "n_groups": 22208,
+    "n_replicated_groups": 98,
+    "note": "Within-subset line x well estimate from replicate wells of the same (cell line, condition); a lower bound for compound wells that are not replicated",
+    "per_programme_sd": [
+      2.372534915815122e-13,
+      0.01219964869231976,
+      2.372534915815122e-13,
+      0.009095141431700938,
+      2.372534915815122e-13,
+      2.372534915815122e-13,
+      0.016208870494474302,
+      0.013119744302048838,
+      0.008666134433793677,
+      0.0004033942270804767,
+      0.01674979876316934,
+      2.372534915815122e-13
+    ],
+    "source": "pooled within-(cell line, condition) sd of replicate wells on the prepared subset"
+  },
+  "scaling": {
+    "per_plate_count": [
+      {
+        "conditions": 95,
+        "median_edge_active": 0.04966581724742225,
+        "median_sd_active": 0.0029531587775388905,
+        "n_above_edge": 43,
+        "plate_labels": [
+          "plate4"
+        ],
+        "plates": 1,
+        "replicate_df": 50,
+        "replicate_implied_edge_active": 0.09101871148839118,
+        "replicate_median_sd_active": 0.0054120262516403695,
+        "rows": 4596,
+        "top_singular_max": 0.30476029830298906,
+        "wells": 96
+      },
+      {
+        "conditions": 188,
+        "median_edge_active": 0.08036203941398581,
+        "median_sd_active": 0.0038668357986674203,
+        "n_above_edge": 52,
+        "plate_labels": [
+          "plate4",
+          "plate5"
+        ],
+        "plates": 2,
+        "replicate_df": 197,
+        "replicate_implied_edge_active": 0.11949642033783893,
+        "replicate_median_sd_active": 0.00574989185621076,
+        "rows": 9191,
+        "top_singular_max": 0.5000601647387891,
+        "wells": 192
+      },
+      {
+        "conditions": 281,
+        "median_edge_active": 0.09125319358046094,
+        "median_sd_active": 0.0038286785621488065,
+        "n_above_edge": 72,
+        "plate_labels": [
+          "plate4",
+          "plate5",
+          "plate6"
+        ],
+        "plates": 3,
+        "replicate_df": 344,
+        "replicate_implied_edge_active": 0.15185627699948695,
+        "replicate_median_sd_active": 0.006371381093232854,
+        "rows": 13783,
+        "top_singular_max": 0.6524271780084414,
+        "wells": 288
+      },
+      {
+        "conditions": 373,
+        "median_edge_active": 0.1297046124754686,
+        "median_sd_active": 0.004915981541965473,
+        "n_above_edge": 49,
+        "plate_labels": [
+          "plate4",
+          "plate5",
+          "plate6",
+          "plate7"
+        ],
+        "plates": 4,
+        "replicate_df": 539,
+        "replicate_implied_edge_active": 0.2703571417506659,
+        "replicate_median_sd_active": 0.010246904047735289,
+        "rows": 18318,
+        "top_singular_max": 1.190558214408514,
+        "wells": 384
+      },
+      {
+        "conditions": 466,
+        "median_edge_active": 0.16561572690304452,
+        "median_sd_active": 0.005779019592148319,
+        "n_above_edge": 47,
+        "plate_labels": [
+          "plate4",
+          "plate5",
+          "plate6",
+          "plate7",
+          "plate8"
+        ],
+        "plates": 5,
+        "replicate_df": 687,
+        "replicate_implied_edge_active": 0.3051341226139026,
+        "replicate_median_sd_active": 0.010647395062010349,
+        "rows": 22895,
+        "top_singular_max": 1.4906810581750836,
+        "wells": 480
+      }
+    ],
+    "source": "interaction noise re-estimated on the rows of the first N plates"
+  },
+  "wells_per_condition": {
+    "histogram": {
+      "1": 972,
+      "16": 1,
+      "2": 158,
+      "3": 3
+    },
+    "max": 16,
+    "mean": 1.157848324514991,
+    "median": 1.0,
+    "min": 1
+  }
+}
