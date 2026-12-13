@@ -118,11 +118,31 @@ uv run pytest                     # adds the binding cross-checks
 Control cells (git-ignored inputs and outputs):
 
 ```bash
-uv run python scripts/prepare_controls.py \
-    --k562-h5ad /path/to/SrivatsanTrapnell2020_sciplex3.h5ad
+scripts/fetch_controls.sh          # Kang + sci-Plex into $LPPR_DATA_RAW
+uv run python scripts/prepare_controls.py
 uv run python scripts/run_baseline_diagnostics.py --sbc-sims 3
 ```
 
-`prepare_controls.py` writes `data/processed/{kang,k562}_controls.npz` and a
-hash record; `run_baseline_diagnostics.py` writes
-`docs/bayesian-workflow.json`.
+`fetch_controls.sh --skip-sciplex` fetches only the Kang files (the h5ad is
+~2.5 GB). `prepare_controls.py` verifies every input against
+`config/control-checksums.sha256` before use, writes
+`data/processed/{kang,k562}_controls.npz` and a hash record;
+`run_baseline_diagnostics.py` writes `docs/bayesian-workflow.json`.
+
+## Data roots
+
+Raw data, the annotation matrix and the LPPR sampler can live outside this
+checkout (a shared directory or a sibling worktree). They are resolved by
+`src/lppr_dag/paths.py` from the environment instead of hardcoded paths:
+
+| Variable | Meaning | Default |
+| --- | --- | --- |
+| `LPPR_DATA_RAW` | raw inputs: Kang PBMC, sci-Plex h5ad, Tahoe shards | `data/raw` |
+| `LPPR_ANNOTATIONS` | directory holding `annotations.npz` | `data/annotations/processed` |
+| `LPPR_SRC` | LPPR source tree that provides the shared-interaction sampler | none |
+
+For example, to reuse the raw control-cell data fetched by another worktree:
+
+```bash
+LPPR_DATA_RAW=/path/to/shared/data/raw uv run python scripts/prepare_controls.py
+```

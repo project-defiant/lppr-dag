@@ -2,8 +2,14 @@
 
 The baseline programme model is fitted on control cells only. Raw inputs are
 read-only and never committed; `data/` is git-ignored (`.gitignore`). The
-extraction is `scripts/prepare_controls.py` and its record
-`data/processed/controls.json` pins every input and output hash.
+download is `scripts/fetch_controls.sh`, the pinned hashes are in
+`config/control-checksums.sha256`, the extraction is
+`scripts/prepare_controls.py` (which verifies every input against the
+manifest before use) and its record `data/processed/controls.json` pins every
+input and output hash.
+
+Raw files land under `$LPPR_DATA_RAW` (default `data/raw`): `kang/` for the
+Kang PBMC files and `sciplex/` for the sci-Plex h5ad.
 
 ## Frozen gene order
 
@@ -11,14 +17,17 @@ extraction is `scripts/prepare_controls.py` and its record
 SHA-256 `82657f1c81752cfbe55dd5bf6998130c6b721476c03f59e83235c93407f49a4c`.
 It is the frozen order of the LPPR projection convention
 (`config/projection.yaml`, version 1, frozen 2026-12-10), copied read-only
-from `/home/misio-pysio/projects/LPPR/main` and committed here because it is
+from the LPPR repository (`main`) and committed here because it is
 configuration, not data. Both control matrices are mapped onto it by Ensembl
 id; genes of a source that are absent from the order are dropped and frozen
 genes without a source are zero columns (counts recorded in the JSON).
 
 ## Kang 2018 PBMC (small data set)
 
-Raw files (git-ignored `data/raw/kang/`, fetched from GEO GSE96583):
+Source: GEO GSE96583 (Kang et al., *Nat. Biotechnol.* 2018), public GEO
+accession (no explicit licence; NCBI data-usage policy applies). Raw files
+(git-ignored `data/raw/kang/`, fetched by `scripts/fetch_controls.sh` from
+`https://ftp.ncbi.nlm.nih.gov/geo/series/GSE96nnn/GSE96583/suppl`):
 
 | File | SHA-256 |
 | --- | --- |
@@ -42,8 +51,12 @@ Result: `data/processed/kang_controls.npz`, 12,248 cells x 8,248 genes
 
 ## K562 sci-Plex controls
 
-Input: the sci-Plex h5ad
-`SrivatsanTrapnell2020_sciplex3.h5ad` (read-only, outside this repository),
+Input: the sci-Plex h5ad `SrivatsanTrapnell2020_sciplex3.h5ad` (read-only,
+outside this repository; `scripts/fetch_controls.sh` downloads it to
+`data/raw/sciplex/`). It is the scPerturb harmonisation of GEO GSE139944,
+distributed on Zenodo record 13350497 (DOI `10.5281/zenodo.13350497`,
+CC-BY-4.0) at
+`https://zenodo.org/records/13350497/files/SrivatsanTrapnell2020_sciplex3.h5ad?download=1`,
 SHA-256 `603ed16c5e25401c8a7f5bb0b2b045179701017d65dcfc6aeea71722a66cd10a`.
 It is read column-wise with `h5py`, so only the selected cells are
 materialised.

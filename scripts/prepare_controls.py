@@ -12,21 +12,23 @@ Sources (read-only, raw data stays out of git):
 Both matrices are mapped onto the frozen K562 GWPS gene order
 (``config/gene_order_k562_gwps.tsv``, 8,248 Ensembl ids) and written as
 git-ignored ``data/processed/<name>_controls.npz`` plus a JSON record of the
-input hashes, filters and output hashes.
+input hashes, filters and output hashes.  The inputs are fetched by
+``scripts/fetch_controls.sh`` into ``$LPPR_DATA_RAW`` and every one of them
+is checked against ``config/control-checksums.sha256`` before use.
 
 Usage:
-    uv run python scripts/prepare_controls.py \
-        --k562-h5ad /path/to/SrivatsanTrapnell2020_sciplex3.h5ad
+    scripts/fetch_controls.sh
+    uv run python scripts/prepare_controls.py
 """
 
 from __future__ import annotations
 
 import argparse
 import gzip
-import hashlib
 import io
 import json
 import re
+import sys
 import tarfile
 from pathlib import Path
 
@@ -37,18 +39,58 @@ import scipy.io
 import scipy.sparse
 
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT / "src") not in sys.path:
+    sys.path.insert(0, str(ROOT / "src"))
+
+from lppr_dag.fetch import ChecksumError, read_checksums, sha256_file
+from lppr_dag.paths import raw_root
+
 ENSEMBL = re.compile(r"(ENSG\d+)")
 
 MIN_COUNTS = 500
 MIN_GENES = 250
 
+# Inputs read by this script, named as in config/control-checksums.sha256
+# (paths relative to the raw-data root).
+KANG_FILES = (
+    "GSE96583_RAW.tar",
+    "GSE96583_genes.txt.gz",
+    "GSE96583_batch2.total.tsne.df.tsv.gz",
+)
+SCIPLEX_FILE = "SrivatsanTrapnell2020_sciplex3.h5ad"
+CHECKSUMS = ROOT / "config/control-checksums.sha256"
 
-def sha256_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    with open(path, "rb") as f:
-        for chunk in iter(lambda: f.read(1 << 20), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+
+def verify_manifest(files: dict[str, Path], checksums_path: Path) -> dict[str, str]:
+    """Require every input file to match its pinned SHA-256.
+
+    Args:
+        files: Manifest name (path relative to the raw-data root) to the
+            file actually read.
+        checksums_path: ``sha256sum``-style manifest.
+
+    Returns:
+        The verified ``name -> hex digest`` mapping.
+
+    Raises:
+        ChecksumError: If a file is missing, has no pinned checksum, or does
+            not match it.
+    """
+    checksums = read_checksums(checksums_path)
+    verified: dict[str, str] = {}
+    for name, path in sorted(files.items()):
+        expected = checksums.get(name)
+        if expected is None:
+            raise ChecksumError(f"{name} has no pinned checksum in {checksums_path}")
+        if not path.exists():
+            raise ChecksumError(f"missing control-cell input {path}")
+        actual = sha256_file(path)
+        if actual != expected:
+            raise ChecksumError(
+                f"checksum mismatch for {name}: expected {expected}, got {actual}"
+            )
+        verified[name] = actual
+    return verified
 
 
 def load_gene_order(path: Path) -> list[str]:
@@ -278,12 +320,23 @@ def save_controls(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--kang-raw", type=Path, default=ROOT / "data/raw/kang")
-    parser.add_argument("--k562-h5ad", type=Path, required=True)
+    parser.add_argument("--kang-raw", type=Path, default=raw_root() / "kang")
+    parser.add_argument(
+        "--k562-h5ad",
+        type=Path,
+        default=raw_root() / "sciplex" / SCIPLEX_FILE,
+        help="sci-Plex h5ad (default: $LPPR_DATA_RAW/sciplex)",
+    )
     parser.add_argument(
         "--gene-order",
         type=Path,
         default=ROOT / "config/gene_order_k562_gwps.tsv",
+    )
+    parser.add_argument(
+        "--checksums",
+        type=Path,
+        default=CHECKSUMS,
+        help="pinned input checksums (default: config/control-checksums.sha256)",
     )
     parser.add_argument("--out-dir", type=Path, default=ROOT / "data/processed")
     parser.add_argument(
@@ -292,13 +345,10 @@ def main() -> None:
     args = parser.parse_args()
 
     frozen = load_gene_order(args.gene_order)
-    inputs: dict[str, str] = {
-        "gene_order": sha256_file(args.gene_order),
-        "k562_h5ad": sha256_file(args.k562_h5ad),
-    }
-    for path in sorted(args.kang_raw.iterdir()):
-        if path.is_file():
-            inputs[path.name] = sha256_file(path)
+    files = {f"kang/{name}": args.kang_raw / name for name in KANG_FILES}
+    files[f"sciplex/{SCIPLEX_FILE}"] = args.k562_h5ad
+    inputs: dict[str, str] = {"gene_order": sha256_file(args.gene_order)}
+    inputs.update(verify_manifest(files, args.checksums))
 
     record: dict = {"inputs": inputs, "datasets": {}}
     kang_payload, kang_record = load_kang(args.kang_raw, frozen)

@@ -1,0 +1,10 @@
+# Control-cell inputs; paths are relative to $LPPR_DATA_RAW.
+# Kang 2018 PBMC: GEO GSE96583 (public accession).
+# Sci-Plex K562: GEO GSE139944, scPerturb harmonisation on Zenodo 13350497
+# (CC-BY-4.0).
+e5d41a3248a813f99d68fd5c9eb9773de7f46a83680a67f4a02d683b8955fe80  kang/GSE96583_RAW.tar
+2311e9339507fc4f4cbaef99df62093251e48e1b6980d1860eaafc58591bec81  kang/GSE96583_genes.txt.gz
+adfa8a71afc155682185f7cfd5906374b83379ff897404fc21e662437c8f7ea8  kang/GSE96583_batch1.total.tsne.df.tsv.gz
+1d57e72e92ca8695250e88cc0f1c3fa8c0be1175d974f8b427c58f1274dc6c09  kang/GSE96583_batch2.total.tsne.df.tsv.gz
+a2c580e6f7e929654f3118ad036db545e35dd7666153fa37ecd842226d27dc27  kang/filelist.txt
+603ed16c5e25401c8a7f5bb0b2b045179701017d65dcfc6aeea71722a66cd10a  sciplex/SrivatsanTrapnell2020_sciplex3.h5ad
