@@ -540,7 +540,10 @@ magnitude), which is why `H0` here is not comparable entry by entry with a
 projected `H` from the LPPR repo.
 
 **Consequence.** `H0[:,g]` is a composition over programmes for each gene,
-so a gene can only load on a programme at the expense of the others.
+so a gene can only load on a programme at the expense of the others. The
+two simplices fix the diagonal scale but leave the doubly stochastic
+rotation `DS(k)` of dimension `(k-1)^2`, which only the priors (or a pivot
+pin) break (`docs/identifiability-theory.md` P3).
 
 ## 7. Control-cell choices
 
@@ -921,16 +924,19 @@ number of pin rows.
 **Context.** `U` and `V` are separate compositions, so
 `W (1_k, -1_l) = 0` always.
 
-**Decision.** Document this as a remark and use `G = m` in the clean
-rotation instance; the extra flat direction when `G > m` is
-`dW = z q^T` with `z in ker W`, `q in ker H^T`.
+**Decision.** Document this as a remark, use `G = m` in the clean rotation
+instance, and check the extra directions in a `G > m` instance: they are
+`dH = z q^T` (the differential of the full `H`, whose `H0` part is
+`z[:k] q^T` and whose `dH` part is `z[k:] q^T`) with `dW = 0`, `z in ker W`
+and `q not in row(H)`.
 
 **Why.** It would otherwise look like a numerical bug (null `26` instead of
 `25`) and it is a real point-dependent non-identifiability of the
 factorisation.
 
 **Consequence.** The rotation proposition is stated for `W`, `H` of full
-rank and the remark covers the compositional case.
+rank and the remark covers the compositional case: the null space is
+`m^2 + (G - m)` when `G > m`.
 
 ## 6. Concentration versus dispersion: weakly identified, pin one
 

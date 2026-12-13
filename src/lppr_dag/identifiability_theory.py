@@ -11,9 +11,9 @@ The DAG of ``docs/dag.md`` writes the expected counts as
 ``mu = s * (U H0 + V dH)`` and the structural mean usage as
 ``m0 = softmax(mu0 + gamma[:, t] + delta[group])``.  The experiments isolate
 the blocks of that map: loading/usage rotations, the orthogonality section,
-the simplex scale gauge, the softmax shift gauge, the usage/structural
-coupling through ``Beta``, the concentration/dispersion pair and the donor
-scale ``tau_d``.
+the simplex scale gauge and the doubly stochastic residual of the double
+simplex, the softmax shift gauge, the usage/structural coupling through
+``Beta``, the concentration/dispersion pair and the donor scale ``tau_d``.
 
 A direction is a vector in the parameter space of a :class:`Layout`; the
 relative residual of a direction ``v`` is ``||J v|| / (||J|| ||v||)``, so an
@@ -280,8 +280,9 @@ def loading_rotation(
     Returns a report with the parameter/data dimensions, the Jacobian rank,
     the null-space dimension, the largest relative residual of the predicted
     rotation directions, of a basis of row-stochastic directions, and of the
-    diagonal scale directions, plus the rank after pinning ``H[:, :k+l]`` to
-    the identity.
+    diagonal scale directions, the number and residual of the rank-deficiency
+    flat directions ``dH = z q^T`` (``dW = 0``), plus the rank after pinning
+    ``H[:, :k+l]`` to the identity.
     """
     k, l = int(k), int(l)
     values, layout = _random_loading_point(k, l, n_genes, n_cells, seed)
@@ -301,6 +302,26 @@ def loading_rotation(
             rotation_residual = max(
                 rotation_residual,
                 relative_residual(jacobian, _rotation_direction(layout, values, step)),
+            )
+
+    # Rank-deficiency flat directions: dH = z q^T with dW = 0, z in ker W
+    # and q not in row(H) (q in ker H is a convenient complement).  W = [U V]
+    # has rank m - 1, so there are dim(ker W) * (G - m) = G - m of them when
+    # G > m.
+    w_matrix = np.hstack([values["u"], values["v"]])
+    h_matrix = np.vstack([values["h0"], values["d_h"]])
+    z_basis = null_space(w_matrix)
+    q_basis = null_space(h_matrix)
+    flat_residual = 0.0
+    for z in z_basis.T:
+        for q in q_basis.T:
+            dh = np.outer(z, q)
+            flat_residual = max(
+                flat_residual,
+                relative_residual(
+                    jacobian,
+                    layout.direction("h0", dh[:k]) + layout.direction("d_h", dh[k:]),
+                ),
             )
 
     # Row-stochastic tangent: S 1 = 0, a basis e_i (e_j - e_{m-1})^T.
@@ -341,6 +362,8 @@ def loading_rotation(
         "simplex_gauge_dim": simplex_dim,
         "scale_residual": float(scale_residual),
         "constrained_rank": augmented_rank(jacobian, pins),
+        "flat_dim": int(z_basis.shape[1] * q_basis.shape[1]),
+        "flat_residual": float(flat_residual),
     }
 
 
@@ -429,7 +452,8 @@ def scale_gauge(
 
     With full-rank simplex usage the only diagonal direction that keeps the
     rows on the simplex is the trivial one; when the novel usage is a
-    structural zero the scale of ``dH`` is free.
+    structural zero the scale of ``dH`` is free.  The non-diagonal residual
+    gauge of the double simplex is checked by :func:`doubly_stochastic_gauge`.
     """
     values, layout = _random_loading_point(k, l, n_genes, n_cells, seed)
     theta = layout.pack(values)
@@ -459,6 +483,86 @@ def scale_gauge(
             - np.linalg.matrix_rank(values["u"])
             + l
             - np.linalg.matrix_rank(np.zeros_like(values["v"]))
+        ),
+    }
+
+
+def doubly_stochastic_gauge(
+    k: int = 3,
+    n_genes: int = 6,
+    n_cells: int = 5,
+    seed: int = 7,
+) -> dict[str, Any]:
+    """Residual gauge of ``U H0`` when both factors are on their simplices.
+
+    ``U`` rows and ``H0`` columns sum to one.  Every doubly stochastic ``R``
+    (``R 1 = 1``, ``1^T R = 1^T``) acts by ``U -> U R^{-1}``,
+    ``H0 -> R H0``, preserves both simplices and leaves ``U H0`` unchanged;
+    the group has dimension ``(k - 1)^2``.  Returns that dimension, the
+    dimension of the kernel of the row- and column-sum constraints on the
+    rotation algebra, the largest Jacobian residual of a basis of the group,
+    the largest row-sum and column-sum violations (zero for the basis), and
+    the same quantities for the diagonal scale, which is a null direction of
+    the mean but violates both simplices.
+    """
+    k = int(k)
+    rng = np.random.default_rng(seed)
+    values = {
+        "h0": rng.dirichlet(np.ones(k), size=n_genes).T,
+        "u": rng.dirichlet(np.ones(k), size=n_cells),
+    }
+    layout = Layout.of(h0=(k, n_genes), u=(n_cells, k))
+    theta = layout.pack(values)
+
+    def compute(blocks: dict[str, np.ndarray]) -> np.ndarray:
+        return blocks["u"] @ blocks["h0"]
+
+    jacobian = finite_difference_jacobian(_flat_map(layout, compute), theta)
+
+    # Row- and column-sum constraints on vec(S): S 1 = 0 and 1^T S = 0.
+    constraints = np.vstack(
+        [np.kron(np.eye(k), np.ones((1, k))), np.kron(np.ones((1, k)), np.eye(k))]
+    )
+    constraint_kernel_dim = k * k - numerical_rank(constraints)
+
+    def rotation(step: np.ndarray) -> np.ndarray:
+        return layout.direction("u", -values["u"] @ step) + layout.direction(
+            "h0", step @ values["h0"]
+        )
+
+    residual = 0.0
+    row_violation = 0.0
+    column_violation = 0.0
+    basis = [np.eye(k)[i] - np.eye(k)[k - 1] for i in range(k - 1)]
+    for left in basis:
+        for right in basis:
+            step = np.outer(left, right)
+            residual = max(residual, relative_residual(jacobian, rotation(step)))
+            row_violation = max(
+                row_violation, float(np.abs((-values["u"] @ step).sum(axis=1)).max())
+            )
+            column_violation = max(
+                column_violation,
+                float(np.abs((step @ values["h0"]).sum(axis=0)).max()),
+            )
+
+    diagonal = np.zeros((k, k))
+    diagonal[0, 0] = 1.0
+    return {
+        "n_parameters": int(theta.size),
+        "jacobian_rank": numerical_rank(jacobian),
+        "null_dim": int(null_space(jacobian).shape[1]),
+        "doubly_stochastic_dim": (k - 1) ** 2,
+        "constraint_kernel_dim": int(constraint_kernel_dim),
+        "max_residual": float(residual),
+        "max_row_sum_violation": float(row_violation),
+        "max_column_sum_violation": float(column_violation),
+        "diagonal_residual": relative_residual(jacobian, rotation(diagonal)),
+        "diagonal_row_sum_violation": float(
+            np.abs((-values["u"] @ diagonal).sum(axis=1)).max()
+        ),
+        "diagonal_column_sum_violation": float(
+            np.abs((diagonal @ values["h0"]).sum(axis=0)).max()
         ),
     }
 
