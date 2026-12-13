@@ -146,3 +146,51 @@ For example, to reuse the raw control-cell data fetched by another worktree:
 ```bash
 LPPR_DATA_RAW=/path/to/shared/data/raw uv run python scripts/prepare_controls.py
 ```
+
+## Releasing
+
+`lppr-dag` is published to PyPI by `.github/workflows/release.yml` using
+[trusted publishing](https://docs.pypi.org/trusted-publishers/) (OIDC), so no
+PyPI API token is stored in the repository.
+
+### One-time PyPI setup
+
+1. On PyPI, add a trusted publisher for `lppr-dag` (a pending publisher is
+   enough before the first upload).
+2. Use these values:
+   - owner: `project-defiant`
+   - repository: `lppr-dag`
+   - workflow: `release.yml`
+   - environment: `pypi`
+3. For TestPyPI, add the same publisher with the environment `testpypi`.
+
+### Cutting a release
+
+1. Bump the version in `pyproject.toml` **and** `Cargo.toml`
+   (`[workspace.package] version`); `tests/test_version.py` fails when the
+   runtime version and `pyproject.toml` disagree.
+2. Add the release to `CHANGELOG.md`.
+3. Commit, tag and push the tag:
+
+   ```bash
+   git tag v0.1.0
+   git push origin v0.1.0
+   ```
+
+4. The tag triggers `release.yml`, which builds wheels for Linux, macOS and
+   Windows plus the sdist and uploads them with
+   `pypa/gh-action-pypi-publish`. Manually dispatching the workflow can publish
+   the same artifacts to TestPyPI instead.
+
+### Manual fallback
+
+If the workflow is unavailable, build and check locally, then upload with a
+PyPI API token:
+
+```bash
+maturin build --release
+maturin sdist
+uv pip install twine
+python -m twine check target/wheels/*
+MATURIN_PYPI_TOKEN=pypi-... maturin publish -u __token__
+```
