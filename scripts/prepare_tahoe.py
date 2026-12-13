@@ -38,6 +38,7 @@ from lppr_dag.fetch import sha256_file
 from lppr_dag.tahoe import (
     ACCESSION,
     LICENCE,
+    filter_plates,
     interaction_noise,
     parse_drug_conc,
     power_assessment,
@@ -138,19 +139,39 @@ def main() -> None:
     )
     parser.add_argument("--min-cells", type=int, default=50)
     parser.add_argument("--floor", type=float, default=1e-6)
+    parser.add_argument(
+        "--exclude-plates",
+        default="",
+        help="comma-separated plate labels to drop before the power assessment",
+    )
+    parser.add_argument(
+        "--from-prepared",
+        type=Path,
+        default=None,
+        help="reuse a prepared npz (with --record) instead of re-aggregating",
+    )
     args = parser.parse_args()
 
     frozen = pd.read_csv(args.frozen_order, sep="\t")
     basis = np.load(args.basis, allow_pickle=False)
-    start = time.time()
-    prepared = prepare_tahoe(
-        args.raw_dir,
-        frozen_gene_ids=frozen["gene_id"].tolist(),
-        h_encoded=basis["h_encoded"],
-        min_cells=args.min_cells,
-        floor=args.floor,
-    )
-    aggregation_seconds = time.time() - start
+    if args.from_prepared is not None:
+        with np.load(args.from_prepared, allow_pickle=False) as archive:
+            prepared = {key: archive[key] for key in archive.files}
+        prepared["record"] = json.loads(args.record.read_text())
+        aggregation_seconds = 0.0
+    else:
+        start = time.time()
+        prepared = prepare_tahoe(
+            args.raw_dir,
+            frozen_gene_ids=frozen["gene_id"].tolist(),
+            h_encoded=basis["h_encoded"],
+            min_cells=args.min_cells,
+            floor=args.floor,
+        )
+        aggregation_seconds = time.time() - start
+    exclude = [p for p in args.exclude_plates.split(",") if p]
+    if exclude:
+        prepared = filter_plates(prepared, exclude)
 
     record = prepared["record"]
     record["seconds"] = {"aggregation_and_projection": aggregation_seconds}
