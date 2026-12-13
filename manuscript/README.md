@@ -44,6 +44,7 @@ sections/
     04_e3-novel.tex         Experiment family E3
   methods.tex               Model, identifiability, inference, workflow gate
   discussion.tex
+  impact.tex                Translational impact subsection of the discussion
   backmatter.tex            Contributions, competing interests, data/code
   supplementary.tex        Supplementary body: schema, reports, tables
 figures/                    Figure files (README documents the convention)

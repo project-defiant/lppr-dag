@@ -1,0 +1,95 @@
+% ================================================================
+\subsection{Translational impact}
+% ================================================================
+% Provenance. Every number in this subsection is quoted from the
+% independent translational review committed at
+% reviews/2026-12-13/r4-translational-biologist.md (findings C1, C2,
+% C3, I3, I4, M2, M3); the trait-anchored numbers are that review's
+% reading of the earlier LPPR proof-of-concept documents. Nothing here
+% is a new number.
+%
+%   max PIP 0.0051 (K562 GATA1), 0.0053 (K562 KLF1), 0.13 (Kang
+%     IFN-beta); 95% sets of 193, 193 and 12-81 genes - r4 C2
+%   0 of 12 K562 and 0 of 6 Kang programmes propagated - r4 C2
+%   HBA1 PIP 0.024, chain interval spans zero - r4 C2
+%   TYK2 LPPR z = 0, rank 2872, direction probability 0.000;
+%     L2G rank 1, score 0.957 - r4 C2 (SLE)
+%   transfer cosine -0.35 (Kang), 0.16 (sci-Plex) - r4 C3
+%   ISG AUROC 0.753 in all three feasible arms - r4 C3 and
+%     experiments/e3-novel/report.md
+%   ISG signal AUROC 0.61 - r4 C3 and experiments/e3-novel/report.md
+%   donor response scale 0.014 [0.010, 0.019] - r4 C3
+%   LODO 64.11 (heterogeneous) vs 129.40 (homogeneous), paired delta
+%     -65.30, se 34.03, eight donors - r4 I3
+%   H basis drift 2.13x the same-condition null at k = 10 - r4 M2
+%   control-reference ranking agrees with the centroid ranking at
+%     Spearman 0.803 - r4 I4
+%
+For a target-discovery team the usable output is narrow. What this
+paper establishes is an identifiability ceiling for programme-level
+perturbation data: at programme level the perturbation response is
+estimable and can be calibrated against donors, while at gene level
+a single perturbation with $k$ programme observations cannot be
+deconvolved into a credible causal gene set, and the programme-to-trait
+step cannot be validated without variant-level colocalisation. The
+ceiling is a property of the design - observations per perturbation
+and cell context - and not only of the model. That is a reason not to
+invest yet in programme-level mediation as an evidence source, with a
+named failure mode and a design change that would move it; it is not
+a target, a direction, a disease context or a safety signal.
+
+The gene-to-programme-to-trait chain does not yet pass its positive
+controls. In the trait-anchored analysis of the earlier LPPR proof of
+concept, no credible set concentrates on real data: the maximum posterior
+inclusion probability is 0.0051 for K562 GATA1, 0.0053 for K562 KLF1 and
+0.13 for the Kang interferon-$\beta$ panel, and the 95\% credible sets
+contain 193, 193 and 12--81 genes. Colocalisation propagates 0 of 12 K562
+programmes and 0 of 6 Kang programmes, so direction is never propagated
+on real data, and the canonical HBA1/MCH chain is not credible (HBA1
+posterior inclusion probability 0.024, chain interval spanning zero).
+For SLE, TYK2 receives LPPR $z = 0$, rank 2,872 and direction probability
+0.000, while Open Targets L2G ranks it 1 with score 0.957. A method that
+misses the textbook positive controls cannot be trusted on novel ones,
+and the proof of concept's own decision memo records the Open Targets
+verdict as level 1 GO, level 2 CONDITIONAL and level 3 NO-GO.
+
+What looks biological is largely cell-line or generic-stimulation
+artefact. K562 is a chronic myeloid leukaemia line and Kang
+interferon-$\beta$ is generic interferon stimulation of peripheral blood
+mononuclear cells; neither is a disease model. The K562 response
+signature does not port across contexts, with cosine $-0.35$ in Kang and
+$0.16$ in the sci-Plex compounds. On the interferon panel the novel
+programme finds no more ISGs than the plain $H_0$ projection (AUROC 0.753
+for all three feasible arms), and the ISG signal itself is weak (AUROC
+0.61). Donor variability is small relative to the shared effect (donor
+response scale 0.014 [0.010, 0.019]), and exact leave-one-donor-out gives
+no evidence that a heterogeneous donor model beats a homogeneous one
+(64.11 for the heterogeneous model against 129.40 for the homogeneous
+one, paired delta $-65.30$, standard error 34.03, eight donors). The
+safety readout is equally exploratory: the control-reference ranking
+agrees with the centroid ranking at Spearman 0.803, so it is
+prior-driven rather than a safety claim.
+
+The honest conclusion is that the work is mechanistically interesting
+but not yet actionable for target discovery.
+
+Each gap maps onto a module of the existing design, or onto the trait
+layer that only the earlier proof of concept has. Disease-relevant
+primary or iPSC-derived cell types, from case and control donors, would
+enter the level-1 baseline module, which learns $H_0$ from control cells,
+and the cell-type covariate $\gamma$ in the structured usage effects; the
+positive controls - HBA1/MCH, TYK2/SLE, IRF5 and STAT4 - should then be a
+gate before any novel nomination. Real trait data with variant-level
+colocalisation (eQTL or pQTL and GWAS in shared LD, rather than the
+current gene-level approximation with a fixed-effect prior) would give
+the trait side, which LPPR-DAG does not have at all, and would make the
+colocalisation gate on direction propagation meaningful. Larger donor
+cohorts would inform the hierarchical donor effects ($\tau_d$) already in
+the usage model; eight donors and sixteen pseudobulks are too few.
+Independent validation - external donor replication, eQTL/pQTL sign
+concordance, and perturbation of the top programme genes in the
+disease-relevant cell type - is what the workflow gate and the comparator
+benchmark are for, with the caveat that LPPR-DAG is not yet scored in its
+own comparator benchmark, and the $H$ basis drift across treatment
+($2.13\times$ the same-condition null at $k = 10$) must be fixed before
+cross-condition reuse.
