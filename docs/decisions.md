@@ -439,6 +439,51 @@ the dense-`H0` behaviour remains documented.
 
 **Consequence.** The simulations are optimistic about identifiability; the
 rotation tests cover the part that does not depend on the simulation.
+
+## 10. Proper priors on the usage regression (the softmax shift gauge)
+
+**Context.** `V[c, :] ~ Dirichlet(alpha1 * softmax(nu0 + gamma1[t[c], :] +
+U[c, :] Beta))` has an exact additive-shift gauge `eta -> eta + c`: adding
+`c` to `nu0` and `-c` to every `gamma1` row leaves the mean - and therefore
+the likelihood and the Dirichlet term - unchanged. The kernel carried no
+prior on `nu0`, `gamma1` or `beta`, so the density was flat along that
+direction and the posterior improper. `docs/identifiability-theory.md` (P4)
+gives the shift-gauge dimension as `r + k(1 + c)`.
+
+**Decision.** Add proper priors to the regression block:
+
+```text
+nu0 = contrast + mean * 1,
+contrast ~ Normal(0, nu0_sd^2),  mean ~ Normal(0, nu0_shift_sd^2)
+gamma1 | tau_g ~ Normal(0, tau_g^2),  tau_g^2 ~ InverseGamma(tau_shape, tau_rate)
+beta   | tau_b ~ Normal(0, tau_b^2),  tau_b^2 ~ InverseGamma(tau_shape, tau_rate)
+```
+
+with `tau_g` and `tau_b` sampled through `log tau` (Jacobian included).
+The contrast prior is the sum-zero Normal of the shift-free part; the shift
+coordinate gets a broad proper prior instead of a hard constraint, so the
+optimiser stays unconstrained and the density is normalisable on all of
+`R^L`. Defaults: `nu0_sd = 1`, `nu0_shift_sd = 5`, `tau_shape = 3`,
+`tau_rate = 0.5` (prior mean of `tau^2` is 0.25, i.e. coefficients of scale
+0.5, matching the structural stage's `tau_gamma`).
+
+**Why.** The prior is proper and the negative-binomial likelihood grows at
+most polynomially in the parameters, so the posterior is proper. The
+conjugate inverse-gamma on `tau^2`, rather than the half-Normal used in the
+structural stage, keeps the joint MAP finite: with a half-Normal the density
+behaves as `tau^{1-n}` as `tau -> 0` when all `n` coefficients vanish, so the
+MAP does not exist (the funnel). The priors *break* the gauge by shrinkage
+rather than removing it; summaries of `nu0`, `gamma1` and `beta` are
+therefore prior-dependent along the gauge and are reported as such.
+
+**Consequence.** `logp` is finite and integrable along the gauge
+(`the_gauge_direction_has_a_finite_normaliser`), the new blocks have
+finite-difference-checked gradients, and the E3 experiments were re-run with
+the priors in place: the aggregate metrics move in the third to sixth
+decimal and no verdict changes (the H1 profiled-LOO difference mean goes
+from 563.32 to 563.28 nats, H2/H4 recovery angles move by < 0.1 degrees).
+The seven-step record is in `docs/bayesian-workflow.md`.
+
 Non-obvious choices of the baseline-programme stage, each with the reason and
 the consequence. The design authority is `docs/dag.md`.
 

@@ -160,3 +160,27 @@ per-programme or per-gene dispersion would cost.
 - **Divergences remain** in the real-data chains; their count is reported per
   chain, and posterior summaries that fail the diagnostics are not presented
   as results.
+
+## Novel-stage usage regression (remediation)
+
+Component: the regression inside the Dirichlet mean of the novel stage,
+`eta = nu0 + gamma1[t] + U Beta`, with `nu0` split into a sum-zero contrast
+and a shift coordinate, `gamma1 | tau_g ~ Normal(0, tau_g^2)` and
+`beta | tau_b ~ Normal(0, tau_b^2)`, `tau^2 ~ InverseGamma(3, 0.5)`. Evidence
+is the Rust suite (`cargo test --workspace --exclude lppr-py`), the Python
+suite (`uv run pytest`) and the re-run E3 experiments.
+
+| step | verdict | numbers |
+| --- | --- | --- |
+| 1 prior predictive | PASS | `regression_prior_draws_keep_usage_plausible`: 2,000 draws from the model's own priors give a 90% quantile of the maximum programme share of 0.939 < 0.95. With `L = 2` the maximum share concentrates quickly, so the bulk of the distribution is checked. |
+| 2 fake data | PASS | `test_fit_improves_the_logp_and_recovers_the_loading_subspace` and `test_fit_recovers_the_dispersion_with_a_tight_prior`; E3 re-run: H1 subspace angles move by < 0.02 deg, H1 profiled-LOO difference mean 563.28 nats (was 563.32), H2 recovery angles move by < 0.01 deg. |
+| 3 SBC | NOT RUN | the stage has no posterior sampler (MAP/EM only, `docs/workflow.md`), so SBC cannot be run. |
+| 4 PPC | NOT RUN | no posterior draws, and the real data stays out of git; a plug-in PPC would only restate step 2. |
+| 5 diagnostics | PARTIAL | `gradient_matches_finite_differences` checks every block, including `log_tau_gamma1` and `log_tau_beta`; `the_gauge_direction_has_a_finite_normaliser` shows the gauge integral converges (60 vs 120 before the priors, finite and equal after); `logp_is_the_sum_of_its_parts`. No MCMC diagnostics because there is no sampler. |
+| 6 exact LOO | PARTIAL | `test_joint_model_beats_the_sequential_baseline_on_joint_data` is brute-force refit LOO with profiled held-out usage, not Bayesian LOO; on its fixture the joint model wins 10 of 12 folds. E3 H1: joint wins 323 of 330 folds. |
+| 7 prior sensitivity | PARTIAL | on the LOO fixture the joint-sequential difference is 31.9 (default), 40.0 (`tau_rate = 5`) and 33.9 (`tau_rate = 0.05`), and widening `nu0`'s prior changes it by < 1e-9 - the sign of the verdict is stable, but the regression is prior-broken along the gauge by design. |
+
+Outcome: **accepted with concerns** - steps 1 and 2 pass, steps 5-7 are
+partial, steps 3-4 are NOT RUN with their reasons. The concern is the one the
+review raised: the stage is MAP/EM, so the priors make the density proper
+but do not turn novel-stage intervals into posterior credible sets.
