@@ -54,9 +54,10 @@ remains weakly identified, divergences remain in real-data chains, one scalar
 dispersion leaves posterior predictive checks rejected, and the failure of
 $\gamma$ is structural: $U$ is free per cell, so $\gamma$ enters only through
 the Dirichlet mean. The powered calibration round is complete and does not
-pass: SBC rejects 30 of 40 parameters, interval coverage is below nominal at
-every level, all four posterior predictive blocks reject, and the real-panel
-chains fail R-hat/ESS in the ridge blocks with 469 divergences
+pass: SBC rejects 30 of 40 parameters, mean interval coverage is
+0.536/0.814/0.930 against nominal 0.50/0.80/0.95 (below nominal at 95\%), all
+four posterior predictive blocks reject, and the real-panel chains fail
+R-hat/ESS in the ridge blocks with 469 divergences
 (\texttt{docs/calibration.json}). That round finds the model, not the
 machinery, at fault; no block that fails these checks is presented as a
 calibrated result. PSIS-LOO's Pareto-$k$ diagnostic fails in most of the
@@ -82,7 +83,7 @@ argued from simulation. Third, scale-up: the full 8,248-gene order, more
 donors and cell types, per-gene dispersion with a non-centred
 parameterisation, and the many-chain runs that the workflow gate requires;
 the calibration round has to be repeated once the model is fixed, since it
-fails at the current design. Each of these is already an experiment in the
+fails for the current model. Each of these is already an experiment in the
 collection, and each answer, positive or negative, is recorded.
 
 The infrastructure reported here is part of the contribution. Results are
