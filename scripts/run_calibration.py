@@ -65,6 +65,7 @@ def build_model(
     n_cell_type: int,
     k: int,
     batch: np.ndarray | None = None,
+    alpha0: float = 1.0,
 ):
     from lppr_dag import BaselineModel
 
@@ -76,6 +77,7 @@ def build_model(
         int(n_cell_type),
         int(k),
         batch=np.ascontiguousarray(batch, dtype=np.float64) if batch is not None and np.asarray(batch).size else None,
+        alpha0=float(alpha0),
     )
 
 
@@ -124,6 +126,59 @@ def block_of(name: str) -> str:
     return name.split("[")[0]
 
 
+def free_coordinate_mask(
+    block: str,
+    n_params: int,
+    *,
+    n_cells: int,
+    n_genes: int,
+    n_programmes: int,
+    n_cell_type: int,
+    n_batch: int,
+    n_terms: int,
+) -> np.ndarray:
+    """Which entries of a canonicalised block are algebraically free.
+
+    H0 columns, U rows and eps0 columns are constrained (simplexes / zero-sum
+    columns), gamma is double-centred and mu0/phi0 sum to zero, so one entry
+    per constraint is determined by the others. Counts of convergence
+    failures are restricted to the free entries, otherwise the expanded
+    parameterisation inflates them (gamma ``k*t`` instead of
+    ``(k-1)(t-1)``, eps0 ``k*g`` instead of ``(k-1)*g``).
+    """
+    k, t, g, n = n_programmes, n_cell_type, n_genes, n_cells
+    sizes = {
+        "H0": k * g,
+        "U": n * k,
+        "u_free": n * (k - 1),
+        "gamma": k * t,
+        "zeta": k * n_batch,
+        "mu0": k,
+        "phi0": k,
+        "psi0": k * n_terms,
+        "eps0": k * g,
+        "log_phi": 1,
+    }
+    if block not in sizes:
+        raise ValueError(f"unknown block {block!r}")
+    if n_params != sizes[block]:
+        raise ValueError(f"{block} has {sizes[block]} entries, got {n_params}")
+    index = np.arange(n_params)
+    if block in ("H0", "eps0"):
+        # k x g: one dependent programme row per gene.
+        return (index // g) < k - 1
+    if block == "U":
+        # n x k: one dependent programme column per cell.
+        return (index % k) < k - 1
+    if block == "gamma":
+        # k x t double-centred: drop the last row and the last column.
+        return ((index // t) < k - 1) & ((index % t) < t - 1)
+    if block in ("mu0", "phi0"):
+        # Sorted k-vector summing to zero: drop the last entry.
+        return index < k - 1
+    return np.ones(n_params, dtype=bool)
+
+
 def _sbc_worker(task: dict) -> dict:
     """One SBC simulation: prior truth, simulate, fit, rank and coverage."""
     _limit_threads()
@@ -132,12 +187,19 @@ def _sbc_worker(task: dict) -> dict:
     n, g, k, t = design["n"], design["g"], design["k"], design["t"]
     counts, size_factors, cell_type, batch = design_arrays(design, seed)
     donor = np.zeros(n, dtype=np.int64)
+    truth_alpha0 = float(task.get("truth_alpha0", task["alpha0"]))
+    tie_rng = np.random.default_rng(seed)
     try:
-        template = build_model(counts, size_factors, donor, cell_type, t, k, batch)
+        template = build_model(
+            counts, size_factors, donor, cell_type, t, k, batch, alpha0=truth_alpha0
+        )
         truth = template.sample_prior(seed)
         theta_truth = pack_constrained(truth)
         sim_counts = template.simulate_counts(theta_truth, seed + 1)
-        model = build_model(sim_counts, size_factors, donor, cell_type, t, k, batch)
+        model = build_model(
+            sim_counts, size_factors, donor, cell_type, t, k, batch,
+            alpha0=task["alpha0"],
+        )
         draws = []
         divergences = []
         for chain in range(task["chains"]):
@@ -161,7 +223,12 @@ def _sbc_worker(task: dict) -> dict:
         draws = np.asarray(draws)
         target = np.concatenate([theta_truth, np.asarray(truth["h0"]).ravel()])
         ranks = [
-            rank_statistic(draws[:, j], target[j]) for j in range(draws.shape[1])
+            rank_statistic(draws[:, j], target[j], tie_rng)
+            for j in range(draws.shape[1])
+        ]
+        ties = [
+            int(np.count_nonzero(draws[:, j] == target[j]))
+            for j in range(draws.shape[1])
         ]
         coverage = {}
         for level in COVERAGE_LEVELS:
@@ -172,6 +239,7 @@ def _sbc_worker(task: dict) -> dict:
         return {
             "seed": seed,
             "ranks": ranks,
+            "ties": ties,
             "coverage": coverage,
             "divergences": divergences,
         }
@@ -193,8 +261,10 @@ def summarise_sbc(
     completed = [result for result in results if "ranks" in result]
     failed = [result for result in results if "error" in result]
     ranks = np.full((len(completed), len(names)), np.nan)
+    ties = np.zeros((len(completed), len(names)))
     for row, result in enumerate(completed):
         ranks[row] = result["ranks"]
+        ties[row] = result.get("ties", np.zeros(len(names)))
     parameters = []
     for j, name in enumerate(names):
         column = ranks[:, j]
@@ -205,6 +275,7 @@ def summarise_sbc(
                 "block": block_of(name),
                 "p_value": p_value,
                 "histogram": histogram.tolist(),
+                "tied_draws": int(np.nansum(ties[:, j])),
                 "median_rank_fraction": float(
                     np.nanmedian(column) / (n_draws_total + 1.0)
                 )
@@ -224,6 +295,7 @@ def summarise_sbc(
                 "miscalibrated_at_0.01": int(np.sum(finite < 0.01)),
                 "expected_at_0.01": round(0.01 * finite.size, 2),
                 "median_p_value": float(np.median(finite)) if finite.size else float("nan"),
+                "tied_draws": int(sum(entry["tied_draws"] for entry in entries)),
             }
         )
     divergences = [sum(result["divergences"]) for result in completed]
@@ -383,6 +455,15 @@ def block_diagnostics(chains: list[dict], panel: ControlData) -> tuple[list[dict
         for name, values in _invariant_blocks(run, panel, nd).items():
             blocks.setdefault(name, []).append(values)
     table = []
+    parameters = []
+    shape = dict(
+        n_cells=panel.n,
+        n_genes=panel.g,
+        n_programmes=panel.k,
+        n_cell_type=panel.t,
+        n_batch=panel.b,
+        n_terms=panel.a,
+    )
     for name, arrays in blocks.items():
         if not arrays or arrays[0].shape[1] == 0:
             continue
@@ -390,28 +471,46 @@ def block_diagnostics(chains: list[dict], panel: ControlData) -> tuple[list[dict
         rhat_values = rhat_rank(chains_array)
         bulk = ess_bulk(chains_array)
         tail = ess_tail(chains_array)
+        mask = free_coordinate_mask(name, rhat_values.size, **shape)
+        free_rhat, free_bulk, free_tail = (
+            rhat_values[mask],
+            bulk[mask],
+            tail[mask],
+        )
         table.append(
             {
                 "block": name,
-                "n_parameters": int(rhat_values.size),
-                "rhat_median": float(np.nanmedian(rhat_values)),
-                "rhat_max": float(np.nanmax(rhat_values)),
-                "rhat_above_1.01": int(np.sum(rhat_values > 1.01)),
-                "bulk_ess_median": float(np.median(bulk)),
-                "bulk_ess_min": float(np.min(bulk)),
-                "bulk_ess_below_400": int(np.sum(bulk < 400)),
-                "tail_ess_median": float(np.median(tail)),
-                "tail_ess_min": float(np.min(tail)),
-                "tail_ess_below_400": int(np.sum(tail < 400)),
+                "n_parameters": int(mask.sum()),
+                "n_expanded": int(mask.size),
+                "rhat_median": float(np.nanmedian(free_rhat)),
+                "rhat_max": float(np.nanmax(free_rhat)),
+                "rhat_above_1.01": int(np.sum(free_rhat > 1.01)),
+                "bulk_ess_median": float(np.median(free_bulk)),
+                "bulk_ess_min": float(np.min(free_bulk)),
+                "bulk_ess_below_400": int(np.sum(free_bulk < 400)),
+                "tail_ess_median": float(np.median(free_tail)),
+                "tail_ess_min": float(np.min(free_tail)),
+                "tail_ess_below_400": int(np.sum(free_tail < 400)),
             }
         )
+        for j in range(mask.size):
+            parameters.append(
+                {
+                    "block": name,
+                    "index": j,
+                    "free": bool(mask[j]),
+                    "rhat": float(rhat_values[j]),
+                    "bulk_ess": float(bulk[j]),
+                    "tail_ess": float(tail[j]),
+                }
+            )
     divergences = {
         "per_chain": [chain["divergences"] for chain in chains],
         "total": int(sum(chain["divergences"] for chain in chains)),
         "step_size": [chain["step_size"] for chain in chains],
         "seconds": [round(chain["seconds"], 1) for chain in chains],
     }
-    return table, divergences
+    return table, divergences, parameters
 
 
 def ppc_blocks(counts: np.ndarray, mean_draws: np.ndarray, phi_draws: np.ndarray, seed: int = 0) -> dict:
@@ -488,6 +587,124 @@ def ppc_blocks(counts: np.ndarray, mean_draws: np.ndarray, phi_draws: np.ndarray
     return blocks
 
 
+def rejection_count(
+    ranks: np.ndarray, names: list[str], n_draws: int, n_bins: int = 10
+) -> dict:
+    """Uniformity rejections overall, by block and on the first half.
+
+    The first-half count makes the power of the test explicit: a row with
+    200 simulations rejects less often than the same row with 400, which is
+    the reconciliation of the earlier 200-simulation sensitivity (24) with the
+    400-simulation main run (30).
+    """
+    ranks = np.asarray(ranks, dtype=np.float64)
+    p_values = np.array(
+        [
+            chi_square_uniformity(ranks[:, j], n_draws, n_bins)[1]
+            for j in range(ranks.shape[1])
+        ]
+    )
+    half = ranks[: ranks.shape[0] // 2]
+    p_half = np.array(
+        [
+            chi_square_uniformity(half[:, j], n_draws, n_bins)[1]
+            for j in range(half.shape[1])
+        ]
+    )
+    rejected = np.isfinite(p_values) & (p_values < 0.01)
+    rejected_half = np.isfinite(p_half) & (p_half < 0.01)
+    block_rejected: dict[str, int] = {}
+    block_parameters: dict[str, int] = {}
+    for name, flag in zip(names, rejected):
+        block = block_of(name)
+        block_rejected[block] = block_rejected.get(block, 0) + int(flag)
+        block_parameters[block] = block_parameters.get(block, 0) + 1
+    return {
+        "rejected": int(rejected.sum()),
+        "rejected_first_half": int(rejected_half.sum()),
+        "block_rejected": block_rejected,
+        "block_parameters": block_parameters,
+    }
+
+
+def alpha0_sensitivity(
+    *,
+    design: dict,
+    values: list[float],
+    n_sims: int,
+    jobs: int,
+    seed: int,
+    maxdepth: int,
+    target_accept: float,
+    chains: int = 4,
+    draws: int = 300,
+    warmup: int = 500,
+) -> dict:
+    """Rejection counts at several alpha0 values under two truth priors.
+
+    ``matched`` keeps the truth and inference priors equal, so each cell is a
+    proper SBC at that alpha0. ``fixed_truth`` draws the truth from
+    alpha0 = 1 and changes only the inference prior: that isolates the effect
+    of tightening U's prior on the same truths, but the priors are mismatched,
+    so it is a robustness comparison and not an SBC calibration claim.
+    """
+    names = parameter_names(design) + [
+        f"H0[{j},{gene}]" for j in range(design["k"]) for gene in range(design["g"])
+    ]
+    n_draws = chains * draws
+    rows = []
+    for mode in ("matched", "fixed_truth"):
+        for value in values:
+            truth_alpha0 = value if mode == "matched" else 1.0
+            tasks = [
+                {
+                    "design": design,
+                    "seed": seed * 1000 + sim,
+                    "chains": chains,
+                    "draws": draws,
+                    "warmup": warmup,
+                    "maxdepth": maxdepth,
+                    "target_accept": target_accept,
+                    "alpha0": value,
+                    "truth_alpha0": truth_alpha0,
+                }
+                for sim in range(n_sims)
+            ]
+            results = run_parallel(tasks, _sbc_worker, jobs)
+            completed = [result for result in results if "ranks" in result]
+            ranks = np.asarray([result["ranks"] for result in completed])
+            entry = rejection_count(ranks, names, n_draws)
+            entry.update(
+                {
+                    "alpha0": value,
+                    "truth_alpha0": truth_alpha0,
+                    "mode": mode,
+                    "simulations": len(completed),
+                }
+            )
+            rows.append(entry)
+            print(
+                f"  alpha0={value:g} {mode}: rejected {entry['rejected']}"
+                f" (first half {entry['rejected_first_half']})",
+                flush=True,
+            )
+    return {
+        "design": design,
+        "seeds": f"{seed * 1000}..{seed * 1000 + n_sims - 1}",
+        "simulations": n_sims,
+        "chains": chains,
+        "draws": draws,
+        "warmup": warmup,
+        "target_accept": target_accept,
+        "rows": rows,
+        "note": (
+            "matched = truth and inference share alpha0 (proper SBC); "
+            "fixed_truth = truth from alpha0 = 1 with only the inference "
+            "prior changed (prior-mismatched robustness check, not SBC)"
+        ),
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--only", default="all", help="comma separated: sbc,coverage,diagnostics,ppc")
@@ -500,9 +717,30 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--maxdepth", type=int, default=8)
     parser.add_argument("--target-accept", type=float, default=0.95)
+    parser.add_argument(
+        "--alpha0", type=float, default=1.0, help="inference Dirichlet concentration"
+    )
+    parser.add_argument(
+        "--truth-alpha0",
+        type=float,
+        default=None,
+        help="concentration of the truth-generating prior (default: --alpha0)",
+    )
+    parser.add_argument(
+        "--alpha0-grid",
+        default="1,4,10",
+        help="values of the alpha0 sensitivity",
+    )
+    parser.add_argument(
+        "--sensitivity-sims",
+        type=int,
+        default=400,
+        help="simulations per alpha0 sensitivity cell (0 disables it)",
+    )
     parser.add_argument("--out", type=Path, default=ROOT / "docs/calibration.json")
     args = parser.parse_args()
     only = set(args.only.split(",")) if args.only != "all" else {"sbc", "coverage", "diagnostics", "ppc"}
+    truth_alpha0 = args.truth_alpha0 if args.truth_alpha0 is not None else args.alpha0
 
     if not HAS_CORE:
         raise SystemExit("the Rust extension is required: run maturin develop first")
@@ -517,6 +755,9 @@ def main() -> None:
             "warmup": args.warmup,
             "maxdepth": args.maxdepth,
             "target_accept": args.target_accept,
+            "alpha0": args.alpha0,
+            "truth_alpha0": truth_alpha0,
+            "sensitivity_sims": args.sensitivity_sims,
             "seed": args.seed,
             "jobs": args.jobs,
         }
@@ -532,6 +773,8 @@ def main() -> None:
             "maxdepth": args.maxdepth,
             "target_accept": 0.9,
             "truth": "prior",
+            "alpha0": args.alpha0,
+            "truth_alpha0": truth_alpha0,
         }
         tasks = [
             {
@@ -542,6 +785,8 @@ def main() -> None:
                 "warmup": settings["warmup"],
                 "maxdepth": settings["maxdepth"],
                 "target_accept": settings["target_accept"],
+                "alpha0": args.alpha0,
+                "truth_alpha0": truth_alpha0,
             }
             for sim in range(args.sbc_sims)
         ]
@@ -554,6 +799,18 @@ def main() -> None:
             results, names, settings["chains"] * settings["draws"], settings
         )
         print("SBC:", result["sbc"]["blocks"], flush=True)
+        if args.sensitivity_sims > 0:
+            values = [float(value) for value in args.alpha0_grid.split(",")]
+            print(f"alpha0 sensitivity: {values} x 2 truth priors", flush=True)
+            result["sbc"]["alpha0_sensitivity"] = alpha0_sensitivity(
+                design=design,
+                values=values,
+                n_sims=args.sensitivity_sims,
+                jobs=args.jobs,
+                seed=args.seed,
+                maxdepth=args.maxdepth,
+                target_accept=settings["target_accept"],
+            )
 
     if "coverage" in only:
         design = {"n": 15, "g": 10, "k": 3, "t": 3, "b": 2}
@@ -565,6 +822,8 @@ def main() -> None:
             "maxdepth": args.maxdepth,
             "target_accept": 0.9,
             "truth": "prior",
+            "alpha0": args.alpha0,
+            "truth_alpha0": truth_alpha0,
         }
         tasks = [
             {
@@ -575,6 +834,8 @@ def main() -> None:
                 "warmup": settings["warmup"],
                 "maxdepth": settings["maxdepth"],
                 "target_accept": settings["target_accept"],
+                "alpha0": args.alpha0,
+                "truth_alpha0": truth_alpha0,
             }
             for sim in range(args.coverage_sims)
         ]
@@ -618,7 +879,7 @@ def main() -> None:
         ]
         print(f"diagnostics: {args.chains} chains x {args.draws} draws", flush=True)
         chains = run_parallel(tasks, _chain_worker, min(args.chains, args.jobs))
-        diagnostics_table, divergences = block_diagnostics(chains, panel)
+        diagnostics_table, divergences, parameters = block_diagnostics(chains, panel)
         result["diagnostics"] = {
             "panel": {
                 "n_cells": panel.n,
@@ -637,6 +898,7 @@ def main() -> None:
             },
             "divergences": divergences,
             "blocks": diagnostics_table,
+            "parameters": parameters,
         }
         print("diagnostics:", diagnostics_table, flush=True)
 
