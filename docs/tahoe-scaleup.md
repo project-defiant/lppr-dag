@@ -81,7 +81,6 @@ rows of that line.
 | cell lines | 50 |
 | rows | 22,895 |
 | cells used | 33,567,802 |
-| rows dropped (fewer than 50 cells) | 2,070 |
 | cells per row, min / median / max | 11 / 1,260 / 14,941 |
 | cells per well, min / median / max | 11,652 / 66,090 / 192,420 |
 | control rows / wells | 598 / 12 |
