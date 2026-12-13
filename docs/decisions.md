@@ -730,9 +730,9 @@ Non-obvious choices in the E3 novel-programme experiments
 the annotation matrix in `feat/annotation-priors/data`; both directories are
 git-ignored and the brief forbids modifying other worktrees.
 
-**Decision.** `h3_kang_isg.py` takes the two paths as arguments (defaults in
-its docstring) and reads them in place. Nothing is copied and nothing is
-written outside this worktree.
+**Decision.** `h3_kang_isg.py` takes the two paths as arguments and reads
+them in place. Nothing is copied and nothing is written outside this
+worktree.
 
 **Why.** Copying multi-gigabyte data would duplicate it and could drift from
 the worktree that owns it; reading is not modifying.
@@ -740,6 +740,13 @@ the worktree that owns it; reading is not modifying.
 **Consequence.** H3 is reproducible only where those worktrees exist; the
 report records the exact paths and the experiment stays out of the data
 dependency of the package.
+
+**Remediation (2026-12-13).** The absolute defaults were removed. Both
+scripts resolve their roots through `LPPR_DATA_RAW` / `LPPR_ANNOTATIONS`
+(`src/lppr_dag/paths.py`, documented in the README), and the shared
+interaction runner takes the LPPR source tree from `LPPR_SRC` instead of a
+`PYTHONPATH` into that repository. Reading another worktree is still
+possible, but only by explicitly pointing an environment variable at it.
 
 ## 2. The triangular pin is a diagnostic, not a gauge
 
@@ -970,3 +977,23 @@ naive rank is below `p` makes the test falsifiable.
 **Consequence.** The corrected set reaches rank 15 for the connected
 instance (naive 13) and for the disconnected one (naive 11); the headline
 null count `r + k(1 + c)` is unchanged.
+
+## Data provenance (remediation)
+
+## 1. The Kang genes file has a header; dropping line 1 is correct
+
+**Context.** A review suspected that `GSE96583_genes.txt.gz` might have no
+header, in which case skipping its first line in `prepare_controls.py`,
+`prepare_kang.py` and `h3_kang_isg.py` would shift every gene id by one
+matrix row - a silent misalignment of all counts.
+
+**Verified (2026-12-13).** The file starts with a header line `"x"` followed
+by 32,738 `"<index>""ENSG..."` lines (SHA-256
+`2311e9339507fc4f4cbaef99df62093251e48e1b6980d1860eaafc58591bec81`). The
+untreated matrix has 35,635 rows but no nonzero count beyond row 32,695, so
+the trailing rows that the parsers pad with empty ids are all zero and
+cannot be misaligned. The LPPR parser that reads every line also skips the
+header in effect, because `"x"` matches no Ensembl id. All parsers agree.
+
+**Decision.** Keep the header skip. Do not re-investigate this as a
+gene-id misalignment; a length mismatch alone is not evidence of one.
