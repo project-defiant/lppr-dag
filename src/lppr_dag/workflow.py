@@ -299,10 +299,11 @@ def default_records() -> list[StepRecord]:
             "SBC",
             "done",
             "`scripts/run_calibration.py`, `docs/calibration.json`",
-            "400 simulations from the prior: H0, eps0, gamma, phi0 and u_free "
-            "are miscalibrated; mu0 and log_phi are not. The direction is a "
-            "U-H0 ridge (H0/U/gamma/phi0 too wide, eps0 too narrow), widened "
-            "by alpha0 = 1 and by the eps0 spike-and-slab.",
+            "400 simulations from the prior with randomised tie-breaking: "
+            "H0, eps0, gamma, phi0 and u_free are miscalibrated; mu0 and "
+            "log_phi are not. The direction is a U-H0 ridge (H0/U/gamma/phi0 "
+            "too wide, eps0 too narrow). A tighter alpha0 helps only when "
+            "the truth prior is tightened with it, so it is not a fix.",
         ),
         StepRecord(
             "PPC",
@@ -317,8 +318,9 @@ def default_records() -> list[StepRecord]:
             "`docs/calibration.json`",
             "4 chains x 600 draws after 1,000 warm-up on the Kang panel: 469 "
             "divergences; rank-normalised R-hat < 1.01 and bulk/tail ESS > 400 "
-            "fail for U, u_free, gamma, mu0 and phi0, pass for log_phi, and "
-            "hold for the median H0/eps0 coordinate.",
+            "fail for U, u_free, gamma, mu0 and phi0 (counted over free "
+            "coordinates), pass for log_phi, and hold for the median "
+            "H0/eps0 coordinate. Per-parameter values are in the record.",
         ),
         StepRecord(
             "Exact LOO",

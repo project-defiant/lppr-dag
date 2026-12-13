@@ -205,25 +205,42 @@ ranks in the first and last bin (0.2 is uniform).
 The miscalibration is structured, not noise. `mu0` and `log_phi` are
 consistent with uniform ranks; `H0`, `u_free`, `gamma` and `phi0` have
 dome-shaped histograms (credible intervals too wide); every `eps0`
-coordinate has a U-shaped histogram (intervals too narrow). This is the
+coordinate has a U-shaped histogram (intervals too narrow). Ties are broken
+uniformly at random with a seeded generator, as SBC requires: a mid-rank is
+not uniform for a discrete posterior. The record shows that no coordinate had
+a single tied draw (0 ties across 400 simulations x 1,200 draws in every
+block), so the `eps0` U-shape is not a tie-handling artefact. This is the
 signature of the U-H0 ridge: U and H0 enter the likelihood only through the
 product U H0, so a cell whose usage concentrates on one programme leaves that
 programme's loadings poorly informed and posterior mass is traded between the
 blocks instead of being pinned. The marginals on the usage side (U, gamma) and
 on H0 are inflated, while the H0-logit coordinates `eps0` are squeezed. The
-`eps0` U-shape is also a multimodality failure: its spike-and-slab prior has a
-point mass at zero, so the posterior has spike and slab modes which NUTS cannot
-cross reliably; when the truth is in the mode the chains did not visit, its
-rank is extreme.
+`eps0` U-shape is also consistent with a multimodality failure: its
+spike-and-slab prior has a point mass at zero, so the posterior has spike and
+slab modes which NUTS cannot cross reliably; when the truth is in the mode the
+chains did not visit, its rank is extreme.
 
-The Dirichlet concentration amplifies the ridge. With
-`U ~ Dirichlet(alpha0 * m0)` and `alpha0 = 1` the prior is almost flat on the
-simplex, so the usage effects `gamma` are weakly identified. A one-off
-prior-concentration sensitivity (200 simulations per value, same design and
-seeds, 40 ranked parameters) rejects 24, 13 and 6 parameters at
-`alpha0 = 1, 4, 10`: the H0 rejections fall 14 -> 5 -> 0 and u_free 3 -> 1 -> 0,
-while eps0 stays 6 -> 5 -> 5. The usage ridge is controlled by `alpha0`; the
-`eps0` spike-and-slab is not.
+The Dirichlet concentration is a joint change, not an isolated fix. The
+sensitivity runs 400 simulations per cell (same design and seeds as SBC,
+40 ranked parameters):
+
+| alpha0 | Truth prior | Rejected (400 sims) | Rejected (first 200) | H0 / u_free / eps0 rejected |
+| --- | --- | --- | --- | --- |
+| 1 | alpha0 = 1 | 30 | 24 | 11 / 9 / 8 |
+| 4 | alpha0 = 4 | 23 | 13 | 10 / 3 / 8 |
+| 10 | alpha0 = 10 | 10 | 6 | 0 / 1 / 8 |
+| 4 | fixed at 1 | 38 | 35 | 16 / 12 / 8 |
+| 10 | fixed at 1 | 38 | 37 | 16 / 12 / 8 |
+
+The matched rows tighten the truth prior along with the inference prior, so
+their improvement is not evidence that `alpha0` fixes the ridge. When the
+truth stays at the model of record (`alpha0 = 1`) and only the inference
+prior is tightened, rejections rise from 30 to 38: the earlier claim that
+`alpha0` "controls the usage ridge" is withdrawn. The `alpha0 = 1` matched
+cell also reconciles the previous sensitivity's 24 with the main run's 30 -
+they are the same run counted over 200 and 400 simulations, and the
+first-half count of the 400-simulation row is exactly 24. The `eps0`
+rejections stay at 8 of 8 in every cell.
 
 ### Interval coverage
 
@@ -259,26 +276,30 @@ is the maximum of the bulk and folded versions; bulk ESS is on the
 rank-normalised draws and tail ESS is the minimum of the lower and upper 5%
 indicator ESS. Every block is canonicalised inside each draw by a
 label-invariant ordering (H0 rows by mean, usage rows sorted, effect rows by
-norm), so label switching alone cannot inflate R-hat.
+norm), so label switching alone cannot inflate R-hat. Counts are restricted to
+the algebraically free entries of each block (H0 columns and U rows are on
+simplexes, gamma is double-centred, mu0/phi0 sum to zero, eps0 columns sum to
+zero), so the expanded parameterisation cannot inflate them either; the full
+per-parameter values (863 entries, 659 free) are in `docs/calibration.json`.
 
-| Block | Parameters | R-hat median / max | > 1.01 | Bulk ESS median / min | < 400 | Tail ESS median / min | < 400 |
+| Block | Free / expanded | R-hat median / max | > 1.01 | Bulk ESS median / min | < 400 | Tail ESS median / min | < 400 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| H0 | 96 | 1.006 / 1.292 | 30 | 942 / 123 | 11 | 1,073 / 203 | 6 |
-| U | 384 | 1.041 / 1.707 | 315 | 253 / 48 | 268 | 537 / 193 | 138 |
-| u_free | 256 | 1.126 / 1.707 | 256 | 107 / 48 | 256 | 326 / 191 | 197 |
-| gamma | 24 | 1.166 / 1.542 | 24 | 131 / 76 | 24 | 554 / 317 | 2 |
-| mu0 | 3 | 1.382 / 1.634 | 3 | 98 / 59 | 3 | 611 / 383 | 1 |
-| phi0 | 3 | 1.041 / 1.041 | 3 | 226 / 218 | 3 | 721 / 569 | 0 |
-| eps0 | 96 | 1.010 / 1.193 | 50 | 897 / 320 | 3 | 1,106 / 217 | 5 |
-| log_phi | 1 | 1.006 / 1.006 | 0 | 1,916 / 1,916 | 0 | 1,452 / 1,452 | 0 |
+| H0 | 64 / 96 | 1.007 / 1.292 | 23 | 809 / 123 | 8 | 1,063 / 203 | 5 |
+| U | 256 / 384 | 1.023 / 1.249 | 187 | 377 / 136 | 140 | 748 / 218 | 39 |
+| u_free | 256 / 256 | 1.126 / 1.707 | 256 | 107 / 48 | 256 | 326 / 191 | 197 |
+| gamma | 14 / 24 | 1.166 / 1.542 | 14 | 123 / 76 | 14 | 524 / 317 | 2 |
+| mu0 | 2 / 3 | 1.484 / 1.634 | 2 | 78 / 59 | 2 | 497 / 383 | 1 |
+| phi0 | 2 / 3 | 1.041 / 1.041 | 2 | 222 / 218 | 2 | 645 / 569 | 0 |
+| eps0 | 64 / 96 | 1.009 / 1.180 | 28 | 925 / 320 | 1 | 1,111 / 227 | 3 |
+| log_phi | 1 / 1 | 1.006 / 1.006 | 0 | 1,916 / 1,916 | 0 | 1,452 / 1,452 | 0 |
 
 There are 469 divergent transitions in 2,400 draws (78 / 100 / 62 / 229 in the
 four chains), with step sizes 0.017-0.021. The R-hat < 1.01 and ESS > 400
 target is met by `log_phi`, is borderline for H0 and eps0 (median near 1, but
-30 of 96 and 50 of 96 coordinates above 1.01), and fails throughout for
+23 of 64 and 28 of 64 free coordinates above 1.01), and fails throughout for
 `U`, `u_free`, `gamma`, `mu0` and `phi0` - the ridge blocks. Convergence and
 calibration are different failures and both are present: `mu0` has calibrated
-SBC ranks but R-hat 1.38, while `H0` mixes acceptably but has miscalibrated
+SBC ranks but R-hat 1.48, while `H0` mixes acceptably but has miscalibrated
 SBC ranks.
 
 ### PPC per data block
@@ -307,12 +328,14 @@ misspecifications, not sampler failures, and they survive the ridge.
 No model fix is applied in this round, because the calibration does not reveal
 a small one:
 
-- `alpha0 = 1` -> 10 removes most H0/u_free/phi0 rejections but changes the
-  model of record and every recorded result; it is a modelling decision for
-  the PI, supported by the sensitivity above.
+- `alpha0` is not a fix for the current model: matched sensitivity cells
+  improve only because the truth prior is tightened with the inference prior,
+  and against the model-of-record truths a tighter inference prior makes
+  calibration worse (38 of 40 rejected at alpha0 = 4 or 10, against 30 at
+  alpha0 = 1). Changing it is a modelling decision, not a remediation.
 - The `eps0` spike-and-slab needs a continuous or better-explored slab (or a
-  non-centred parameterisation) before its ranks can be trusted, and no
-  one-line change does that.
+  non-centred parameterisation) before its ranks can be trusted; randomised
+  tie-breaking leaves it unchanged (no ties) and no one-line change does that.
 - The count-model PPC rejections call for per-gene dispersion or a
   zero-inflated likelihood, which `docs/decisions.md` section 11 already
   costed.
