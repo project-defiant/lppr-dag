@@ -47,6 +47,14 @@ summaries are prior-dependent along the gauge. `tau_g` and `tau_b` are
 sampled through their logs; the inverse-gamma (rather than a half-Normal)
 keeps the joint MAP finite (see `docs/decisions.md`, novel stage #10).
 
+Propriety is a statement about the identified loading, not about the raw
+coordinate. The priors make the joint density proper for `dH = A P_z`, `V`,
+`phi`, `nu0`, `gamma1`, `beta` and the two scales, so every reported quantity
+has a proper posterior. `A` is redundant: `P_z` annihilates `ker P_z` and the
+density does not depend on that part, so the posterior over `A` itself
+retains a flat direction over `ker P_z`. MAP estimates and reported summaries
+are unaffected because they depend on `A` only through `dH`.
+
 `novelty_g = 1 - ||H0[:, g]|| / max_g ||H0[:, g]||`, so a gene that already
 loads on the baseline is a priori less likely to appear again.
 

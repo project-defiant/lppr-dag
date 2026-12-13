@@ -468,8 +468,13 @@ optimiser stays unconstrained and the density is normalisable on all of
 0.5, matching the structural stage's `tau_gamma`).
 
 **Why.** The prior is proper and the negative-binomial likelihood grows at
-most polynomially in the parameters, so the posterior is proper. The
-conjugate inverse-gamma on `tau^2`, rather than the half-Normal used in the
+most polynomially in the parameters, so the posterior is proper **for the
+identified loading `dH = A P_z`** and for every reported quantity. The raw
+optimiser state `A` is a redundant coordinate: the density is flat over
+`ker P_z`, so the posterior over `A` itself keeps an improper flat direction
+there. MAP estimates and reported summaries are unaffected because they
+depend on `A` only through `dH`. The conjugate inverse-gamma on `tau^2`,
+rather than the half-Normal used in the
 structural stage, keeps the joint MAP finite: with a half-Normal the density
 behaves as `tau^{1-n}` as `tau -> 0` when all `n` coefficients vanish, so the
 MAP does not exist (the funnel). The priors *break* the gauge by shrinkage
