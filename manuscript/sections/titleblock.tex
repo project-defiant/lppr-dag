@@ -39,7 +39,8 @@ ribosomal terms.
 Inference for the level-1 model combines a Rust kernel with the No-U-Turn
 Sampler and Python bindings, and every model change is recorded against a
 seven-step Bayesian workflow gate, with steps that could not be run marked
-NOT RUN rather than passed.
+NOT RUN rather than passed, and the completed calibration round recorded as a
+failure.
 The model is staged so that each component is a testable unit: baseline
 programmes, novel programmes in the orthogonal complement of the baseline,
 structured usage effects, and annotation enrichment.
