@@ -18,7 +18,9 @@
 
 use crate::error::LpprError;
 use crate::sampler::{SampleOutput, SampleSettings, run_nuts};
+use nuts_rs::rand::{RngExt, SeedableRng, distr::Distribution, rngs::StdRng};
 use nuts_rs::{CpuLogpFunc, HasDims, LogpError};
+use statrs::distribution::Gamma;
 use statrs::function::gamma::{digamma, ln_gamma};
 use std::collections::HashMap;
 
@@ -207,6 +209,30 @@ impl Default for StructuralPrior {
     }
 }
 
+impl StructuralPrior {
+    /// Validate the hyper-parameters: every scale must be finite and positive.
+    pub fn validate(&self) -> Result<(), LpprError> {
+        for (name, value) in [
+            ("tau_mu0", self.tau_mu0),
+            ("tau_gamma", self.tau_gamma),
+            ("tau_zeta", self.tau_zeta),
+            ("tau_d_scale", self.tau_d_scale),
+            ("log_alpha0_sd", self.log_alpha0_sd),
+        ] {
+            if !(value.is_finite() && value > 0.0) {
+                return Err(LpprError::NotPositive(name, value));
+            }
+        }
+        if !self.log_alpha0_mean.is_finite() {
+            return Err(LpprError::Value(format!(
+                "log_alpha0_mean must be finite, got {}",
+                self.log_alpha0_mean
+            )));
+        }
+        Ok(())
+    }
+}
+
 /// Parameters of the structural-effects model.
 ///
 /// `gamma` is stored as the full `k x n_cell_type` matrix (row-major) with
@@ -316,6 +342,75 @@ impl StructuralModel {
 
     pub fn prior(&self) -> &StructuralPrior {
         &self.prior
+    }
+
+    /// Draw a parameter set from the prior, including the hyper-parameters.
+    ///
+    /// `mu0`, the marker entries of `gamma`, `delta` and `zeta` are centred
+    /// Normals at their prior scales, `tau_d` is half-Normal at
+    /// `tau_d_scale`, and `log alpha0` is Normal at `log_alpha0_mean` with sd
+    /// `log_alpha0_sd`. The draw is reproducible from `seed` and is the
+    /// reference truth for SBC.
+    pub fn sample_prior(&self, seed: u64) -> StructuralParams {
+        let mut rng = StdRng::seed_from_u64(seed);
+        let d = &self.data;
+        let p = &self.prior;
+        let mu0 = (0..d.k)
+            .map(|_| p.tau_mu0 * standard_normal(&mut rng))
+            .collect();
+        let gamma = d
+            .marker_mask
+            .iter()
+            .map(|marker| {
+                if *marker {
+                    p.tau_gamma * standard_normal(&mut rng)
+                } else {
+                    0.0
+                }
+            })
+            .collect();
+        let tau_d = (p.tau_d_scale * standard_normal(&mut rng)).abs();
+        let delta = (0..d.n_group() * d.k)
+            .map(|_| tau_d * standard_normal(&mut rng))
+            .collect();
+        let zeta = (0..d.n_covariate * d.k)
+            .map(|_| p.tau_zeta * standard_normal(&mut rng))
+            .collect();
+        let log_alpha0 = p.log_alpha0_mean + p.log_alpha0_sd * standard_normal(&mut rng);
+        StructuralParams {
+            mu0,
+            gamma,
+            delta,
+            log_tau_d: tau_d.ln(),
+            zeta,
+            log_alpha0,
+        }
+    }
+
+    /// Draw usage compositions from the Dirichlet likelihood at `params`.
+    ///
+    /// Row-major `n x k`; every row is strictly positive and sums to one, and
+    /// the draw is reproducible from `seed`.
+    pub fn simulate_usage(&self, params: &StructuralParams, seed: u64) -> Vec<f64> {
+        let mut rng = StdRng::seed_from_u64(seed);
+        let k = self.data.k;
+        let alpha0 = params.alpha0();
+        let mut y = vec![0.0; self.data.n * k];
+        for i in 0..self.data.n {
+            let m = self.cell_composition(params, i);
+            let mut sum = 0.0;
+            for j in 0..k {
+                let draw = Gamma::new((alpha0 * m[j]).max(1e-12), 1.0)
+                    .expect("positive gamma shape")
+                    .sample(&mut rng);
+                y[i * k + j] = draw;
+                sum += draw;
+            }
+            for j in 0..k {
+                y[i * k + j] /= sum;
+            }
+        }
+        y
     }
 
     /// Number of free cell-type effects: the number of allowed marker pairs.
@@ -762,6 +857,13 @@ fn softmax(eta: &[f64], out: &mut [f64]) {
     for o in out.iter_mut() {
         *o /= sum;
     }
+}
+
+/// Standard normal draw by Box-Muller, on the `nuts-rs` RNG.
+fn standard_normal<R: RngExt + ?Sized>(rng: &mut R) -> f64 {
+    let u1: f64 = rng.random::<f64>().max(f64::MIN_POSITIVE);
+    let u2: f64 = rng.random::<f64>();
+    (-2.0 * u1.ln()).sqrt() * (2.0 * std::f64::consts::PI * u2).cos()
 }
 
 /// Unnormalised posterior over the unconstrained parameters, as seen by NUTS.
