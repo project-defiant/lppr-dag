@@ -79,13 +79,24 @@ fn variants_add_exactly_their_auxiliary_coordinates() {
     let base = model_with(Eps0Prior::SpikeSlab).dim();
     let k = data().n_programmes();
     let g = data().n_genes();
-    // The horseshoe samples one local scale per expanded eps0 entry and one
+    // The horseshoe samples one local scale per free eps0 entry and one
     // global scale; the marginalised indicator samples the slab scale only.
     assert_eq!(
         model_with(Eps0Prior::RegularisedHorseshoe).dim(),
-        base + k * g + 1
+        base + (k - 1) * g + 1
     );
     assert_eq!(model_with(Eps0Prior::MarginalisedIndicator).dim(), base + 1);
+}
+
+#[test]
+fn initialisation_is_valid_for_every_variant() {
+    for eps0_prior in variants() {
+        let model = model_with(eps0_prior);
+        let theta = model.init();
+        assert_eq!(theta.len(), model.dim(), "{eps0_prior:?}");
+        let lp = model.logp(&theta).unwrap();
+        assert!(lp.is_finite(), "{eps0_prior:?}: logp = {lp}");
+    }
 }
 
 #[test]

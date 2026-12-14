@@ -118,13 +118,13 @@ def dim(data: ControlData) -> int:
 def eps0_aux_size(data: ControlData, eps0_prior: str) -> int:
     """Auxiliary shrinkage coordinates of an ``eps0`` prior variant.
 
-    The horseshoe samples one local scale per expanded ``eps0`` entry and one
+    The horseshoe samples one local scale per free ``eps0`` entry and one
     global scale; the marginalised indicator samples the slab scale only.
     """
     if eps0_prior == "spike-slab":
         return 0
     if eps0_prior == "regularised-horseshoe":
-        return data.k * data.g + 1
+        return (data.k - 1) * data.g + 1
     if eps0_prior == "marginalised-indicator":
         return 1
     raise ValueError(f"unknown eps0_prior {eps0_prior!r}")
@@ -327,6 +327,7 @@ def _matrices(
     *,
     link: str = "softmax",
     fixed_u: np.ndarray | None = None,
+    eps0_free: np.ndarray | None = None,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Derived matrices ``(u, m0, h0, mean)``."""
     n, k, g = data.n, data.k, data.g
@@ -350,7 +351,9 @@ def _matrices(
         m0 = w / w.sum(axis=1, keepdims=True)
     else:
         raise ValueError(f"unknown link {link!r}")
-    eta = expand_sum_zero(params["phi0"], k)[:, None] + expand_eps0(params["eps0"], k)
+    eta = expand_sum_zero(params["phi0"], k)[:, None] + expand_eps0(
+        params["eps0"] if eps0_free is None else eps0_free, k
+    )
     if data.a:
         eta = eta + params["psi0"] @ data.annotations.T
     h0 = softmax(eta, axis=0)
@@ -381,7 +384,22 @@ def reference_logp(
         theta, data, dispersion=dispersion, fixed_u=fixed_u, eps0_prior=eps0_prior
     )
     n, k, g = data.n, data.k, data.g
-    u, m0, _h0, mean = _matrices(params, data, prior, link=link, fixed_u=fixed_u)
+    eps0_free = params["eps0"]
+    if eps0_prior == "regularised-horseshoe":
+        # Non-centred: the free block holds z and eps0 = tau * lambda_tilde * z.
+        aux = params["eps0_aux"]
+        m = (k - 1) * g
+        tau = np.exp(aux[m])
+        lambdas = np.exp(aux[:m])
+        local2 = prior.eps0_slab_cap * lambdas**2 / (
+            prior.eps0_slab_cap + tau**2 * lambdas**2
+        )
+        eps0_free = (np.asarray(params["eps0"]).ravel() * tau * np.sqrt(local2)).reshape(
+            k - 1, g
+        )
+    u, m0, _h0, mean = _matrices(
+        params, data, prior, link=link, fixed_u=fixed_u, eps0_free=eps0_free
+    )
     z = expand_sum_zero(params["phi_prog"], k)
     phi_k = np.exp(params["log_phi"] + z)
     phi_eff = u @ phi_k
@@ -417,14 +435,14 @@ def reference_logp(
             ).sum()
         )
     elif eps0_prior == "regularised-horseshoe":
+        # Non-centred horseshoe on the free eps0 block (k-1, g).
         aux = params["eps0_aux"]
-        tau = np.exp(aux[k * g])
+        m = (k - 1) * g
+        z = np.asarray(params["eps0"]).ravel()
+        tau = np.exp(aux[m])
         lp += float(half_cauchy_logp_log(tau, prior.eps0_tau0))
-        lambdas = np.exp(aux[: k * g])
-        local2 = prior.eps0_slab_cap * lambdas**2 / (
-            prior.eps0_slab_cap + tau**2 * lambdas**2
-        )
-        lp += float(normal_logp(expanded_eps0.ravel(), np.sqrt(tau**2 * local2)).sum())
+        lambdas = np.exp(aux[:m])
+        lp += float(normal_logp(z, 1.0).sum())
         lp += float(half_cauchy_logp_log(lambdas, 1.0).sum())
     elif eps0_prior == "marginalised-indicator":
         log_slab = params["eps0_aux"][0]
@@ -635,12 +653,8 @@ def sample_prior_params(
         eps0 = rng.normal(0.0, np.where(slab, prior.eps0_slab, prior.eps0_spike))
     elif eps0_prior in ("regularised-horseshoe", "marginalised-indicator"):
         if eps0_prior == "regularised-horseshoe":
-            tau = prior.eps0_tau0 * np.tan(np.pi * rng.random() / 2.0)
-            local = np.tan(np.pi * rng.random((k, g)) / 2.0)
-            local2 = prior.eps0_slab_cap * local**2 / (
-                prior.eps0_slab_cap + tau**2 * local**2
-            )
-            expanded = tau * np.sqrt(local2) * rng.standard_normal((k, g))
+            # Non-centred: the free block is z ~ N(0, 1).
+            eps0 = rng.standard_normal((k - 1, g))
         else:
             slab_scale = np.exp(
                 np.log(prior.eps0_slab) + rng.normal(0.0, prior.eps0_slab_sd)
@@ -649,9 +663,9 @@ def sample_prior_params(
                 rng.random((k, g)) < prior.eps0_pi, slab_scale, prior.eps0_spike
             )
             expanded = rng.normal(0.0, scale)
-        # The gauge-fixed block is the zero-sum projection of the prior draw.
-        expanded -= expanded.mean(axis=0, keepdims=True)
-        eps0 = expanded[: k - 1]
+            # The gauge-fixed block is the zero-sum projection of the draw.
+            expanded -= expanded.mean(axis=0, keepdims=True)
+            eps0 = expanded[: k - 1]
     else:
         raise ValueError(f"unknown eps0_prior {eps0_prior!r}")
     gamma = rng.normal(0.0, prior.gamma_sd, (k, t))

@@ -103,7 +103,7 @@ def test_eps0_prior_variant_matches_the_reference(eps0_prior: str) -> None:
 def test_eps0_prior_variants_add_their_auxiliary_coordinates() -> None:
     data = small_data()
     base = dim_variant(data)
-    assert dim_variant(data, eps0_prior="regularised-horseshoe") == base + data.k * data.g + 1
+    assert dim_variant(data, eps0_prior="regularised-horseshoe") == base + (data.k - 1) * data.g + 1
     assert dim_variant(data, eps0_prior="marginalised-indicator") == base + 1
 
 

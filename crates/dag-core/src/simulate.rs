@@ -116,6 +116,7 @@ impl<A: AnnotationTerm> BaselineModel<A> {
         }
 
         let mut eps0 = vec![0.0; k * g];
+        let mut centre_eps0 = true;
         match self.options().eps0_prior {
             crate::params::Eps0Prior::SpikeSlab => {
                 for value in eps0.iter_mut() {
@@ -128,18 +129,17 @@ impl<A: AnnotationTerm> BaselineModel<A> {
                 }
             }
             crate::params::Eps0Prior::RegularisedHorseshoe => {
-                // Draw the global and local scales, then the slab-capped
-                // Gaussian leaves; store the scales so the state is coherent.
+                // Non-centred: the free block holds z ~ N(0, 1) and the
+                // constrained eps0 is tau * lambda_tilde * z.
+                centre_eps0 = false;
+                let m = (k - 1) * g;
                 let tau = half_cauchy(&mut rng, prior.eps0_tau0);
-                for (i, value) in eps0.iter_mut().enumerate() {
+                for i in 0..m {
                     let lambda = half_cauchy(&mut rng, 1.0);
-                    let lambda2 = lambda * lambda;
-                    let local2 =
-                        prior.eps0_slab_cap * lambda2 / (prior.eps0_slab_cap + tau * tau * lambda2);
-                    *value = tau * local2.sqrt() * standard_normal(&mut rng);
+                    theta[layout.eps0 + i] = standard_normal(&mut rng);
                     theta[layout.eps0_aux + i] = lambda.ln();
                 }
-                theta[layout.eps0_aux + k * g] = tau.ln();
+                theta[layout.eps0_aux + m] = tau.ln();
             }
             crate::params::Eps0Prior::MarginalisedIndicator => {
                 let log_slab = prior.eps0_slab.ln() + normal(&mut rng, prior.eps0_slab_sd);
@@ -155,15 +155,17 @@ impl<A: AnnotationTerm> BaselineModel<A> {
                 }
             }
         }
-        for gene in 0..g {
-            let mean: f64 = (0..k).map(|prog| eps0[prog * g + gene]).sum::<f64>() / k as f64;
-            for prog in 0..k {
-                eps0[prog * g + gene] -= mean;
-            }
-        }
-        for prog in 0..k.saturating_sub(1) {
+        if centre_eps0 {
             for gene in 0..g {
-                theta[layout.eps0 + prog * g + gene] = eps0[prog * g + gene];
+                let mean: f64 = (0..k).map(|prog| eps0[prog * g + gene]).sum::<f64>() / k as f64;
+                for prog in 0..k {
+                    eps0[prog * g + gene] -= mean;
+                }
+            }
+            for prog in 0..k.saturating_sub(1) {
+                for gene in 0..g {
+                    theta[layout.eps0 + prog * g + gene] = eps0[prog * g + gene];
+                }
             }
         }
 

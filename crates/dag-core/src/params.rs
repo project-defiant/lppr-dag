@@ -124,8 +124,8 @@ impl BaselineOptions {
 ///
 /// The values are deliberately weakly informative: the Dirichlet
 /// concentration `alpha0` controls how close `U` stays to its structured mean
-/// `m0`, the Normal scales shrink the effects and loadings, and the
-/// spike-and-slab controls the sparsity of the loading residuals `eps0`.
+/// `m0`, the Normal scales shrink the effects and loadings, and the `eps0`
+/// prior family ([`Eps0Prior`]) controls the sparsity of the loading residuals.
 #[derive(Clone, Debug, PartialEq)]
 pub struct BaselinePrior {
     /// Dirichlet concentration multiplier of the usage prior.

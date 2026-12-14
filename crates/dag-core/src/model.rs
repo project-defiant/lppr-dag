@@ -6,7 +6,7 @@
 //! ```text
 //! Y[c,g] ~ NegBinomial(s[c] * mu[c,g], phi),   mu[c,g] = sum_k U[c,k] H0[k,g]
 //! U[c,:] ~ Dirichlet(alpha0 * softmax(mu0 + gamma[:,t[c]] + b[c].zeta))
-//! log H0[k,g] = phi0_k + sum_a psi0[k,a] A[g,a] + eps0[k,g],  eps0 ~ spike-and-slab
+//! log H0[k,g] = phi0_k + sum_a psi0[k,a] A[g,a] + eps0[k,g],  eps0 ~ Eps0Prior
 //! sum_k H0[k,g] = 1  for every gene (column-L1 scale constraint)
 //! ```
 //!
@@ -124,7 +124,11 @@ impl<A: AnnotationTerm> BaselineModel<A> {
         let eps0 = psi0 + k * a;
         let eps0_aux_dim = match options.eps0_prior {
             Eps0Prior::SpikeSlab => 0,
-            Eps0Prior::RegularisedHorseshoe => k * g + 1,
+            // The horseshoe is placed on the identified free block: the
+            // zero-sum expansion would give one gene contrast two independent
+            // shrinkage factors and a prior the prior-predictive draw cannot
+            // match.
+            Eps0Prior::RegularisedHorseshoe => (k - 1) * g + 1,
             Eps0Prior::MarginalisedIndicator => 1,
         };
         let eps0_aux = eps0 + (k - 1) * g;
@@ -304,7 +308,9 @@ impl<A: AnnotationTerm> BaselineModel<A> {
     pub(crate) fn eps0_aux_dim(&self) -> usize {
         match self.options.eps0_prior {
             Eps0Prior::SpikeSlab => 0,
-            Eps0Prior::RegularisedHorseshoe => self.data.n_programmes() * self.data.n_genes() + 1,
+            Eps0Prior::RegularisedHorseshoe => {
+                (self.data.n_programmes() - 1) * self.data.n_genes() + 1
+            }
             Eps0Prior::MarginalisedIndicator => 1,
         }
     }
@@ -372,6 +378,32 @@ impl<A: AnnotationTerm> BaselineModel<A> {
             }
         }
         eps0
+    }
+
+    /// Free `eps0` coordinates in their model meaning.
+    ///
+    /// The regularised horseshoe samples `z` non-centred,
+    /// `eps0 = tau * lambda_tilde * z`; the other families sample `eps0`
+    /// directly.
+    fn eps0_free(&self, free: &[f64], aux: &[f64]) -> Vec<f64> {
+        let k = self.data.n_programmes();
+        let g = self.data.n_genes();
+        let m = (k - 1) * g;
+        match self.options.eps0_prior {
+            Eps0Prior::RegularisedHorseshoe => {
+                let tau = aux[m].exp();
+                let tau2 = tau * tau;
+                let cap = self.prior.eps0_slab_cap;
+                (0..m)
+                    .map(|i| {
+                        let lambda = aux[i].exp();
+                        let local2 = cap * lambda * lambda / (cap + tau2 * lambda * lambda);
+                        free[i] * tau * local2.sqrt()
+                    })
+                    .collect()
+            }
+            _ => free.to_vec(),
+        }
     }
 
     /// Expand `n - 1` free coordinates to an `n`-vector summing to zero.
@@ -555,16 +587,19 @@ impl<A: AnnotationTerm> BaselineModel<A> {
         m0
     }
 
-    /// Add the `eps0` prior's log density and its derivatives to `lp`,
-    /// `d_eps` (expanded `k x g`) and `d_aux` (auxiliary coordinates).
+    /// Add the `eps0` prior's log density and its derivatives.
     ///
-    /// The three families share the same coordinates: the spike-and-slab and
-    /// the marginalised indicator are two-Gaussian mixtures, the regularised
-    /// horseshoe is a global-local Gaussian scale mixture with half-Cauchy
-    /// scales sampled in log space.
+    /// `eps0` is the expanded `k x g` zero-sum matrix and `d_eps` its gradient;
+    /// `free` is the identified `(k-1) x g` block. The spike-and-slab and the
+    /// marginalised indicator are evaluated on the expanded matrix (the model
+    /// of record's convention), while the regularised horseshoe is placed on
+    /// the free block: the zero-sum expansion would otherwise give one gene
+    /// contrast two independent shrinkage factors.
+    #[allow(clippy::too_many_arguments)]
     fn eps0_prior_logp_grad(
         &self,
         eps0: &[f64],
+        free: &[f64],
         aux: &[f64],
         lp: &mut f64,
         d_eps: &mut [f64],
@@ -573,6 +608,7 @@ impl<A: AnnotationTerm> BaselineModel<A> {
         let prior = &self.prior;
         let k = self.data.n_programmes();
         let g = self.data.n_genes();
+        let m = (k - 1) * g;
         match self.options.eps0_prior {
             Eps0Prior::SpikeSlab => {
                 for i in 0..k * g {
@@ -583,26 +619,18 @@ impl<A: AnnotationTerm> BaselineModel<A> {
                 }
             }
             Eps0Prior::RegularisedHorseshoe => {
-                // aux = [log lambda_0 .. log lambda_{kg-1}, log tau].
-                let tau = aux[k * g].exp();
+                // Non-centred horseshoe on the free block:
+                // free[i] = z_i ~ N(0, 1), eps0_i = tau * lambda_tilde_i * z_i.
+                // aux = [log lambda_0 .. log lambda_{m-1}, log tau]. The
+                // z-chain term needs the likelihood gradient and is added
+                // after the eps0 chain in `logp_and_grad`.
+                let tau = aux[m].exp();
                 let (lp_tau, d_tau) = half_cauchy_logp_log(tau, prior.eps0_tau0);
                 *lp += lp_tau;
-                d_aux[k * g] += d_tau;
-                let cap = prior.eps0_slab_cap;
-                let tau2 = tau * tau;
-                for i in 0..k * g {
+                d_aux[m] += d_tau;
+                for i in 0..m {
+                    *lp += normal_logp(free[i], 1.0);
                     let lambda = aux[i].exp();
-                    let lambda2 = lambda * lambda;
-                    let scaled = cap + tau2 * lambda2;
-                    let local2 = cap * lambda2 / scaled;
-                    let variance = tau2 * local2;
-                    *lp += normal_logp(eps0[i], variance.sqrt());
-                    d_eps[i] += -eps0[i] / variance;
-                    // d log(lambda_tilde^2) / d log(lambda).
-                    let d_log_local2 = 2.0 * cap / scaled;
-                    d_aux[i] += 0.5 * (eps0[i] * eps0[i] / variance - 1.0) * d_log_local2;
-                    // d log N / d log(tau) at fixed lambda.
-                    d_aux[k * g] += (eps0[i] * eps0[i] / variance - 1.0) * cap / scaled;
                     let (lp_lambda, d_lambda) = half_cauchy_logp_log(lambda, 1.0);
                     *lp += lp_lambda;
                     d_aux[i] += d_lambda;
@@ -653,7 +681,7 @@ impl<A: AnnotationTerm> BaselineModel<A> {
         let mut lp = 0.0;
 
         // ---- H0 and U in the constrained space -------------------------
-        let eps0 = self.expand_eps0(p.eps0);
+        let eps0 = self.expand_eps0(&self.eps0_free(p.eps0, p.eps0_aux));
         let phi0 = Self::expand_sum_zero(p.phi0, k);
         let mu0 = Self::expand_sum_zero(p.mu0, k);
         let gamma = self.expand_gamma(p.gamma);
@@ -746,7 +774,14 @@ impl<A: AnnotationTerm> BaselineModel<A> {
         }
         let mut d_eps = vec![0.0; k * g];
         let mut d_eps_aux = vec![0.0; self.eps0_aux_dim()];
-        self.eps0_prior_logp_grad(&eps0, p.eps0_aux, &mut lp, &mut d_eps, &mut d_eps_aux);
+        self.eps0_prior_logp_grad(
+            &eps0,
+            p.eps0,
+            p.eps0_aux,
+            &mut lp,
+            &mut d_eps,
+            &mut d_eps_aux,
+        );
 
         // ---- Negative-binomial likelihood ------------------------------
         let mut d_h0 = vec![0.0; k * g];
@@ -845,6 +880,25 @@ impl<A: AnnotationTerm> BaselineModel<A> {
                 grad[l.eps0 + prog * g + gene] += d_eps[prog * g + gene] - last;
             }
         }
+        // Non-centred horseshoe: the chain from z to eps0 needs the
+        // likelihood gradient that the chain above just produced.
+        if self.options.eps0_prior == Eps0Prior::RegularisedHorseshoe {
+            let m = (k - 1) * g;
+            let tau = p.eps0_aux[m].exp();
+            let tau2 = tau * tau;
+            let cap = prior.eps0_slab_cap;
+            for i in 0..m {
+                let lambda = p.eps0_aux[i].exp();
+                let scaled = cap + tau2 * lambda * lambda;
+                let local = (cap * lambda * lambda / scaled).sqrt();
+                let d_beta = grad[l.eps0 + i];
+                let z = p.eps0[i];
+                let beta = tau * local * z;
+                grad[l.eps0 + i] = d_beta * tau * local - z;
+                d_eps_aux[i] += d_beta * beta * cap / scaled;
+                d_eps_aux[m] += d_beta * beta * (1.0 - tau2 * lambda * lambda / scaled);
+            }
+        }
         for (value, d) in grad[l.eps0_aux..l.eps0_aux + self.eps0_aux_dim()]
             .iter_mut()
             .zip(&d_eps_aux)
@@ -881,7 +935,7 @@ impl<A: AnnotationTerm> BaselineModel<A> {
         }
         let p = self.unpack(theta);
         let k = self.data.n_programmes();
-        let eps0 = self.expand_eps0(p.eps0);
+        let eps0 = self.expand_eps0(&self.eps0_free(p.eps0, p.eps0_aux));
         let phi0 = Self::expand_sum_zero(p.phi0, k);
         let mu0 = Self::expand_sum_zero(p.mu0, k);
         let gamma = self.expand_gamma(p.gamma);
@@ -920,10 +974,11 @@ impl<A: AnnotationTerm> BaselineModel<A> {
             Eps0Prior::SpikeSlab => {}
             Eps0Prior::RegularisedHorseshoe => {
                 // Local scales at one, global scale at its prior scale.
-                for i in 0..k * g {
+                let m = (k - 1) * g;
+                for i in 0..m {
                     theta[self.layout.eps0_aux + i] = 0.0;
                 }
-                theta[self.layout.eps0_aux + k * g] = self.prior.eps0_tau0.ln();
+                theta[self.layout.eps0_aux + m] = self.prior.eps0_tau0.ln();
             }
             Eps0Prior::MarginalisedIndicator => {
                 theta[self.layout.eps0_aux] = self.prior.eps0_slab.ln();
