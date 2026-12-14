@@ -35,6 +35,9 @@ class Prior:
     eps0_pi: float = 0.1
     eps0_spike: float = 0.05
     eps0_slab: float = 0.5
+    eps0_tau0: float = 0.5
+    eps0_slab_cap: float = 1.0
+    eps0_slab_sd: float = 1.0
     log_phi_mean: float = float(np.log(2.0))
     log_phi_sd: float = 1.0
     annotation_sd: float = 1.0
@@ -118,20 +121,42 @@ def dim(data: ControlData) -> int:
     return sum(block_sizes(data).values())
 
 
+def eps0_aux_size(data: ControlData, eps0_prior: str) -> int:
+    """Auxiliary shrinkage coordinates of an ``eps0`` prior variant.
+
+    The horseshoe samples one local scale per free ``eps0`` entry and one
+    global scale; the marginalised indicator samples the slab scale only.
+    """
+    if eps0_prior == "spike-slab":
+        return 0
+    if eps0_prior == "regularised-horseshoe":
+        return (data.k - 1) * data.g + 1
+    if eps0_prior == "marginalised-indicator":
+        return 1
+    raise ValueError(f"unknown eps0_prior {eps0_prior!r}")
+
+
 def variant_block_sizes(
     data: ControlData,
     *,
     dispersion: str = "scalar",
     fixed_u: np.ndarray | None = None,
+    eps0_prior: str = "spike-slab",
 ) -> dict[str, int]:
     """Block sizes of a geometry variant.
 
     ``fixed_u`` removes the usage block; ``dispersion="per-programme"``
-    appends ``k - 1`` centred log-dispersion contrasts.
+    appends ``k - 1`` centred log-dispersion contrasts; ``eps0_prior``
+    appends its auxiliary shrinkage coordinates after ``eps0``.
     """
-    sizes = dict(block_sizes(data))
+    base = block_sizes(data)
     if fixed_u is not None:
-        sizes["u_free"] = 0
+        base["u_free"] = 0
+    sizes: dict[str, int] = {}
+    for name in BLOCKS:
+        sizes[name] = base[name]
+        if name == "eps0":
+            sizes["eps0_aux"] = eps0_aux_size(data, eps0_prior)
     sizes["phi_prog"] = data.k - 1 if dispersion == "per-programme" else 0
     return sizes
 
@@ -141,9 +166,14 @@ def dim_variant(
     *,
     dispersion: str = "scalar",
     fixed_u: np.ndarray | None = None,
+    eps0_prior: str = "spike-slab",
 ) -> int:
     """Dimension of the unconstrained vector of a geometry variant."""
-    return sum(variant_block_sizes(data, dispersion=dispersion, fixed_u=fixed_u).values())
+    return sum(
+        variant_block_sizes(
+            data, dispersion=dispersion, fixed_u=fixed_u, eps0_prior=eps0_prior
+        ).values()
+    )
 
 
 def unpack_variant(
@@ -152,10 +182,13 @@ def unpack_variant(
     *,
     dispersion: str = "scalar",
     fixed_u: np.ndarray | None = None,
+    eps0_prior: str = "spike-slab",
 ) -> dict[str, np.ndarray]:
     """Split the unconstrained vector of a geometry variant into its blocks."""
     theta = np.asarray(theta, dtype=np.float64)
-    sizes = variant_block_sizes(data, dispersion=dispersion, fixed_u=fixed_u)
+    sizes = variant_block_sizes(
+        data, dispersion=dispersion, fixed_u=fixed_u, eps0_prior=eps0_prior
+    )
     total = sum(sizes.values())
     if theta.shape != (total,):
         raise ValueError(f"theta must have shape ({total},), got {theta.shape}")
@@ -168,6 +201,7 @@ def unpack_variant(
         "phi0": (k - 1,),
         "psi0": (k, a),
         "eps0": (k - 1, g),
+        "eps0_aux": (eps0_aux_size(data, eps0_prior),),
         "log_phi": (),
         "phi_prog": (k - 1,),
     }
@@ -264,6 +298,18 @@ def spike_slab_logp(x: np.ndarray, pi: float, spike: float, slab: float) -> np.n
     return np.logaddexp(log_spike, log_slab)
 
 
+def half_cauchy_logp_log(x: np.ndarray | float, scale: float) -> np.ndarray | float:
+    """Half-Cauchy(0, scale) log density in log-scale coordinates.
+
+    Includes the Jacobian ``x`` of ``log x``, matching the Rust kernel.
+    """
+    x = np.asarray(x, dtype=np.float64)
+    ratio2 = (x / scale) ** 2
+    return (
+        np.log(2.0 / np.pi) - np.log(scale) - np.log1p(ratio2) + np.log(x)
+    )
+
+
 def neg_binomial_logpmf(y: np.ndarray, mean: np.ndarray, concentration: float) -> np.ndarray:
     """Negative-binomial log pmf with a mean parameterisation."""
     mean = np.asarray(mean, dtype=np.float64)
@@ -287,6 +333,7 @@ def _matrices(
     *,
     link: str = "softmax",
     fixed_u: np.ndarray | None = None,
+    eps0_free: np.ndarray | None = None,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Derived matrices ``(u, m0, h0, mean)``."""
     n, k, g = data.n, data.k, data.g
@@ -310,7 +357,9 @@ def _matrices(
         m0 = w / w.sum(axis=1, keepdims=True)
     else:
         raise ValueError(f"unknown link {link!r}")
-    eta = expand_sum_zero(params["phi0"], k)[:, None] + expand_eps0(params["eps0"], k)
+    eta = expand_sum_zero(params["phi0"], k)[:, None] + expand_eps0(
+        params["eps0"] if eps0_free is None else eps0_free, k
+    )
     if data.a:
         eta = eta + params["psi0"] @ data.annotations.T
     h0 = softmax(eta, axis=0)
@@ -327,17 +376,36 @@ def reference_logp(
     dispersion: str = "scalar",
     fixed_u: np.ndarray | None = None,
     phi_programme_sd: float = 0.5,
+    eps0_prior: str = "spike-slab",
 ) -> float:
     """Unnormalised log posterior, the NumPy counterpart of the Rust kernel.
 
     The keyword arguments mirror the Rust geometry options: ``link`` is the
     Dirichlet mean link, ``dispersion="per-programme"`` adds ``k - 1`` centred
-    log-dispersion contrasts and ``fixed_u`` replaces the sampled usage.
+    log-dispersion contrasts, ``fixed_u`` replaces the sampled usage and
+    ``eps0_prior`` selects the loading-residual prior family.
     """
     prior = prior or Prior()
-    params = unpack_variant(theta, data, dispersion=dispersion, fixed_u=fixed_u)
-    n, k = data.n, data.k
-    u, m0, _h0, mean = _matrices(params, data, prior, link=link, fixed_u=fixed_u)
+    params = unpack_variant(
+        theta, data, dispersion=dispersion, fixed_u=fixed_u, eps0_prior=eps0_prior
+    )
+    n, k, g = data.n, data.k, data.g
+    eps0_free = params["eps0"]
+    if eps0_prior == "regularised-horseshoe":
+        # Non-centred: the free block holds z and eps0 = tau * lambda_tilde * z.
+        aux = params["eps0_aux"]
+        m = (k - 1) * g
+        tau = np.exp(aux[m])
+        lambdas = np.exp(aux[:m])
+        local2 = prior.eps0_slab_cap * lambdas**2 / (
+            prior.eps0_slab_cap + tau**2 * lambdas**2
+        )
+        eps0_free = (np.asarray(params["eps0"]).ravel() * tau * np.sqrt(local2)).reshape(
+            k - 1, g
+        )
+    u, m0, _h0, mean = _matrices(
+        params, data, prior, link=link, fixed_u=fixed_u, eps0_free=eps0_free
+    )
     z = expand_sum_zero(params["phi_prog"], k)
     phi_k = np.exp(params["log_phi"] + z)
     phi_eff = u @ phi_k
@@ -362,14 +430,42 @@ def reference_logp(
     lp += float(normal_logp(phi0, prior.phi0_sd).sum())
     if data.a:
         lp += float(normal_logp(params["psi0"], prior.annotation_sd).sum())
-    lp += float(
-        spike_slab_logp(
-            expand_eps0(params["eps0"], k),
-            prior.eps0_pi,
-            prior.eps0_spike,
-            prior.eps0_slab,
-        ).sum()
-    )
+    expanded_eps0 = expand_eps0(params["eps0"], k)
+    if eps0_prior == "spike-slab":
+        lp += float(
+            spike_slab_logp(
+                expanded_eps0,
+                prior.eps0_pi,
+                prior.eps0_spike,
+                prior.eps0_slab,
+            ).sum()
+        )
+    elif eps0_prior == "regularised-horseshoe":
+        # Non-centred horseshoe on the free eps0 block (k-1, g).
+        aux = params["eps0_aux"]
+        m = (k - 1) * g
+        z = np.asarray(params["eps0"]).ravel()
+        tau = np.exp(aux[m])
+        lp += float(half_cauchy_logp_log(tau, prior.eps0_tau0))
+        lambdas = np.exp(aux[:m])
+        lp += float(normal_logp(z, 1.0).sum())
+        lp += float(half_cauchy_logp_log(lambdas, 1.0).sum())
+    elif eps0_prior == "marginalised-indicator":
+        log_slab = params["eps0_aux"][0]
+        slab = np.exp(log_slab)
+        lp += float(
+            normal_logp(log_slab - np.log(prior.eps0_slab), prior.eps0_slab_sd)
+        )
+        lp += float(
+            spike_slab_logp(
+                expanded_eps0,
+                prior.eps0_pi,
+                prior.eps0_spike,
+                slab,
+            ).sum()
+        )
+    else:
+        raise ValueError(f"unknown eps0_prior {eps0_prior!r}")
     if dispersion == "per-programme":
         lp += float(normal_logp(z, phi_programme_sd).sum())
     lp += float(normal_logp(params["log_phi"] - prior.log_phi_mean, prior.log_phi_sd))
@@ -548,15 +644,36 @@ def simulate_counts(
 
 
 def sample_prior_params(
-    data: ControlData, prior: Prior | None = None, seed: int = 0
+    data: ControlData,
+    prior: Prior | None = None,
+    seed: int = 0,
+    eps0_prior: str = "spike-slab",
 ) -> dict[str, np.ndarray]:
     """Draw one parameter set from the prior (the Python counterpart of the
     Rust ``BaselineModel::sample_prior``)."""
     prior = prior or Prior()
     rng = np.random.default_rng(seed)
     k, g, t, b, a = data.k, data.g, data.t, data.b, data.a
-    slab = rng.random((k - 1, g)) < prior.eps0_pi
-    eps0 = rng.normal(0.0, np.where(slab, prior.eps0_slab, prior.eps0_spike))
+    if eps0_prior == "spike-slab":
+        slab = rng.random((k - 1, g)) < prior.eps0_pi
+        eps0 = rng.normal(0.0, np.where(slab, prior.eps0_slab, prior.eps0_spike))
+    elif eps0_prior in ("regularised-horseshoe", "marginalised-indicator"):
+        if eps0_prior == "regularised-horseshoe":
+            # Non-centred: the free block is z ~ N(0, 1).
+            eps0 = rng.standard_normal((k - 1, g))
+        else:
+            slab_scale = np.exp(
+                np.log(prior.eps0_slab) + rng.normal(0.0, prior.eps0_slab_sd)
+            )
+            scale = np.where(
+                rng.random((k, g)) < prior.eps0_pi, slab_scale, prior.eps0_spike
+            )
+            expanded = rng.normal(0.0, scale)
+            # The gauge-fixed block is the zero-sum projection of the draw.
+            expanded -= expanded.mean(axis=0, keepdims=True)
+            eps0 = expanded[: k - 1]
+    else:
+        raise ValueError(f"unknown eps0_prior {eps0_prior!r}")
     gamma = rng.normal(0.0, prior.gamma_sd, (k, t))
     gamma = (
         gamma

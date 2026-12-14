@@ -472,3 +472,41 @@ miscalibration in place, and `tau_delta` shows the structural model is
 already near-nominal at its default. The miscalibration is therefore not a
 prior-scale artefact, which is consistent with the calibration round's
 conclusion that the model, not the harness, is the problem.
+### `eps0` prior variants (2026-12-14)
+
+Issue 16 asks whether the `eps0` U-shape is a prior problem. The three
+families of `BaselineOptions::eps0_prior` are calibrated on the same SBC and
+coverage design, seeds and sampler settings as the round above:
+
+```text
+uv run python scripts/run_calibration.py --only sbc,coverage \
+    --sbc-sims 400 --coverage-sims 100 --sensitivity-sims 0 \
+    --eps0-prior <variant> --out docs/calibration-eps0-<variant>.json
+```
+
+| Variant | Rejected (of 40) | eps0 rejected | eps0 median p | eps0 95% coverage | Divergences |
+| --- | --- | --- | --- | --- | --- |
+| spike-and-slab (default) | 30 | 8 / 8 | 7.5e-08 | 0.760 | 229 |
+| marginalised indicator | 14 | 7 / 8 | 8.4e-08 | 0.767 | 229 |
+| regularised horseshoe (non-centred) | 16 | 0 / 8 | 0.393 | 0.966 | 208 |
+
+Each `docs/calibration-eps0-<variant>.json` keeps the ten-bin rank histogram
+of every coordinate, which is the committed histogram record. The `eps0` edge
+fraction (share of ranks in the first and last bin, 0.2 is uniform) is 0.329
+for the spike-and-slab, 0.321 for the marginalised indicator and 0.167 for the
+horseshoe.
+
+The marginalised indicator is the best on the total count (14 against 30) but
+leaves `eps0` essentially unchanged (7/8, coverage 0.767): learning the slab
+scale helps `H0`, `u_free` and `phi0`, not the loading residuals. The
+horseshoe is the only variant that fixes `eps0`: no free coordinate is
+rejected, its 95% coverage is 0.966 and its divergences stay at the baseline
+level. Its overall 95% coverage is 0.977, i.e. it over-covers (driven by
+`u_free` at 0.999), so the `eps0` prior does not remove the `U`-`H0` ridge -
+it removes the `eps0` part of the miscalibration while leaving the ridge
+blocks where they were.
+
+Verdict: the regularised horseshoe is the chosen `eps0` prior. It is
+recommended for promotion at the final gate (issue 20), which must also add it
+to the NumPyro reference and re-run the seven-step record; the default stays
+the spike-and-slab until then.

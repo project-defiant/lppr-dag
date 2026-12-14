@@ -62,6 +62,14 @@ class FakeModel:
             "phi": np.array(2.0),
         }
 
+    def sample_prior_unconstrained(self, seed: int) -> np.ndarray:
+        self.seed = seed
+        return np.zeros(9)
+
+    def constrain(self, theta: np.ndarray) -> dict:
+        assert theta.shape == (9,)
+        return self.sample_prior(self.seed)
+
     def simulate_counts(self, theta: np.ndarray, seed: int) -> np.ndarray:
         assert theta.shape == (9,)
         return np.full((self.n, self.g), 2.0)
@@ -103,8 +111,20 @@ def _task(**overrides) -> dict:
 
 
 def _fake_build(calls):
-    def build(counts, size_factors, donor, cell_type, n_cell_type, k, batch=None, alpha0=1.0):
-        calls.append(float(alpha0))
+    def build(
+        counts,
+        size_factors,
+        donor,
+        cell_type,
+        n_cell_type,
+        k,
+        batch=None,
+        alpha0=1.0,
+        eps0_prior="spike-slab",
+        eps0_tau0=0.5,
+        eps0_slab_cap=1.0,
+    ):
+        calls.append((float(alpha0), eps0_prior))
         return FakeModel(float(alpha0))
 
     return build
@@ -112,23 +132,35 @@ def _fake_build(calls):
 
 def test_sbc_worker_uses_one_alpha0_when_truth_and_inference_agree(monkeypatch):
     cal = load_script()
-    calls: list[float] = []
+    calls: list[tuple[float, str]] = []
     monkeypatch.setattr(cal, "build_model", _fake_build(calls))
     result = cal._sbc_worker(_task())
     assert "error" not in result, result
-    assert calls == [4.0, 4.0]
+    assert calls == [(4.0, "spike-slab"), (4.0, "spike-slab")]
     assert len(result["ranks"]) == 13
 
 
 def test_sbc_worker_can_fix_the_truth_prior_and_change_only_inference(monkeypatch):
     cal = load_script()
-    calls: list[float] = []
+    calls: list[tuple[float, str]] = []
     monkeypatch.setattr(cal, "build_model", _fake_build(calls))
     result = cal._sbc_worker(_task(alpha0=10.0, truth_alpha0=1.0))
     assert "error" not in result, result
     # The truth template keeps alpha0 = 1; only the fitted model is tightened.
-    assert calls == [1.0, 10.0]
+    assert calls == [(1.0, "spike-slab"), (10.0, "spike-slab")]
     assert sum(result["ties"]) > 0
+
+
+def test_sbc_worker_forwards_the_eps0_prior_to_both_models(monkeypatch):
+    cal = load_script()
+    calls: list[tuple[float, str]] = []
+    monkeypatch.setattr(cal, "build_model", _fake_build(calls))
+    result = cal._sbc_worker(_task(eps0_prior="regularised-horseshoe"))
+    assert "error" not in result, result
+    assert [prior for _, prior in calls] == [
+        "regularised-horseshoe",
+        "regularised-horseshoe",
+    ]
 
 
 def test_rejection_count_reports_the_first_half():

@@ -210,6 +210,18 @@ def test_sample_prior_params_matches_the_layout():
     assert params["gamma"].shape == (data.k - 1, data.t - 1)
 
 
+@pytest.mark.parametrize(
+    "eps0_prior", ["regularised-horseshoe", "marginalised-indicator"]
+)
+def test_sample_prior_params_supports_the_eps0_variants(eps0_prior: str):
+    from lppr_dag.reference import sample_prior_params
+
+    data = control_data()
+    params = sample_prior_params(data, seed=0, eps0_prior=eps0_prior)
+    assert params["eps0"].shape == (data.k - 1, data.g)
+    assert np.all(np.isfinite(params["eps0"]))
+
+
 def test_prior_usage_follows_the_dirichlet_around_m0():
     """The prior draw of U must be Dirichlet(alpha0 * m0), not N(0, 1) logits.
 
