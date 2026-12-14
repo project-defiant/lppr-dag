@@ -1,0 +1,2246 @@
+{
+  "coverage": {
+    "levels": {
+      "0.5": {
+        "blocks": {
+          "H0": {
+            "max_coverage": 0.68,
+            "mean_coverage": 0.583,
+            "min_coverage": 0.47,
+            "n_parameters": 30,
+            "parameters_outside_5_points": 22
+          },
+          "eps0": {
+            "max_coverage": 0.65,
+            "mean_coverage": 0.5630000000000001,
+            "min_coverage": 0.5,
+            "n_parameters": 20,
+            "parameters_outside_5_points": 13
+          },
+          "gamma": {
+            "max_coverage": 0.58,
+            "mean_coverage": 0.5549999999999999,
+            "min_coverage": 0.5,
+            "n_parameters": 4,
+            "parameters_outside_5_points": 3
+          },
+          "log_phi": {
+            "max_coverage": 0.54,
+            "mean_coverage": 0.54,
+            "min_coverage": 0.54,
+            "n_parameters": 1,
+            "parameters_outside_5_points": 0
+          },
+          "mu0": {
+            "max_coverage": 0.57,
+            "mean_coverage": 0.56,
+            "min_coverage": 0.55,
+            "n_parameters": 2,
+            "parameters_outside_5_points": 2
+          },
+          "phi0": {
+            "max_coverage": 0.65,
+            "mean_coverage": 0.62,
+            "min_coverage": 0.59,
+            "n_parameters": 2,
+            "parameters_outside_5_points": 2
+          },
+          "u_free": {
+            "max_coverage": 0.68,
+            "mean_coverage": 0.5926666666666667,
+            "min_coverage": 0.48,
+            "n_parameters": 30,
+            "parameters_outside_5_points": 27
+          },
+          "zeta": {
+            "max_coverage": 0.59,
+            "mean_coverage": 0.5133333333333333,
+            "min_coverage": 0.44,
+            "n_parameters": 6,
+            "parameters_outside_5_points": 3
+          }
+        },
+        "mean_coverage": 0.5761052631578948,
+        "nominal": 0.5,
+        "parameters": [
+          {
+            "coverage": 0.59,
+            "name": "u_free[0,0]"
+          },
+          {
+            "coverage": 0.6,
+            "name": "u_free[0,1]"
+          },
+          {
+            "coverage": 0.59,
+            "name": "u_free[1,0]"
+          },
+          {
+            "coverage": 0.68,
+            "name": "u_free[1,1]"
+          },
+          {
+            "coverage": 0.58,
+            "name": "u_free[2,0]"
+          },
+          {
+            "coverage": 0.6,
+            "name": "u_free[2,1]"
+          },
+          {
+            "coverage": 0.57,
+            "name": "u_free[3,0]"
+          },
+          {
+            "coverage": 0.55,
+            "name": "u_free[3,1]"
+          },
+          {
+            "coverage": 0.66,
+            "name": "u_free[4,0]"
+          },
+          {
+            "coverage": 0.6,
+            "name": "u_free[4,1]"
+          },
+          {
+            "coverage": 0.6,
+            "name": "u_free[5,0]"
+          },
+          {
+            "coverage": 0.59,
+            "name": "u_free[5,1]"
+          },
+          {
+            "coverage": 0.57,
+            "name": "u_free[6,0]"
+          },
+          {
+            "coverage": 0.57,
+            "name": "u_free[6,1]"
+          },
+          {
+            "coverage": 0.58,
+            "name": "u_free[7,0]"
+          },
+          {
+            "coverage": 0.62,
+            "name": "u_free[7,1]"
+          },
+          {
+            "coverage": 0.64,
+            "name": "u_free[8,0]"
+          },
+          {
+            "coverage": 0.6,
+            "name": "u_free[8,1]"
+          },
+          {
+            "coverage": 0.62,
+            "name": "u_free[9,0]"
+          },
+          {
+            "coverage": 0.48,
+            "name": "u_free[9,1]"
+          },
+          {
+            "coverage": 0.6,
+            "name": "u_free[10,0]"
+          },
+          {
+            "coverage": 0.6,
+            "name": "u_free[10,1]"
+          },
+          {
+            "coverage": 0.58,
+            "name": "u_free[11,0]"
+          },
+          {
+            "coverage": 0.63,
+            "name": "u_free[11,1]"
+          },
+          {
+            "coverage": 0.58,
+            "name": "u_free[12,0]"
+          },
+          {
+            "coverage": 0.55,
+            "name": "u_free[12,1]"
+          },
+          {
+            "coverage": 0.62,
+            "name": "u_free[13,0]"
+          },
+          {
+            "coverage": 0.68,
+            "name": "u_free[13,1]"
+          },
+          {
+            "coverage": 0.52,
+            "name": "u_free[14,0]"
+          },
+          {
+            "coverage": 0.53,
+            "name": "u_free[14,1]"
+          },
+          {
+            "coverage": 0.5,
+            "name": "gamma[0,0]"
+          },
+          {
+            "coverage": 0.58,
+            "name": "gamma[0,1]"
+          },
+          {
+            "coverage": 0.57,
+            "name": "gamma[1,0]"
+          },
+          {
+            "coverage": 0.57,
+            "name": "gamma[1,1]"
+          },
+          {
+            "coverage": 0.52,
+            "name": "zeta[0,0]"
+          },
+          {
+            "coverage": 0.44,
+            "name": "zeta[0,1]"
+          },
+          {
+            "coverage": 0.56,
+            "name": "zeta[1,0]"
+          },
+          {
+            "coverage": 0.46,
+            "name": "zeta[1,1]"
+          },
+          {
+            "coverage": 0.51,
+            "name": "zeta[2,0]"
+          },
+          {
+            "coverage": 0.59,
+            "name": "zeta[2,1]"
+          },
+          {
+            "coverage": 0.55,
+            "name": "mu0[0]"
+          },
+          {
+            "coverage": 0.57,
+            "name": "mu0[1]"
+          },
+          {
+            "coverage": 0.65,
+            "name": "phi0[0]"
+          },
+          {
+            "coverage": 0.59,
+            "name": "phi0[1]"
+          },
+          {
+            "coverage": 0.5,
+            "name": "eps0[0,0]"
+          },
+          {
+            "coverage": 0.58,
+            "name": "eps0[0,1]"
+          },
+          {
+            "coverage": 0.65,
+            "name": "eps0[0,2]"
+          },
+          {
+            "coverage": 0.54,
+            "name": "eps0[0,3]"
+          },
+          {
+            "coverage": 0.54,
+            "name": "eps0[0,4]"
+          },
+          {
+            "coverage": 0.59,
+            "name": "eps0[0,5]"
+          },
+          {
+            "coverage": 0.57,
+            "name": "eps0[0,6]"
+          },
+          {
+            "coverage": 0.59,
+            "name": "eps0[0,7]"
+          },
+          {
+            "coverage": 0.51,
+            "name": "eps0[0,8]"
+          },
+          {
+            "coverage": 0.55,
+            "name": "eps0[0,9]"
+          },
+          {
+            "coverage": 0.61,
+            "name": "eps0[1,0]"
+          },
+          {
+            "coverage": 0.56,
+            "name": "eps0[1,1]"
+          },
+          {
+            "coverage": 0.58,
+            "name": "eps0[1,2]"
+          },
+          {
+            "coverage": 0.59,
+            "name": "eps0[1,3]"
+          },
+          {
+            "coverage": 0.52,
+            "name": "eps0[1,4]"
+          },
+          {
+            "coverage": 0.54,
+            "name": "eps0[1,5]"
+          },
+          {
+            "coverage": 0.57,
+            "name": "eps0[1,6]"
+          },
+          {
+            "coverage": 0.55,
+            "name": "eps0[1,7]"
+          },
+          {
+            "coverage": 0.58,
+            "name": "eps0[1,8]"
+          },
+          {
+            "coverage": 0.54,
+            "name": "eps0[1,9]"
+          },
+          {
+            "coverage": 0.54,
+            "name": "log_phi"
+          },
+          {
+            "coverage": 0.65,
+            "name": "H0[0,0]"
+          },
+          {
+            "coverage": 0.67,
+            "name": "H0[0,1]"
+          },
+          {
+            "coverage": 0.6,
+            "name": "H0[0,2]"
+          },
+          {
+            "coverage": 0.65,
+            "name": "H0[0,3]"
+          },
+          {
+            "coverage": 0.59,
+            "name": "H0[0,4]"
+          },
+          {
+            "coverage": 0.59,
+            "name": "H0[0,5]"
+          },
+          {
+            "coverage": 0.68,
+            "name": "H0[0,6]"
+          },
+          {
+            "coverage": 0.66,
+            "name": "H0[0,7]"
+          },
+          {
+            "coverage": 0.61,
+            "name": "H0[0,8]"
+          },
+          {
+            "coverage": 0.57,
+            "name": "H0[0,9]"
+          },
+          {
+            "coverage": 0.62,
+            "name": "H0[1,0]"
+          },
+          {
+            "coverage": 0.65,
+            "name": "H0[1,1]"
+          },
+          {
+            "coverage": 0.59,
+            "name": "H0[1,2]"
+          },
+          {
+            "coverage": 0.57,
+            "name": "H0[1,3]"
+          },
+          {
+            "coverage": 0.48,
+            "name": "H0[1,4]"
+          },
+          {
+            "coverage": 0.62,
+            "name": "H0[1,5]"
+          },
+          {
+            "coverage": 0.64,
+            "name": "H0[1,6]"
+          },
+          {
+            "coverage": 0.57,
+            "name": "H0[1,7]"
+          },
+          {
+            "coverage": 0.6,
+            "name": "H0[1,8]"
+          },
+          {
+            "coverage": 0.64,
+            "name": "H0[1,9]"
+          },
+          {
+            "coverage": 0.56,
+            "name": "H0[2,0]"
+          },
+          {
+            "coverage": 0.59,
+            "name": "H0[2,1]"
+          },
+          {
+            "coverage": 0.48,
+            "name": "H0[2,2]"
+          },
+          {
+            "coverage": 0.47,
+            "name": "H0[2,3]"
+          },
+          {
+            "coverage": 0.52,
+            "name": "H0[2,4]"
+          },
+          {
+            "coverage": 0.52,
+            "name": "H0[2,5]"
+          },
+          {
+            "coverage": 0.58,
+            "name": "H0[2,6]"
+          },
+          {
+            "coverage": 0.53,
+            "name": "H0[2,7]"
+          },
+          {
+            "coverage": 0.5,
+            "name": "H0[2,8]"
+          },
+          {
+            "coverage": 0.49,
+            "name": "H0[2,9]"
+          }
+        ]
+      },
+      "0.8": {
+        "blocks": {
+          "H0": {
+            "max_coverage": 0.93,
+            "mean_coverage": 0.856,
+            "min_coverage": 0.75,
+            "n_parameters": 30,
+            "parameters_outside_5_points": 17
+          },
+          "eps0": {
+            "max_coverage": 0.91,
+            "mean_coverage": 0.8624999999999998,
+            "min_coverage": 0.79,
+            "n_parameters": 20,
+            "parameters_outside_5_points": 13
+          },
+          "gamma": {
+            "max_coverage": 0.87,
+            "mean_coverage": 0.8474999999999999,
+            "min_coverage": 0.82,
+            "n_parameters": 4,
+            "parameters_outside_5_points": 1
+          },
+          "log_phi": {
+            "max_coverage": 0.78,
+            "mean_coverage": 0.78,
+            "min_coverage": 0.78,
+            "n_parameters": 1,
+            "parameters_outside_5_points": 0
+          },
+          "mu0": {
+            "max_coverage": 0.84,
+            "mean_coverage": 0.8200000000000001,
+            "min_coverage": 0.8,
+            "n_parameters": 2,
+            "parameters_outside_5_points": 0
+          },
+          "phi0": {
+            "max_coverage": 0.91,
+            "mean_coverage": 0.88,
+            "min_coverage": 0.85,
+            "n_parameters": 2,
+            "parameters_outside_5_points": 1
+          },
+          "u_free": {
+            "max_coverage": 0.98,
+            "mean_coverage": 0.9306666666666668,
+            "min_coverage": 0.89,
+            "n_parameters": 30,
+            "parameters_outside_5_points": 30
+          },
+          "zeta": {
+            "max_coverage": 0.87,
+            "mean_coverage": 0.8250000000000001,
+            "min_coverage": 0.78,
+            "n_parameters": 6,
+            "parameters_outside_5_points": 2
+          }
+        },
+        "mean_coverage": 0.8775789473684209,
+        "nominal": 0.8,
+        "parameters": [
+          {
+            "coverage": 0.94,
+            "name": "u_free[0,0]"
+          },
+          {
+            "coverage": 0.95,
+            "name": "u_free[0,1]"
+          },
+          {
+            "coverage": 0.95,
+            "name": "u_free[1,0]"
+          },
+          {
+            "coverage": 0.98,
+            "name": "u_free[1,1]"
+          },
+          {
+            "coverage": 0.91,
+            "name": "u_free[2,0]"
+          },
+          {
+            "coverage": 0.93,
+            "name": "u_free[2,1]"
+          },
+          {
+            "coverage": 0.96,
+            "name": "u_free[3,0]"
+          },
+          {
+            "coverage": 0.89,
+            "name": "u_free[3,1]"
+          },
+          {
+            "coverage": 0.94,
+            "name": "u_free[4,0]"
+          },
+          {
+            "coverage": 0.91,
+            "name": "u_free[4,1]"
+          },
+          {
+            "coverage": 0.94,
+            "name": "u_free[5,0]"
+          },
+          {
+            "coverage": 0.95,
+            "name": "u_free[5,1]"
+          },
+          {
+            "coverage": 0.97,
+            "name": "u_free[6,0]"
+          },
+          {
+            "coverage": 0.93,
+            "name": "u_free[6,1]"
+          },
+          {
+            "coverage": 0.94,
+            "name": "u_free[7,0]"
+          },
+          {
+            "coverage": 0.94,
+            "name": "u_free[7,1]"
+          },
+          {
+            "coverage": 0.95,
+            "name": "u_free[8,0]"
+          },
+          {
+            "coverage": 0.91,
+            "name": "u_free[8,1]"
+          },
+          {
+            "coverage": 0.91,
+            "name": "u_free[9,0]"
+          },
+          {
+            "coverage": 0.89,
+            "name": "u_free[9,1]"
+          },
+          {
+            "coverage": 0.94,
+            "name": "u_free[10,0]"
+          },
+          {
+            "coverage": 0.94,
+            "name": "u_free[10,1]"
+          },
+          {
+            "coverage": 0.91,
+            "name": "u_free[11,0]"
+          },
+          {
+            "coverage": 0.91,
+            "name": "u_free[11,1]"
+          },
+          {
+            "coverage": 0.92,
+            "name": "u_free[12,0]"
+          },
+          {
+            "coverage": 0.94,
+            "name": "u_free[12,1]"
+          },
+          {
+            "coverage": 0.92,
+            "name": "u_free[13,0]"
+          },
+          {
+            "coverage": 0.95,
+            "name": "u_free[13,1]"
+          },
+          {
+            "coverage": 0.9,
+            "name": "u_free[14,0]"
+          },
+          {
+            "coverage": 0.9,
+            "name": "u_free[14,1]"
+          },
+          {
+            "coverage": 0.85,
+            "name": "gamma[0,0]"
+          },
+          {
+            "coverage": 0.87,
+            "name": "gamma[0,1]"
+          },
+          {
+            "coverage": 0.85,
+            "name": "gamma[1,0]"
+          },
+          {
+            "coverage": 0.82,
+            "name": "gamma[1,1]"
+          },
+          {
+            "coverage": 0.8,
+            "name": "zeta[0,0]"
+          },
+          {
+            "coverage": 0.78,
+            "name": "zeta[0,1]"
+          },
+          {
+            "coverage": 0.87,
+            "name": "zeta[1,0]"
+          },
+          {
+            "coverage": 0.79,
+            "name": "zeta[1,1]"
+          },
+          {
+            "coverage": 0.84,
+            "name": "zeta[2,0]"
+          },
+          {
+            "coverage": 0.87,
+            "name": "zeta[2,1]"
+          },
+          {
+            "coverage": 0.8,
+            "name": "mu0[0]"
+          },
+          {
+            "coverage": 0.84,
+            "name": "mu0[1]"
+          },
+          {
+            "coverage": 0.91,
+            "name": "phi0[0]"
+          },
+          {
+            "coverage": 0.85,
+            "name": "phi0[1]"
+          },
+          {
+            "coverage": 0.82,
+            "name": "eps0[0,0]"
+          },
+          {
+            "coverage": 0.87,
+            "name": "eps0[0,1]"
+          },
+          {
+            "coverage": 0.89,
+            "name": "eps0[0,2]"
+          },
+          {
+            "coverage": 0.87,
+            "name": "eps0[0,3]"
+          },
+          {
+            "coverage": 0.87,
+            "name": "eps0[0,4]"
+          },
+          {
+            "coverage": 0.85,
+            "name": "eps0[0,5]"
+          },
+          {
+            "coverage": 0.84,
+            "name": "eps0[0,6]"
+          },
+          {
+            "coverage": 0.79,
+            "name": "eps0[0,7]"
+          },
+          {
+            "coverage": 0.87,
+            "name": "eps0[0,8]"
+          },
+          {
+            "coverage": 0.87,
+            "name": "eps0[0,9]"
+          },
+          {
+            "coverage": 0.88,
+            "name": "eps0[1,0]"
+          },
+          {
+            "coverage": 0.83,
+            "name": "eps0[1,1]"
+          },
+          {
+            "coverage": 0.85,
+            "name": "eps0[1,2]"
+          },
+          {
+            "coverage": 0.9,
+            "name": "eps0[1,3]"
+          },
+          {
+            "coverage": 0.86,
+            "name": "eps0[1,4]"
+          },
+          {
+            "coverage": 0.79,
+            "name": "eps0[1,5]"
+          },
+          {
+            "coverage": 0.91,
+            "name": "eps0[1,6]"
+          },
+          {
+            "coverage": 0.89,
+            "name": "eps0[1,7]"
+          },
+          {
+            "coverage": 0.9,
+            "name": "eps0[1,8]"
+          },
+          {
+            "coverage": 0.9,
+            "name": "eps0[1,9]"
+          },
+          {
+            "coverage": 0.78,
+            "name": "log_phi"
+          },
+          {
+            "coverage": 0.9,
+            "name": "H0[0,0]"
+          },
+          {
+            "coverage": 0.92,
+            "name": "H0[0,1]"
+          },
+          {
+            "coverage": 0.84,
+            "name": "H0[0,2]"
+          },
+          {
+            "coverage": 0.91,
+            "name": "H0[0,3]"
+          },
+          {
+            "coverage": 0.89,
+            "name": "H0[0,4]"
+          },
+          {
+            "coverage": 0.85,
+            "name": "H0[0,5]"
+          },
+          {
+            "coverage": 0.91,
+            "name": "H0[0,6]"
+          },
+          {
+            "coverage": 0.84,
+            "name": "H0[0,7]"
+          },
+          {
+            "coverage": 0.89,
+            "name": "H0[0,8]"
+          },
+          {
+            "coverage": 0.87,
+            "name": "H0[0,9]"
+          },
+          {
+            "coverage": 0.85,
+            "name": "H0[1,0]"
+          },
+          {
+            "coverage": 0.93,
+            "name": "H0[1,1]"
+          },
+          {
+            "coverage": 0.85,
+            "name": "H0[1,2]"
+          },
+          {
+            "coverage": 0.9,
+            "name": "H0[1,3]"
+          },
+          {
+            "coverage": 0.88,
+            "name": "H0[1,4]"
+          },
+          {
+            "coverage": 0.88,
+            "name": "H0[1,5]"
+          },
+          {
+            "coverage": 0.9,
+            "name": "H0[1,6]"
+          },
+          {
+            "coverage": 0.87,
+            "name": "H0[1,7]"
+          },
+          {
+            "coverage": 0.89,
+            "name": "H0[1,8]"
+          },
+          {
+            "coverage": 0.89,
+            "name": "H0[1,9]"
+          },
+          {
+            "coverage": 0.8,
+            "name": "H0[2,0]"
+          },
+          {
+            "coverage": 0.83,
+            "name": "H0[2,1]"
+          },
+          {
+            "coverage": 0.78,
+            "name": "H0[2,2]"
+          },
+          {
+            "coverage": 0.83,
+            "name": "H0[2,3]"
+          },
+          {
+            "coverage": 0.78,
+            "name": "H0[2,4]"
+          },
+          {
+            "coverage": 0.75,
+            "name": "H0[2,5]"
+          },
+          {
+            "coverage": 0.86,
+            "name": "H0[2,6]"
+          },
+          {
+            "coverage": 0.82,
+            "name": "H0[2,7]"
+          },
+          {
+            "coverage": 0.78,
+            "name": "H0[2,8]"
+          },
+          {
+            "coverage": 0.79,
+            "name": "H0[2,9]"
+          }
+        ]
+      },
+      "0.95": {
+        "blocks": {
+          "H0": {
+            "max_coverage": 1.0,
+            "mean_coverage": 0.9666666666666668,
+            "min_coverage": 0.93,
+            "n_parameters": 30,
+            "parameters_outside_5_points": 1
+          },
+          "eps0": {
+            "max_coverage": 1.0,
+            "mean_coverage": 0.9664999999999999,
+            "min_coverage": 0.93,
+            "n_parameters": 20,
+            "parameters_outside_5_points": 1
+          },
+          "gamma": {
+            "max_coverage": 0.98,
+            "mean_coverage": 0.9649999999999999,
+            "min_coverage": 0.95,
+            "n_parameters": 4,
+            "parameters_outside_5_points": 0
+          },
+          "log_phi": {
+            "max_coverage": 0.95,
+            "mean_coverage": 0.95,
+            "min_coverage": 0.95,
+            "n_parameters": 1,
+            "parameters_outside_5_points": 0
+          },
+          "mu0": {
+            "max_coverage": 1.0,
+            "mean_coverage": 0.97,
+            "min_coverage": 0.94,
+            "n_parameters": 2,
+            "parameters_outside_5_points": 1
+          },
+          "phi0": {
+            "max_coverage": 0.98,
+            "mean_coverage": 0.975,
+            "min_coverage": 0.97,
+            "n_parameters": 2,
+            "parameters_outside_5_points": 0
+          },
+          "u_free": {
+            "max_coverage": 1.0,
+            "mean_coverage": 0.9993333333333333,
+            "min_coverage": 0.99,
+            "n_parameters": 30,
+            "parameters_outside_5_points": 28
+          },
+          "zeta": {
+            "max_coverage": 1.0,
+            "mean_coverage": 0.9716666666666667,
+            "min_coverage": 0.95,
+            "n_parameters": 6,
+            "parameters_outside_5_points": 1
+          }
+        },
+        "mean_coverage": 0.9772631578947366,
+        "nominal": 0.95,
+        "parameters": [
+          {
+            "coverage": 1.0,
+            "name": "u_free[0,0]"
+          },
+          {
+            "coverage": 1.0,
+            "name": "u_free[0,1]"
+          },
+          {
+            "coverage": 1.0,
+            "name": "u_free[1,0]"
+          },
+          {
+            "coverage": 1.0,
+            "name": "u_free[1,1]"
+          },
+          {
+            "coverage": 1.0,
+            "name": "u_free[2,0]"
+          },
+          {
+            "coverage": 0.99,
+            "name": "u_free[2,1]"
+          },
+          {
+            "coverage": 1.0,
+            "name": "u_free[3,0]"
+          },
+          {
+            "coverage": 1.0,
+            "name": "u_free[3,1]"
+          },
+          {
+            "coverage": 0.99,
+            "name": "u_free[4,0]"
+          },
+          {
+            "coverage": 1.0,
+            "name": "u_free[4,1]"
+          },
+          {
+            "coverage": 1.0,
+            "name": "u_free[5,0]"
+          },
+          {
+            "coverage": 1.0,
+            "name": "u_free[5,1]"
+          },
+          {
+            "coverage": 1.0,
+            "name": "u_free[6,0]"
+          },
+          {
+            "coverage": 1.0,
+            "name": "u_free[6,1]"
+          },
+          {
+            "coverage": 1.0,
+            "name": "u_free[7,0]"
+          },
+          {
+            "coverage": 1.0,
+            "name": "u_free[7,1]"
+          },
+          {
+            "coverage": 1.0,
+            "name": "u_free[8,0]"
+          },
+          {
+            "coverage": 1.0,
+            "name": "u_free[8,1]"
+          },
+          {
+            "coverage": 1.0,
+            "name": "u_free[9,0]"
+          },
+          {
+            "coverage": 1.0,
+            "name": "u_free[9,1]"
+          },
+          {
+            "coverage": 1.0,
+            "name": "u_free[10,0]"
+          },
+          {
+            "coverage": 1.0,
+            "name": "u_free[10,1]"
+          },
+          {
+            "coverage": 1.0,
+            "name": "u_free[11,0]"
+          },
+          {
+            "coverage": 1.0,
+            "name": "u_free[11,1]"
+          },
+          {
+            "coverage": 1.0,
+            "name": "u_free[12,0]"
+          },
+          {
+            "coverage": 1.0,
+            "name": "u_free[12,1]"
+          },
+          {
+            "coverage": 1.0,
+            "name": "u_free[13,0]"
+          },
+          {
+            "coverage": 1.0,
+            "name": "u_free[13,1]"
+          },
+          {
+            "coverage": 1.0,
+            "name": "u_free[14,0]"
+          },
+          {
+            "coverage": 1.0,
+            "name": "u_free[14,1]"
+          },
+          {
+            "coverage": 0.98,
+            "name": "gamma[0,0]"
+          },
+          {
+            "coverage": 0.96,
+            "name": "gamma[0,1]"
+          },
+          {
+            "coverage": 0.95,
+            "name": "gamma[1,0]"
+          },
+          {
+            "coverage": 0.97,
+            "name": "gamma[1,1]"
+          },
+          {
+            "coverage": 0.95,
+            "name": "zeta[0,0]"
+          },
+          {
+            "coverage": 0.97,
+            "name": "zeta[0,1]"
+          },
+          {
+            "coverage": 0.99,
+            "name": "zeta[1,0]"
+          },
+          {
+            "coverage": 0.97,
+            "name": "zeta[1,1]"
+          },
+          {
+            "coverage": 0.95,
+            "name": "zeta[2,0]"
+          },
+          {
+            "coverage": 1.0,
+            "name": "zeta[2,1]"
+          },
+          {
+            "coverage": 1.0,
+            "name": "mu0[0]"
+          },
+          {
+            "coverage": 0.94,
+            "name": "mu0[1]"
+          },
+          {
+            "coverage": 0.98,
+            "name": "phi0[0]"
+          },
+          {
+            "coverage": 0.97,
+            "name": "phi0[1]"
+          },
+          {
+            "coverage": 0.96,
+            "name": "eps0[0,0]"
+          },
+          {
+            "coverage": 1.0,
+            "name": "eps0[0,1]"
+          },
+          {
+            "coverage": 0.97,
+            "name": "eps0[0,2]"
+          },
+          {
+            "coverage": 0.98,
+            "name": "eps0[0,3]"
+          },
+          {
+            "coverage": 0.96,
+            "name": "eps0[0,4]"
+          },
+          {
+            "coverage": 0.93,
+            "name": "eps0[0,5]"
+          },
+          {
+            "coverage": 0.97,
+            "name": "eps0[0,6]"
+          },
+          {
+            "coverage": 0.96,
+            "name": "eps0[0,7]"
+          },
+          {
+            "coverage": 0.98,
+            "name": "eps0[0,8]"
+          },
+          {
+            "coverage": 0.98,
+            "name": "eps0[0,9]"
+          },
+          {
+            "coverage": 0.97,
+            "name": "eps0[1,0]"
+          },
+          {
+            "coverage": 0.98,
+            "name": "eps0[1,1]"
+          },
+          {
+            "coverage": 0.95,
+            "name": "eps0[1,2]"
+          },
+          {
+            "coverage": 0.97,
+            "name": "eps0[1,3]"
+          },
+          {
+            "coverage": 0.95,
+            "name": "eps0[1,4]"
+          },
+          {
+            "coverage": 0.95,
+            "name": "eps0[1,5]"
+          },
+          {
+            "coverage": 0.99,
+            "name": "eps0[1,6]"
+          },
+          {
+            "coverage": 0.96,
+            "name": "eps0[1,7]"
+          },
+          {
+            "coverage": 0.95,
+            "name": "eps0[1,8]"
+          },
+          {
+            "coverage": 0.97,
+            "name": "eps0[1,9]"
+          },
+          {
+            "coverage": 0.95,
+            "name": "log_phi"
+          },
+          {
+            "coverage": 0.96,
+            "name": "H0[0,0]"
+          },
+          {
+            "coverage": 0.99,
+            "name": "H0[0,1]"
+          },
+          {
+            "coverage": 0.95,
+            "name": "H0[0,2]"
+          },
+          {
+            "coverage": 0.99,
+            "name": "H0[0,3]"
+          },
+          {
+            "coverage": 0.94,
+            "name": "H0[0,4]"
+          },
+          {
+            "coverage": 0.99,
+            "name": "H0[0,5]"
+          },
+          {
+            "coverage": 0.98,
+            "name": "H0[0,6]"
+          },
+          {
+            "coverage": 0.96,
+            "name": "H0[0,7]"
+          },
+          {
+            "coverage": 0.98,
+            "name": "H0[0,8]"
+          },
+          {
+            "coverage": 0.96,
+            "name": "H0[0,9]"
+          },
+          {
+            "coverage": 0.98,
+            "name": "H0[1,0]"
+          },
+          {
+            "coverage": 0.98,
+            "name": "H0[1,1]"
+          },
+          {
+            "coverage": 0.95,
+            "name": "H0[1,2]"
+          },
+          {
+            "coverage": 0.96,
+            "name": "H0[1,3]"
+          },
+          {
+            "coverage": 0.97,
+            "name": "H0[1,4]"
+          },
+          {
+            "coverage": 0.97,
+            "name": "H0[1,5]"
+          },
+          {
+            "coverage": 0.97,
+            "name": "H0[1,6]"
+          },
+          {
+            "coverage": 0.98,
+            "name": "H0[1,7]"
+          },
+          {
+            "coverage": 0.98,
+            "name": "H0[1,8]"
+          },
+          {
+            "coverage": 0.99,
+            "name": "H0[1,9]"
+          },
+          {
+            "coverage": 0.96,
+            "name": "H0[2,0]"
+          },
+          {
+            "coverage": 0.97,
+            "name": "H0[2,1]"
+          },
+          {
+            "coverage": 0.93,
+            "name": "H0[2,2]"
+          },
+          {
+            "coverage": 0.96,
+            "name": "H0[2,3]"
+          },
+          {
+            "coverage": 0.95,
+            "name": "H0[2,4]"
+          },
+          {
+            "coverage": 0.94,
+            "name": "H0[2,5]"
+          },
+          {
+            "coverage": 1.0,
+            "name": "H0[2,6]"
+          },
+          {
+            "coverage": 0.96,
+            "name": "H0[2,7]"
+          },
+          {
+            "coverage": 0.94,
+            "name": "H0[2,8]"
+          },
+          {
+            "coverage": 0.96,
+            "name": "H0[2,9]"
+          }
+        ]
+      }
+    },
+    "settings": {
+      "alpha0": 1.0,
+      "chains": 3,
+      "design": {
+        "b": 2,
+        "g": 10,
+        "k": 3,
+        "n": 15,
+        "t": 3
+      },
+      "draws": 300,
+      "eps0_prior": "regularised-horseshoe",
+      "eps0_slab_cap": 1.0,
+      "eps0_tau0": 0.5,
+      "maxdepth": 8,
+      "target_accept": 0.9,
+      "truth": "prior",
+      "truth_alpha0": 1.0,
+      "warmup": 500
+    },
+    "simulations": 100
+  },
+  "elapsed_seconds": 269.5,
+  "sbc": {
+    "blocks": [
+      {
+        "block": "H0",
+        "expected_at_0.01": 0.16,
+        "median_p_value": 0.019198240527105573,
+        "miscalibrated_at_0.01": 6,
+        "n_parameters": 16,
+        "tied_draws": 0
+      },
+      {
+        "block": "eps0",
+        "expected_at_0.01": 0.08,
+        "median_p_value": 0.39288622031264364,
+        "miscalibrated_at_0.01": 0,
+        "n_parameters": 8,
+        "tied_draws": 0
+      },
+      {
+        "block": "gamma",
+        "expected_at_0.01": 0.01,
+        "median_p_value": 9.226628710549154e-07,
+        "miscalibrated_at_0.01": 1,
+        "n_parameters": 1,
+        "tied_draws": 0
+      },
+      {
+        "block": "log_phi",
+        "expected_at_0.01": 0.01,
+        "median_p_value": 0.5852087693825123,
+        "miscalibrated_at_0.01": 0,
+        "n_parameters": 1,
+        "tied_draws": 0
+      },
+      {
+        "block": "mu0",
+        "expected_at_0.01": 0.01,
+        "median_p_value": 0.0923185787940565,
+        "miscalibrated_at_0.01": 0,
+        "n_parameters": 1,
+        "tied_draws": 0
+      },
+      {
+        "block": "phi0",
+        "expected_at_0.01": 0.01,
+        "median_p_value": 0.06282072061787977,
+        "miscalibrated_at_0.01": 0,
+        "n_parameters": 1,
+        "tied_draws": 0
+      },
+      {
+        "block": "u_free",
+        "expected_at_0.01": 0.12,
+        "median_p_value": 0.005379210091435204,
+        "miscalibrated_at_0.01": 9,
+        "n_parameters": 12,
+        "tied_draws": 0
+      }
+    ],
+    "divergences": {
+      "max_per_simulation": 16,
+      "simulations_with_divergences": 44,
+      "total": 208
+    },
+    "failures": [],
+    "miscalibrated": [
+      "H0[0,0]",
+      "H0[0,4]",
+      "H0[0,5]",
+      "H0[1,0]",
+      "H0[1,4]",
+      "H0[1,5]",
+      "gamma[0,0]",
+      "u_free[0,0]",
+      "u_free[1,0]",
+      "u_free[11,0]",
+      "u_free[2,0]",
+      "u_free[3,0]",
+      "u_free[5,0]",
+      "u_free[6,0]",
+      "u_free[7,0]",
+      "u_free[9,0]"
+    ],
+    "parameters": [
+      {
+        "block": "u_free",
+        "histogram": [
+          29,
+          37,
+          51,
+          35,
+          47,
+          56,
+          52,
+          32,
+          39,
+          22
+        ],
+        "median_rank_fraction": 0.5008326394671108,
+        "name": "u_free[0,0]",
+        "p_value": 0.0010104920298245894,
+        "tied_draws": 0
+      },
+      {
+        "block": "u_free",
+        "histogram": [
+          23,
+          35,
+          33,
+          48,
+          55,
+          44,
+          41,
+          52,
+          39,
+          30
+        ],
+        "median_rank_fraction": 0.519150707743547,
+        "name": "u_free[1,0]",
+        "p_value": 0.006542129849467589,
+        "tied_draws": 0
+      },
+      {
+        "block": "u_free",
+        "histogram": [
+          26,
+          35,
+          44,
+          38,
+          55,
+          55,
+          48,
+          35,
+          29,
+          35
+        ],
+        "median_rank_fraction": 0.5049958368026645,
+        "name": "u_free[2,0]",
+        "p_value": 0.005868084462974502,
+        "tied_draws": 0
+      },
+      {
+        "block": "u_free",
+        "histogram": [
+          24,
+          32,
+          40,
+          42,
+          55,
+          56,
+          34,
+          48,
+          32,
+          37
+        ],
+        "median_rank_fraction": 0.5133222314737719,
+        "name": "u_free[3,0]",
+        "p_value": 0.0036437956421034937,
+        "tied_draws": 0
+      },
+      {
+        "block": "u_free",
+        "histogram": [
+          25,
+          40,
+          40,
+          43,
+          51,
+          48,
+          46,
+          39,
+          36,
+          32
+        ],
+        "median_rank_fraction": 0.5033305578684429,
+        "name": "u_free[4,0]",
+        "p_value": 0.14532611574989807,
+        "tied_draws": 0
+      },
+      {
+        "block": "u_free",
+        "histogram": [
+          21,
+          36,
+          48,
+          44,
+          40,
+          54,
+          54,
+          35,
+          34,
+          34
+        ],
+        "median_rank_fraction": 0.52248126561199,
+        "name": "u_free[5,0]",
+        "p_value": 0.004890335719895906,
+        "tied_draws": 0
+      },
+      {
+        "block": "u_free",
+        "histogram": [
+          29,
+          34,
+          40,
+          46,
+          47,
+          50,
+          56,
+          31,
+          44,
+          23
+        ],
+        "median_rank_fraction": 0.5162364696086594,
+        "name": "u_free[6,0]",
+        "p_value": 0.003447026450327162,
+        "tied_draws": 0
+      },
+      {
+        "block": "u_free",
+        "histogram": [
+          21,
+          35,
+          30,
+          48,
+          50,
+          50,
+          49,
+          44,
+          41,
+          32
+        ],
+        "median_rank_fraction": 0.5266444629475437,
+        "name": "u_free[7,0]",
+        "p_value": 0.006661459365883525,
+        "tied_draws": 0
+      },
+      {
+        "block": "u_free",
+        "histogram": [
+          29,
+          36,
+          35,
+          49,
+          45,
+          52,
+          51,
+          34,
+          41,
+          28
+        ],
+        "median_rank_fraction": 0.5054121565362198,
+        "name": "u_free[8,0]",
+        "p_value": 0.03695422890138322,
+        "tied_draws": 0
+      },
+      {
+        "block": "u_free",
+        "histogram": [
+          18,
+          34,
+          39,
+          48,
+          48,
+          37,
+          54,
+          59,
+          34,
+          29
+        ],
+        "median_rank_fraction": 0.541631973355537,
+        "name": "u_free[9,0]",
+        "p_value": 7.912730647289412e-05,
+        "tied_draws": 0
+      },
+      {
+        "block": "u_free",
+        "histogram": [
+          33,
+          34,
+          35,
+          31,
+          50,
+          50,
+          51,
+          41,
+          43,
+          32
+        ],
+        "median_rank_fraction": 0.5349708576186512,
+        "name": "u_free[10,0]",
+        "p_value": 0.10100950194478014,
+        "tied_draws": 0
+      },
+      {
+        "block": "u_free",
+        "histogram": [
+          30,
+          38,
+          44,
+          34,
+          39,
+          64,
+          44,
+          45,
+          34,
+          28
+        ],
+        "median_rank_fraction": 0.5287260616153205,
+        "name": "u_free[11,0]",
+        "p_value": 0.004544864439615307,
+        "tied_draws": 0
+      },
+      {
+        "block": "gamma",
+        "histogram": [
+          31,
+          37,
+          35,
+          59,
+          31,
+          57,
+          62,
+          37,
+          21,
+          30
+        ],
+        "median_rank_fraction": 0.5154038301415487,
+        "name": "gamma[0,0]",
+        "p_value": 9.226628710549154e-07,
+        "tied_draws": 0
+      },
+      {
+        "block": "mu0",
+        "histogram": [
+          29,
+          34,
+          43,
+          42,
+          37,
+          52,
+          49,
+          47,
+          28,
+          39
+        ],
+        "median_rank_fraction": 0.5287260616153205,
+        "name": "mu0[0]",
+        "p_value": 0.0923185787940565,
+        "tied_draws": 0
+      },
+      {
+        "block": "phi0",
+        "histogram": [
+          26,
+          36,
+          50,
+          40,
+          47,
+          51,
+          42,
+          43,
+          37,
+          28
+        ],
+        "median_rank_fraction": 0.5016652789342215,
+        "name": "phi0[0]",
+        "p_value": 0.06282072061787977,
+        "tied_draws": 0
+      },
+      {
+        "block": "eps0",
+        "histogram": [
+          37,
+          40,
+          35,
+          32,
+          40,
+          47,
+          46,
+          40,
+          42,
+          41
+        ],
+        "median_rank_fraction": 0.5291423813488759,
+        "name": "eps0[0,0]",
+        "p_value": 0.8596368912697491,
+        "tied_draws": 0
+      },
+      {
+        "block": "eps0",
+        "histogram": [
+          38,
+          48,
+          38,
+          44,
+          52,
+          37,
+          33,
+          43,
+          30,
+          37
+        ],
+        "median_rank_fraction": 0.474188176519567,
+        "name": "eps0[0,1]",
+        "p_value": 0.334538151634006,
+        "tied_draws": 0
+      },
+      {
+        "block": "eps0",
+        "histogram": [
+          32,
+          39,
+          37,
+          47,
+          41,
+          49,
+          42,
+          32,
+          46,
+          35
+        ],
+        "median_rank_fraction": 0.5104079933388843,
+        "name": "eps0[0,2]",
+        "p_value": 0.49929542755510203,
+        "tied_draws": 0
+      },
+      {
+        "block": "eps0",
+        "histogram": [
+          31,
+          47,
+          36,
+          39,
+          44,
+          36,
+          43,
+          46,
+          47,
+          31
+        ],
+        "median_rank_fraction": 0.5062447960033306,
+        "name": "eps0[0,3]",
+        "p_value": 0.45123428899128126,
+        "tied_draws": 0
+      },
+      {
+        "block": "eps0",
+        "histogram": [
+          27,
+          46,
+          39,
+          41,
+          42,
+          47,
+          37,
+          38,
+          52,
+          31
+        ],
+        "median_rank_fraction": 0.5091590341382182,
+        "name": "eps0[0,4]",
+        "p_value": 0.1891123479789804,
+        "tied_draws": 0
+      },
+      {
+        "block": "eps0",
+        "histogram": [
+          25,
+          50,
+          44,
+          47,
+          37,
+          34,
+          40,
+          43,
+          39,
+          41
+        ],
+        "median_rank_fraction": 0.49750208159866777,
+        "name": "eps0[0,5]",
+        "p_value": 0.26556721794427,
+        "tied_draws": 0
+      },
+      {
+        "block": "eps0",
+        "histogram": [
+          38,
+          43,
+          52,
+          38,
+          53,
+          35,
+          37,
+          28,
+          49,
+          27
+        ],
+        "median_rank_fraction": 0.45503746877601997,
+        "name": "eps0[0,6]",
+        "p_value": 0.025621406288685936,
+        "tied_draws": 0
+      },
+      {
+        "block": "eps0",
+        "histogram": [
+          33,
+          45,
+          40,
+          39,
+          43,
+          40,
+          42,
+          50,
+          38,
+          30
+        ],
+        "median_rank_fraction": 0.5024979184013322,
+        "name": "eps0[0,7]",
+        "p_value": 0.6059162118046404,
+        "tied_draws": 0
+      },
+      {
+        "block": "log_phi",
+        "histogram": [
+          46,
+          41,
+          27,
+          45,
+          40,
+          38,
+          42,
+          35,
+          40,
+          46
+        ],
+        "median_rank_fraction": 0.5049958368026645,
+        "name": "log_phi",
+        "p_value": 0.5852087693825123,
+        "tied_draws": 0
+      },
+      {
+        "block": "H0",
+        "histogram": [
+          28,
+          37,
+          32,
+          48,
+          48,
+          51,
+          52,
+          29,
+          47,
+          28
+        ],
+        "median_rank_fraction": 0.5087427144046628,
+        "name": "H0[0,0]",
+        "p_value": 0.005975595270024143,
+        "tied_draws": 0
+      },
+      {
+        "block": "H0",
+        "histogram": [
+          30,
+          51,
+          43,
+          52,
+          40,
+          40,
+          48,
+          32,
+          30,
+          34
+        ],
+        "median_rank_fraction": 0.46003330557868444,
+        "name": "H0[0,1]",
+        "p_value": 0.06793308850795166,
+        "tied_draws": 0
+      },
+      {
+        "block": "H0",
+        "histogram": [
+          27,
+          43,
+          39,
+          50,
+          43,
+          52,
+          43,
+          47,
+          25,
+          31
+        ],
+        "median_rank_fraction": 0.4916736053288926,
+        "name": "H0[0,2]",
+        "p_value": 0.018539669348825397,
+        "tied_draws": 0
+      },
+      {
+        "block": "H0",
+        "histogram": [
+          28,
+          42,
+          47,
+          40,
+          50,
+          38,
+          41,
+          45,
+          34,
+          35
+        ],
+        "median_rank_fraction": 0.49500416319733553,
+        "name": "H0[0,3]",
+        "p_value": 0.37531333183643467,
+        "tied_draws": 0
+      },
+      {
+        "block": "H0",
+        "histogram": [
+          28,
+          28,
+          37,
+          48,
+          47,
+          52,
+          56,
+          44,
+          37,
+          23
+        ],
+        "median_rank_fraction": 0.5228975853455454,
+        "name": "H0[0,4]",
+        "p_value": 0.0009178483237406033,
+        "tied_draws": 0
+      },
+      {
+        "block": "H0",
+        "histogram": [
+          23,
+          32,
+          53,
+          43,
+          49,
+          43,
+          54,
+          40,
+          33,
+          30
+        ],
+        "median_rank_fraction": 0.49791840133222315,
+        "name": "H0[0,5]",
+        "p_value": 0.004070358179168534,
+        "tied_draws": 0
+      },
+      {
+        "block": "H0",
+        "histogram": [
+          28,
+          44,
+          52,
+          49,
+          53,
+          35,
+          37,
+          41,
+          30,
+          31
+        ],
+        "median_rank_fraction": 0.4433805162364696,
+        "name": "H0[0,6]",
+        "p_value": 0.023149145599981703,
+        "tied_draws": 0
+      },
+      {
+        "block": "H0",
+        "histogram": [
+          33,
+          43,
+          43,
+          33,
+          44,
+          47,
+          52,
+          50,
+          31,
+          24
+        ],
+        "median_rank_fraction": 0.5137385512073273,
+        "name": "H0[0,7]",
+        "p_value": 0.024771096687645926,
+        "tied_draws": 0
+      },
+      {
+        "block": "H0",
+        "histogram": [
+          29,
+          46,
+          29,
+          53,
+          50,
+          49,
+          47,
+          35,
+          35,
+          27
+        ],
+        "median_rank_fraction": 0.4904246461282265,
+        "name": "H0[1,0]",
+        "p_value": 0.0076941199843233435,
+        "tied_draws": 0
+      },
+      {
+        "block": "H0",
+        "histogram": [
+          35,
+          29,
+          33,
+          47,
+          40,
+          40,
+          54,
+          42,
+          50,
+          30
+        ],
+        "median_rank_fraction": 0.5391340549542049,
+        "name": "H0[1,1]",
+        "p_value": 0.06482246566080463,
+        "tied_draws": 0
+      },
+      {
+        "block": "H0",
+        "histogram": [
+          31,
+          25,
+          47,
+          43,
+          53,
+          42,
+          50,
+          40,
+          42,
+          27
+        ],
+        "median_rank_fraction": 0.5074937552039966,
+        "name": "H0[1,2]",
+        "p_value": 0.016430710130682473,
+        "tied_draws": 0
+      },
+      {
+        "block": "H0",
+        "histogram": [
+          35,
+          34,
+          45,
+          41,
+          40,
+          49,
+          40,
+          47,
+          41,
+          28
+        ],
+        "median_rank_fraction": 0.5041631973355537,
+        "name": "H0[1,3]",
+        "p_value": 0.4326716148699794,
+        "tied_draws": 0
+      },
+      {
+        "block": "H0",
+        "histogram": [
+          24,
+          36,
+          44,
+          57,
+          51,
+          47,
+          48,
+          37,
+          29,
+          27
+        ],
+        "median_rank_fraction": 0.47626977518734387,
+        "name": "H0[1,4]",
+        "p_value": 0.0010500477011126936,
+        "tied_draws": 0
+      },
+      {
+        "block": "H0",
+        "histogram": [
+          30,
+          34,
+          39,
+          56,
+          41,
+          49,
+          43,
+          53,
+          32,
+          23
+        ],
+        "median_rank_fraction": 0.5012489592006661,
+        "name": "H0[1,5]",
+        "p_value": 0.0028096558107006467,
+        "tied_draws": 0
+      },
+      {
+        "block": "H0",
+        "histogram": [
+          32,
+          29,
+          41,
+          37,
+          35,
+          53,
+          50,
+          52,
+          43,
+          28
+        ],
+        "median_rank_fraction": 0.5557868442964197,
+        "name": "H0[1,6]",
+        "p_value": 0.02019959897412645,
+        "tied_draws": 0
+      },
+      {
+        "block": "H0",
+        "histogram": [
+          24,
+          31,
+          51,
+          53,
+          46,
+          43,
+          33,
+          43,
+          43,
+          33
+        ],
+        "median_rank_fraction": 0.48542880932556204,
+        "name": "H0[1,7]",
+        "p_value": 0.019856811705385752,
+        "tied_draws": 0
+      }
+    ],
+    "posterior_draws_per_simulation": 1200,
+    "settings": {
+      "alpha0": 1.0,
+      "chains": 4,
+      "design": {
+        "b": 0,
+        "g": 8,
+        "k": 2,
+        "n": 12,
+        "t": 2
+      },
+      "draws": 300,
+      "eps0_prior": "regularised-horseshoe",
+      "eps0_slab_cap": 1.0,
+      "eps0_tau0": 0.5,
+      "maxdepth": 8,
+      "target_accept": 0.9,
+      "truth": "prior",
+      "truth_alpha0": 1.0,
+      "warmup": 500
+    },
+    "simulations_completed": 400,
+    "simulations_requested": 400
+  },
+  "settings": {
+    "alpha0": 1.0,
+    "chains": 4,
+    "coverage_sims": 100,
+    "draws": 600,
+    "eps0_prior": "regularised-horseshoe",
+    "eps0_slab_cap": 1.0,
+    "eps0_tau0": 0.5,
+    "jobs": 20,
+    "maxdepth": 8,
+    "sbc_sims": 400,
+    "seed": 0,
+    "sensitivity_sims": 0,
+    "target_accept": 0.95,
+    "truth_alpha0": 1.0,
+    "warmup": 1000
+  }
+}

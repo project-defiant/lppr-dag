@@ -121,6 +121,8 @@ def _fake_build(calls):
         batch=None,
         alpha0=1.0,
         eps0_prior="spike-slab",
+        eps0_tau0=0.5,
+        eps0_slab_cap=1.0,
     ):
         calls.append((float(alpha0), eps0_prior))
         return FakeModel(float(alpha0))

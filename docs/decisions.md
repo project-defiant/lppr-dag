@@ -1053,3 +1053,112 @@ header in effect, because `"x"` matches no Ensembl id. All parsers agree.
 
 **Decision.** Keep the header skip. Do not re-investigate this as a
 gene-id misalignment; a length mismatch alone is not evidence of one.
+
+Non-obvious choices in the `eps0` re-parameterisation (calibration round),
+each with the reason and the consequence.
+
+## 1. The prior family is an option on the same model, not a fork
+
+**Context.** The 2026-12-13 calibration rejected all eight free `eps0`
+coordinates (95% coverage 0.760, U-shaped rank histograms) under the
+two-Gaussian spike-and-slab. Issue 16 asks for NUTS-friendly equivalents -
+regularised horseshoe first, marginalised indicator as the alternative -
+while keeping the existing prior selectable.
+
+**Decision.** `BaselineOptions::eps0_prior` selects `SpikeSlab` (the
+default and model of record), `RegularisedHorseshoe` or
+`MarginalisedIndicator`. The auxiliary shrinkage coordinates of the
+hierarchical families are appended to the unconstrained vector between
+`eps0` and `log_phi`; the constrained parameters do not depend on them, so
+`BaselineParams` and every reported quantity keep their shape.
+`sample_prior_theta` returns the full unconstrained draw so a calibration
+worker can simulate from it while `sample_prior` keeps returning the
+constrained parameters.
+
+**Why.** One implementation on one gauge-fixed state means the comparison
+changes the prior family only, and the same sampler, SBC packing and
+finite-difference test cover every variant. `docs/decisions.md` section 12
+of the geometry experiments already established the options-not-forks
+pattern.
+
+**Consequence.** A variant that adds coordinates changes `BaselineModel::dim`
+but not the block names of the calibration record; the auxiliary scales are
+not part of the constrained draw and are therefore not ranked.
+
+## 2. The horseshoe lives on the free block; the expanded-block placement was rejected
+
+**Context.** `eps0` is gauge-fixed by the zero-sum expansion
+`eps0[k-1] = -sum_{j<k-1} eps0[j]`. The spike-and-slab is evaluated on the
+expanded `k x g` matrix. The first horseshoe implementation did the same.
+
+**Decision.** The regularised horseshoe
+`beta_i | lambda_i, tau ~ N(0, tau^2 lambda_tilde_i^2)`,
+`lambda_tilde_i^2 = c^2 lambda_i^2 / (c^2 + tau^2 lambda_i^2)`,
+`lambda_i ~ HalfCauchy(0, 1)`, `tau ~ HalfCauchy(0, tau0)`, with `c^2` fixed
+(`eps0_slab_cap`), is placed on the identified free block `(k-1) x g` and
+sampled **non-centred**: the state carries `z_i ~ N(0, 1)` and
+`eps0_i = tau lambda_tilde_i z_i`, while `log lambda_i` and `log tau` are the
+auxiliary coordinates (Jacobians included). The spike-and-slab and the
+marginalised indicator stay on the expanded matrix, the model of record's
+convention.
+
+**Why.** On the expanded zero-sum matrix each gene contrast receives two
+independent shrinkage factors (`beta` and `-beta` have separate `lambda`),
+so the prior is the square of a horseshoe at zero. The prior-predictive draw
+is a *projection* of an unconstrained draw, which is not the prior
+restricted to the zero-sum subspace for a non-Gaussian family, so the SBC
+truth and the inference prior disagree as well. Measured on the full round,
+the expanded-block horseshoe rejected 40/40 coordinates with `eps0` 95%
+coverage 0.002. The free-block version still had a funnel: sampled directly
+in `eps0`, it produced 41,566 divergences over 400 simulations (every
+simulation diverging). The non-centred state removes that funnel - the
+prior on `z` is standard normal and the likelihood gradient chains through
+`d eps0 / dz = tau lambda_tilde`.
+
+**Consequence.** The horseshoe's `eps0` coordinates are latent `z`, not the
+residuals themselves; `BaselineModel::constrain` applies the horseshoe
+transform, so every reported `eps0` is the model quantity. The comparison
+across families is still on the same likelihood and gauge; the block
+placement and parameterisation are part of each family's definition and are
+documented.
+
+## 3. The marginalised indicator infers its slab scale
+
+**Decision.** The second variant keeps the two-Gaussian mixture but puts
+`log slab ~ Normal(log eps0_slab, eps0_slab_sd)` in the state instead of
+fixing the slab, and keeps the indicator marginalised.
+
+**Why.** The recorded `eps0` U-shape says the posterior is narrower than the
+truth distribution. A fixed slab can be no wider than 0.5 whatever the data
+say; one global coordinate lets the data choose the width without adding a
+per-coordinate funnel.
+
+**Consequence.** The variant adds one unconstrained coordinate and its
+gradient includes the posterior weight of the slab component times
+`d log N(x; 0, slab^2) / d log slab`.
+
+### Calibration outcome
+
+Full round per variant: 400 SBC simulations and 100 coverage simulations on
+the same design, seeds and sampler settings as the 2026-12-13 record. The raw
+rank histograms are in `docs/calibration-eps0-<variant>.json`.
+
+| Variant | Rejected (of 40) | eps0 rejected | eps0 median p | eps0 95% coverage | Divergences |
+| --- | --- | --- | --- | --- | --- |
+| `SpikeSlab` (default) | 30 | 8 / 8 | 7.5e-08 | 0.760 | 229 |
+| `MarginalisedIndicator` | 14 | 7 / 8 | 8.4e-08 | 0.767 | 229 |
+| `RegularisedHorseshoe` | 16 | 0 / 8 | 0.393 | 0.966 | 208 |
+
+**Chosen variant: the regularised horseshoe (non-centred).** It is the only
+family that fixes the `eps0` block: no coordinate is rejected, the 95%
+coverage is 0.966 (inside the [0.85, 0.99] target) and the divergences stay at
+the baseline level. The marginalised indicator lowers the total count the
+most but leaves `eps0` at 7/8 with 0.767 coverage, so its gain is in `H0`,
+`u_free` and `phi0`, not in the loading residuals. The horseshoe's overall
+95% coverage is 0.977 (over-covering, driven by `u_free` at 0.999): the
+`eps0` prior does not remove the `U`-`H0` ridge.
+
+The default remains `SpikeSlab` in this branch. Promotion changes the model
+of record, which per decision 16 of the geometry experiments also requires
+the NumPyro transcription and a re-run of the seven-step gate; that is the
+final-gate task (issue 20), and this record recommends the horseshoe for it.
