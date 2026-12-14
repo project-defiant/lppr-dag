@@ -13,6 +13,9 @@ Reuses the data already prepared for the LPPR proof of concept.
 
 Design: `docs/dag.md`.
 
+Documentation: <https://project-defiant.github.io/lppr-dag/> (source in
+`docs-site/`, built with Zensical).
+
 ## Annotation priors
 
 - `docs/annotation.md` - sources, releases, matrix construction and coverage.
