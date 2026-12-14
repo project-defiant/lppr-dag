@@ -2,7 +2,8 @@
 
 use dag_core::{
     AnnotationTerm, AnyAnnotation, BaselineData, BaselineModel, BaselineOptions, BaselinePrior,
-    DenseAnnotation, Dispersion, MeanLink, NoAnnotation, SampleSettings as BaselineSampleSettings,
+    DenseAnnotation, Dispersion, Eps0Prior, MeanLink, NoAnnotation,
+    SampleSettings as BaselineSampleSettings,
 };
 use lppr_core::identifiability::identifiability;
 use lppr_core::novel::{
@@ -606,6 +607,7 @@ fn _core(module: &Bound<'_, PyModule>) -> PyResult<()> {
         counts, size_factors, donor, cell_type, n_cell_type, k,
         batch=None, annotations=None, annotation_sd=1.0,
         alpha0=1.0, eps0_pi=0.1, eps0_spike=0.05, eps0_slab=0.5,
+        eps0_prior="spike-slab", eps0_tau0=0.5, eps0_slab_cap=1.0, eps0_slab_sd=1.0,
         log_phi_mean=std::f64::consts::LN_2, log_phi_sd=1.0,
         mu0_sd=1.0, gamma_sd=1.0, zeta_sd=1.0, phi0_sd=1.0,
         link="softmax", dispersion="scalar", fixed_u=None,
@@ -626,6 +628,10 @@ fn _core(module: &Bound<'_, PyModule>) -> PyResult<()> {
             eps0_pi: f64,
             eps0_spike: f64,
             eps0_slab: f64,
+            eps0_prior: &str,
+            eps0_tau0: f64,
+            eps0_slab_cap: f64,
+            eps0_slab_sd: f64,
             log_phi_mean: f64,
             log_phi_sd: f64,
             mu0_sd: f64,
@@ -686,6 +692,9 @@ fn _core(module: &Bound<'_, PyModule>) -> PyResult<()> {
                 eps0_pi,
                 eps0_spike,
                 eps0_slab,
+                eps0_tau0,
+                eps0_slab_cap,
+                eps0_slab_sd,
                 log_phi_mean,
                 log_phi_sd,
                 h0_pi,
@@ -710,6 +719,17 @@ fn _core(module: &Bound<'_, PyModule>) -> PyResult<()> {
                     )));
                 }
             };
+            let eps0_prior = match eps0_prior {
+                "spike-slab" => Eps0Prior::SpikeSlab,
+                "regularised-horseshoe" => Eps0Prior::RegularisedHorseshoe,
+                "marginalised-indicator" => Eps0Prior::MarginalisedIndicator,
+                other => {
+                    return Err(PyValueError::new_err(format!(
+                        "unknown eps0_prior '{other}', expected 'spike-slab', \
+                         'regularised-horseshoe' or 'marginalised-indicator'"
+                    )));
+                }
+            };
             let fixed_u = match fixed_u {
                 Some(u) => Some(to_vec2(u)?.0),
                 None => None,
@@ -719,6 +739,7 @@ fn _core(module: &Bound<'_, PyModule>) -> PyResult<()> {
                 dispersion,
                 fixed_u,
                 phi_programme_sd,
+                eps0_prior,
             };
             let mut inner = BaselineModel::new_with_options(data, annotation, prior, options)
                 .map_err(|e| PyValueError::new_err(e.to_string()))?;
@@ -844,6 +865,16 @@ fn _core(module: &Bound<'_, PyModule>) -> PyResult<()> {
             out.set_item("eps0", matrix(py, k, g, params.eps0)?)?;
             out.set_item("phi", params.phi)?;
             Ok(out)
+        }
+
+        /// Draw the full unconstrained prior vector (auxiliary shrinkage
+        /// coordinates included).
+        fn sample_prior_unconstrained<'py>(
+            &self,
+            py: Python<'py>,
+            seed: u64,
+        ) -> Bound<'py, PyArray1<f64>> {
+            self.inner.sample_prior_theta(seed).into_pyarray(py)
         }
 
         /// Likelihood mean `s * U H0` (`n_cells x n_genes`).

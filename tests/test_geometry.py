@@ -35,8 +35,15 @@ def small_data() -> ControlData:
     )
 
 
-def theta_for(data: ControlData, dispersion: str = "scalar", fixed_u=None) -> np.ndarray:
-    total = dim_variant(data, dispersion=dispersion, fixed_u=fixed_u)
+def theta_for(
+    data: ControlData,
+    dispersion: str = "scalar",
+    fixed_u=None,
+    eps0_prior: str = "spike-slab",
+) -> np.ndarray:
+    total = dim_variant(
+        data, dispersion=dispersion, fixed_u=fixed_u, eps0_prior=eps0_prior
+    )
     return 0.15 * np.sin(1.7 * np.arange(total)) + 0.05 * np.cos(0.31 * np.arange(total))
 
 
@@ -80,6 +87,24 @@ def test_fixed_u_matches_the_reference() -> None:
     expected = reference_logp(theta, data, fixed_u=u)
     got = rust_model(data, fixed_u=u).logp(theta)
     np.testing.assert_allclose(got, expected, rtol=1e-10, atol=1e-10)
+
+
+@pytest.mark.parametrize(
+    "eps0_prior", ["regularised-horseshoe", "marginalised-indicator"]
+)
+def test_eps0_prior_variant_matches_the_reference(eps0_prior: str) -> None:
+    data = small_data()
+    theta = theta_for(data, eps0_prior=eps0_prior)
+    expected = reference_logp(theta, data, eps0_prior=eps0_prior)
+    got = rust_model(data, eps0_prior=eps0_prior).logp(theta)
+    np.testing.assert_allclose(got, expected, rtol=1e-10, atol=1e-10)
+
+
+def test_eps0_prior_variants_add_their_auxiliary_coordinates() -> None:
+    data = small_data()
+    base = dim_variant(data)
+    assert dim_variant(data, eps0_prior="regularised-horseshoe") == base + data.k * data.g + 1
+    assert dim_variant(data, eps0_prior="marginalised-indicator") == base + 1
 
 
 def test_ppc_accepts_per_entry_concentration() -> None:
