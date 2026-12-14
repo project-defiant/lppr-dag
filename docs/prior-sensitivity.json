@@ -1,0 +1,1250 @@
+{
+  "designs": {
+    "baseline": {
+      "a": 2,
+      "b": 0,
+      "g": 8,
+      "k": 2,
+      "n": 12,
+      "t": 2
+    },
+    "structural": {
+      "k": 3,
+      "markers": [
+        [
+          true,
+          true,
+          false
+        ],
+        [
+          false,
+          true,
+          false
+        ],
+        [
+          false,
+          false,
+          true
+        ]
+      ],
+      "n": 40,
+      "n_covariate": 1,
+      "n_donor": 2,
+      "n_pert": 2,
+      "t": 3
+    }
+  },
+  "elapsed_seconds": 1440.5,
+  "grid": {
+    "alpha0": [
+      1.0,
+      4.0,
+      10.0
+    ],
+    "eps0_slab": [
+      0.25,
+      0.5,
+      1.0
+    ],
+    "tau_a": [
+      0.5,
+      1.0,
+      2.0
+    ],
+    "tau_delta": [
+      0.25,
+      0.5,
+      1.0
+    ]
+  },
+  "note": "fixed = truth from the model of record, only the inference prior moves (robustness, not SBC); matched = truth prior moves with it (proper SBC per cell)",
+  "rows": [
+    {
+      "block_median_p": {
+        "H0": 0.5177326078221458,
+        "eps0": 0.02155264980575612,
+        "gamma": 0.3345381516340062,
+        "log_phi": 0.6371194071693984,
+        "mu0": 0.8165367975972474,
+        "phi0": 0.40119928658025733,
+        "psi0": 0.46767275174497447,
+        "u_free": 0.30512354420311405
+      },
+      "block_rejected": {
+        "H0": 0,
+        "eps0": 0,
+        "gamma": 0,
+        "log_phi": 0,
+        "mu0": 0,
+        "phi0": 0,
+        "psi0": 0,
+        "u_free": 0
+      },
+      "coverage": {
+        "0.5": 0.5227272727272726,
+        "0.8": 0.806590909090909,
+        "0.95": 0.9206818181818183
+      },
+      "divergences": 33,
+      "failures": [],
+      "hyperprior": "alpha0",
+      "median_p_value": 0.28268821358035046,
+      "mode": "fixed",
+      "model": "baseline",
+      "n_parameters": 44,
+      "posterior": {
+        "eps0_abs_median": 0.028094146355974327,
+        "h0_max_median": 0.7846837653833488,
+        "log_phi_median": 0.6017465988492857,
+        "psi0_abs_median": 0.7634285191794613,
+        "u_max_median": 0.8811621947013548
+      },
+      "prior": {
+        "alpha0": 1.0
+      },
+      "rejected": 0,
+      "simulations": 100,
+      "simulations_completed": 100,
+      "truth_prior": {},
+      "value": 1.0
+    },
+    {
+      "block_median_p": {
+        "H0": 0.022771824858332762,
+        "eps0": 0.029811800563993636,
+        "gamma": 0.5749034238644556,
+        "log_phi": 0.1815566319808966,
+        "mu0": 0.6786857852960748,
+        "phi0": 0.5341462169096916,
+        "psi0": 0.3190045508989947,
+        "u_free": 4.212494789793105e-05
+      },
+      "block_rejected": {
+        "H0": 5,
+        "eps0": 2,
+        "gamma": 0,
+        "log_phi": 0,
+        "mu0": 0,
+        "phi0": 0,
+        "psi0": 0,
+        "u_free": 12
+      },
+      "coverage": {
+        "0.5": 0.46795454545454535,
+        "0.8": 0.7368181818181818,
+        "0.95": 0.8786363636363639
+      },
+      "divergences": 3,
+      "failures": [],
+      "hyperprior": "alpha0",
+      "median_p_value": 0.018798358567973343,
+      "mode": "fixed",
+      "model": "baseline",
+      "n_parameters": 44,
+      "posterior": {
+        "eps0_abs_median": 0.028091470289588992,
+        "h0_max_median": 0.7847864321692744,
+        "log_phi_median": 0.5042181967791594,
+        "psi0_abs_median": 0.7699773932408708,
+        "u_max_median": 0.8032334114560323
+      },
+      "prior": {
+        "alpha0": 4.0
+      },
+      "rejected": 19,
+      "simulations": 100,
+      "simulations_completed": 100,
+      "truth_prior": {},
+      "value": 4.0
+    },
+    {
+      "block_median_p": {
+        "H0": 0.048715976147641296,
+        "eps0": 0.029935503380397605,
+        "gamma": 0.5341462169096916,
+        "log_phi": 0.0805185128187638,
+        "mu0": 0.43727418891386727,
+        "phi0": 0.9558347256002608,
+        "psi0": 0.4512622771424766,
+        "u_free": 2.586619062673853e-16
+      },
+      "block_rejected": {
+        "H0": 2,
+        "eps0": 2,
+        "gamma": 0,
+        "log_phi": 0,
+        "mu0": 0,
+        "phi0": 0,
+        "psi0": 0,
+        "u_free": 12
+      },
+      "coverage": {
+        "0.5": 0.4461363636363636,
+        "0.8": 0.6925,
+        "0.95": 0.8422727272727272
+      },
+      "divergences": 0,
+      "failures": [],
+      "hyperprior": "alpha0",
+      "median_p_value": 0.040108279765939524,
+      "mode": "fixed",
+      "model": "baseline",
+      "n_parameters": 44,
+      "posterior": {
+        "eps0_abs_median": 0.028214496674377063,
+        "h0_max_median": 0.7785171889853035,
+        "log_phi_median": 0.4657576835712566,
+        "psi0_abs_median": 0.7644752364935127,
+        "u_max_median": 0.775520805023621
+      },
+      "prior": {
+        "alpha0": 10.0
+      },
+      "rejected": 16,
+      "simulations": 100,
+      "simulations_completed": 100,
+      "truth_prior": {},
+      "value": 10.0
+    },
+    {
+      "block_median_p": {
+        "H0": 0.5177326078221458,
+        "eps0": 0.02155264980575612,
+        "gamma": 0.3345381516340062,
+        "log_phi": 0.6371194071693984,
+        "mu0": 0.8165367975972474,
+        "phi0": 0.40119928658025733,
+        "psi0": 0.46767275174497447,
+        "u_free": 0.30512354420311405
+      },
+      "block_rejected": {
+        "H0": 0,
+        "eps0": 0,
+        "gamma": 0,
+        "log_phi": 0,
+        "mu0": 0,
+        "phi0": 0,
+        "psi0": 0,
+        "u_free": 0
+      },
+      "coverage": {
+        "0.5": 0.5227272727272726,
+        "0.8": 0.806590909090909,
+        "0.95": 0.9206818181818183
+      },
+      "divergences": 33,
+      "failures": [],
+      "hyperprior": "alpha0",
+      "median_p_value": 0.28268821358035046,
+      "mode": "matched",
+      "model": "baseline",
+      "n_parameters": 44,
+      "posterior": {
+        "eps0_abs_median": 0.028094146355974327,
+        "h0_max_median": 0.7846837653833488,
+        "log_phi_median": 0.6017465988492857,
+        "psi0_abs_median": 0.7634285191794613,
+        "u_max_median": 0.8811621947013548
+      },
+      "prior": {
+        "alpha0": 1.0
+      },
+      "rejected": 0,
+      "simulations": 100,
+      "simulations_completed": 100,
+      "truth_prior": {
+        "alpha0": 1.0
+      },
+      "value": 1.0
+    },
+    {
+      "block_median_p": {
+        "H0": 0.46546144093433583,
+        "eps0": 0.06069691879022701,
+        "gamma": 0.20226768540582546,
+        "log_phi": 0.5544204358728568,
+        "mu0": 0.36691779911275235,
+        "phi0": 0.21330930508341672,
+        "psi0": 0.37584224945180933,
+        "u_free": 0.2257757896912373
+      },
+      "block_rejected": {
+        "H0": 0,
+        "eps0": 3,
+        "gamma": 0,
+        "log_phi": 0,
+        "mu0": 0,
+        "phi0": 0,
+        "psi0": 0,
+        "u_free": 1
+      },
+      "coverage": {
+        "0.5": 0.5002272727272726,
+        "0.8": 0.7822727272727273,
+        "0.95": 0.9152272727272727
+      },
+      "divergences": 0,
+      "failures": [],
+      "hyperprior": "alpha0",
+      "median_p_value": 0.32681082688831015,
+      "mode": "matched",
+      "model": "baseline",
+      "n_parameters": 44,
+      "posterior": {
+        "eps0_abs_median": 0.028118180662734787,
+        "h0_max_median": 0.7735345466318955,
+        "log_phi_median": 0.7893920726189594,
+        "psi0_abs_median": 0.762323164447315,
+        "u_max_median": 0.8076637728660742
+      },
+      "prior": {
+        "alpha0": 4.0
+      },
+      "rejected": 4,
+      "simulations": 100,
+      "simulations_completed": 100,
+      "truth_prior": {
+        "alpha0": 4.0
+      },
+      "value": 4.0
+    },
+    {
+      "block_median_p": {
+        "H0": 0.7095295728452213,
+        "eps0": 0.03883718165425517,
+        "gamma": 0.1916867408469655,
+        "log_phi": 0.9834529512295069,
+        "mu0": 0.5341462169096916,
+        "phi0": 0.7197465748240339,
+        "psi0": 0.4524528240981091,
+        "u_free": 0.3504852123233614
+      },
+      "block_rejected": {
+        "H0": 0,
+        "eps0": 2,
+        "gamma": 0,
+        "log_phi": 0,
+        "mu0": 0,
+        "phi0": 0,
+        "psi0": 0,
+        "u_free": 0
+      },
+      "coverage": {
+        "0.5": 0.49886363636363634,
+        "0.8": 0.791590909090909,
+        "0.95": 0.9199999999999998
+      },
+      "divergences": 0,
+      "failures": [],
+      "hyperprior": "alpha0",
+      "median_p_value": 0.4943916864821225,
+      "mode": "matched",
+      "model": "baseline",
+      "n_parameters": 44,
+      "posterior": {
+        "eps0_abs_median": 0.028100339843800243,
+        "h0_max_median": 0.7619872440874357,
+        "log_phi_median": 0.7527762322539453,
+        "psi0_abs_median": 0.7538100332633669,
+        "u_max_median": 0.7790471983445058
+      },
+      "prior": {
+        "alpha0": 10.0
+      },
+      "rejected": 2,
+      "simulations": 100,
+      "simulations_completed": 100,
+      "truth_prior": {
+        "alpha0": 10.0
+      },
+      "value": 10.0
+    },
+    {
+      "block_median_p": {
+        "H0": 0.3268108268883099,
+        "eps0": 0.08718530656664039,
+        "gamma": 0.5141236202310755,
+        "log_phi": 0.419021166610193,
+        "mu0": 0.1372823531265843,
+        "phi0": 0.6579333062136288,
+        "psi0": 1.2475039773059483e-09,
+        "u_free": 0.2689788456835933
+      },
+      "block_rejected": {
+        "H0": 2,
+        "eps0": 3,
+        "gamma": 0,
+        "log_phi": 0,
+        "mu0": 0,
+        "phi0": 0,
+        "psi0": 4,
+        "u_free": 0
+      },
+      "coverage": {
+        "0.5": 0.47931818181818175,
+        "0.8": 0.7338636363636364,
+        "0.95": 0.8727272727272726
+      },
+      "divergences": 38,
+      "failures": [],
+      "hyperprior": "tau_a",
+      "median_p_value": 0.24952928490634818,
+      "mode": "fixed",
+      "model": "baseline",
+      "n_parameters": 44,
+      "posterior": {
+        "eps0_abs_median": 0.0280793330702638,
+        "h0_max_median": 0.7608113632469947,
+        "log_phi_median": 0.5898316809044,
+        "psi0_abs_median": 0.3889926874479641,
+        "u_max_median": 0.882489298703951
+      },
+      "prior": {
+        "annotation_sd": 0.5
+      },
+      "rejected": 9,
+      "simulations": 100,
+      "simulations_completed": 100,
+      "truth_prior": {},
+      "value": 0.5
+    },
+    {
+      "block_median_p": {
+        "H0": 0.5177326078221458,
+        "eps0": 0.02155264980575612,
+        "gamma": 0.3345381516340062,
+        "log_phi": 0.6371194071693984,
+        "mu0": 0.8165367975972474,
+        "phi0": 0.40119928658025733,
+        "psi0": 0.46767275174497447,
+        "u_free": 0.30512354420311405
+      },
+      "block_rejected": {
+        "H0": 0,
+        "eps0": 0,
+        "gamma": 0,
+        "log_phi": 0,
+        "mu0": 0,
+        "phi0": 0,
+        "psi0": 0,
+        "u_free": 0
+      },
+      "coverage": {
+        "0.5": 0.5227272727272726,
+        "0.8": 0.806590909090909,
+        "0.95": 0.9206818181818183
+      },
+      "divergences": 33,
+      "failures": [],
+      "hyperprior": "tau_a",
+      "median_p_value": 0.28268821358035046,
+      "mode": "fixed",
+      "model": "baseline",
+      "n_parameters": 44,
+      "posterior": {
+        "eps0_abs_median": 0.028094146355974327,
+        "h0_max_median": 0.7846837653833488,
+        "log_phi_median": 0.6017465988492857,
+        "psi0_abs_median": 0.7634285191794613,
+        "u_max_median": 0.8811621947013548
+      },
+      "prior": {
+        "annotation_sd": 1.0
+      },
+      "rejected": 0,
+      "simulations": 100,
+      "simulations_completed": 100,
+      "truth_prior": {},
+      "value": 1.0
+    },
+    {
+      "block_median_p": {
+        "H0": 0.38405854284650487,
+        "eps0": 0.030328113748770695,
+        "gamma": 0.8343082601934075,
+        "log_phi": 0.43727418891386727,
+        "mu0": 0.7597562788720694,
+        "phi0": 0.43727418891386727,
+        "psi0": 3.257986324915791e-08,
+        "u_free": 0.49696229523732405
+      },
+      "block_rejected": {
+        "H0": 2,
+        "eps0": 2,
+        "gamma": 0,
+        "log_phi": 0,
+        "mu0": 0,
+        "phi0": 0,
+        "psi0": 4,
+        "u_free": 0
+      },
+      "coverage": {
+        "0.5": 0.5447727272727273,
+        "0.8": 0.8290909090909092,
+        "0.95": 0.9334090909090907
+      },
+      "divergences": 42,
+      "failures": [],
+      "hyperprior": "tau_a",
+      "median_p_value": 0.3200763513559203,
+      "mode": "fixed",
+      "model": "baseline",
+      "n_parameters": 44,
+      "posterior": {
+        "eps0_abs_median": 0.028190741684147265,
+        "h0_max_median": 0.8120717340222805,
+        "log_phi_median": 0.6384491321956831,
+        "psi0_abs_median": 1.4898569587554684,
+        "u_max_median": 0.8771737222769783
+      },
+      "prior": {
+        "annotation_sd": 2.0
+      },
+      "rejected": 8,
+      "simulations": 100,
+      "simulations_completed": 100,
+      "truth_prior": {},
+      "value": 2.0
+    },
+    {
+      "block_median_p": {
+        "H0": 0.647430539075307,
+        "eps0": 0.02786074359929335,
+        "gamma": 0.8165367975972474,
+        "log_phi": 0.7981390623953615,
+        "mu0": 0.13728235312658446,
+        "phi0": 0.7399182920946539,
+        "psi0": 0.626712316076382,
+        "u_free": 0.32131336794248716
+      },
+      "block_rejected": {
+        "H0": 0,
+        "eps0": 2,
+        "gamma": 0,
+        "log_phi": 0,
+        "mu0": 0,
+        "phi0": 0,
+        "psi0": 0,
+        "u_free": 0
+      },
+      "coverage": {
+        "0.5": 0.5075,
+        "0.8": 0.7840909090909093,
+        "0.95": 0.9145454545454546
+      },
+      "divergences": 10,
+      "failures": [],
+      "hyperprior": "tau_a",
+      "median_p_value": 0.49584731239336205,
+      "mode": "matched",
+      "model": "baseline",
+      "n_parameters": 44,
+      "posterior": {
+        "eps0_abs_median": 0.028138029728956078,
+        "h0_max_median": 0.7536343864025705,
+        "log_phi_median": 0.6459260729273901,
+        "psi0_abs_median": 0.38440268851068154,
+        "u_max_median": 0.8844950799770073
+      },
+      "prior": {
+        "annotation_sd": 0.5
+      },
+      "rejected": 2,
+      "simulations": 100,
+      "simulations_completed": 100,
+      "truth_prior": {
+        "annotation_sd": 0.5
+      },
+      "value": 0.5
+    },
+    {
+      "block_median_p": {
+        "H0": 0.5177326078221458,
+        "eps0": 0.02155264980575612,
+        "gamma": 0.3345381516340062,
+        "log_phi": 0.6371194071693984,
+        "mu0": 0.8165367975972474,
+        "phi0": 0.40119928658025733,
+        "psi0": 0.46767275174497447,
+        "u_free": 0.30512354420311405
+      },
+      "block_rejected": {
+        "H0": 0,
+        "eps0": 0,
+        "gamma": 0,
+        "log_phi": 0,
+        "mu0": 0,
+        "phi0": 0,
+        "psi0": 0,
+        "u_free": 0
+      },
+      "coverage": {
+        "0.5": 0.5227272727272726,
+        "0.8": 0.806590909090909,
+        "0.95": 0.9206818181818183
+      },
+      "divergences": 33,
+      "failures": [],
+      "hyperprior": "tau_a",
+      "median_p_value": 0.28268821358035046,
+      "mode": "matched",
+      "model": "baseline",
+      "n_parameters": 44,
+      "posterior": {
+        "eps0_abs_median": 0.028094146355974327,
+        "h0_max_median": 0.7846837653833488,
+        "log_phi_median": 0.6017465988492857,
+        "psi0_abs_median": 0.7634285191794613,
+        "u_max_median": 0.8811621947013548
+      },
+      "prior": {
+        "annotation_sd": 1.0
+      },
+      "rejected": 0,
+      "simulations": 100,
+      "simulations_completed": 100,
+      "truth_prior": {
+        "annotation_sd": 1.0
+      },
+      "value": 1.0
+    },
+    {
+      "block_median_p": {
+        "H0": 0.8595371234272501,
+        "eps0": 0.026402522406275192,
+        "gamma": 0.14532611574989807,
+        "log_phi": 0.5141236202310755,
+        "mu0": 0.28966749038847917,
+        "phi0": 0.8977625971214902,
+        "psi0": 0.5717913981217266,
+        "u_free": 0.36691779911275235
+      },
+      "block_rejected": {
+        "H0": 0,
+        "eps0": 3,
+        "gamma": 0,
+        "log_phi": 0,
+        "mu0": 0,
+        "phi0": 0,
+        "psi0": 0,
+        "u_free": 0
+      },
+      "coverage": {
+        "0.5": 0.5059090909090909,
+        "0.8": 0.7772727272727273,
+        "0.95": 0.9222727272727272
+      },
+      "divergences": 13,
+      "failures": [],
+      "hyperprior": "tau_a",
+      "median_p_value": 0.41988185629602304,
+      "mode": "matched",
+      "model": "baseline",
+      "n_parameters": 44,
+      "posterior": {
+        "eps0_abs_median": 0.028093751021622402,
+        "h0_max_median": 0.8175628501818759,
+        "log_phi_median": 0.6548450241281011,
+        "psi0_abs_median": 1.5252026460610872,
+        "u_max_median": 0.8820920619764687
+      },
+      "prior": {
+        "annotation_sd": 2.0
+      },
+      "rejected": 3,
+      "simulations": 100,
+      "simulations_completed": 100,
+      "truth_prior": {
+        "annotation_sd": 2.0
+      },
+      "value": 2.0
+    },
+    {
+      "block_median_p": {
+        "H0": 0.14994430765844197,
+        "eps0": 0.038240501139274435,
+        "gamma": 0.26224875459496466,
+        "log_phi": 0.4559371952206618,
+        "mu0": 0.7981390623953615,
+        "phi0": 0.7197465748240341,
+        "psi0": 0.46657239342063417,
+        "u_free": 0.31933198402295826
+      },
+      "block_rejected": {
+        "H0": 0,
+        "eps0": 1,
+        "gamma": 0,
+        "log_phi": 0,
+        "mu0": 0,
+        "phi0": 0,
+        "psi0": 0,
+        "u_free": 0
+      },
+      "coverage": {
+        "0.5": 0.5204545454545455,
+        "0.8": 0.7961363636363636,
+        "0.95": 0.9197727272727271
+      },
+      "divergences": 44,
+      "failures": [],
+      "hyperprior": "eps0_slab",
+      "median_p_value": 0.23680981521773176,
+      "mode": "fixed",
+      "model": "baseline",
+      "n_parameters": 44,
+      "posterior": {
+        "eps0_abs_median": 0.028476254087708267,
+        "h0_max_median": 0.7778258166959088,
+        "log_phi_median": 0.6165574233995945,
+        "psi0_abs_median": 0.7628480999492624,
+        "u_max_median": 0.8813944515230117
+      },
+      "prior": {
+        "eps0_slab": 0.25
+      },
+      "rejected": 1,
+      "simulations": 100,
+      "simulations_completed": 100,
+      "truth_prior": {},
+      "value": 0.25
+    },
+    {
+      "block_median_p": {
+        "H0": 0.5177326078221458,
+        "eps0": 0.02155264980575612,
+        "gamma": 0.3345381516340062,
+        "log_phi": 0.6371194071693984,
+        "mu0": 0.8165367975972474,
+        "phi0": 0.40119928658025733,
+        "psi0": 0.46767275174497447,
+        "u_free": 0.30512354420311405
+      },
+      "block_rejected": {
+        "H0": 0,
+        "eps0": 0,
+        "gamma": 0,
+        "log_phi": 0,
+        "mu0": 0,
+        "phi0": 0,
+        "psi0": 0,
+        "u_free": 0
+      },
+      "coverage": {
+        "0.5": 0.5227272727272726,
+        "0.8": 0.806590909090909,
+        "0.95": 0.9206818181818183
+      },
+      "divergences": 33,
+      "failures": [],
+      "hyperprior": "eps0_slab",
+      "median_p_value": 0.28268821358035046,
+      "mode": "fixed",
+      "model": "baseline",
+      "n_parameters": 44,
+      "posterior": {
+        "eps0_abs_median": 0.028094146355974327,
+        "h0_max_median": 0.7846837653833488,
+        "log_phi_median": 0.6017465988492857,
+        "psi0_abs_median": 0.7634285191794613,
+        "u_max_median": 0.8811621947013548
+      },
+      "prior": {
+        "eps0_slab": 0.5
+      },
+      "rejected": 0,
+      "simulations": 100,
+      "simulations_completed": 100,
+      "truth_prior": {},
+      "value": 0.5
+    },
+    {
+      "block_median_p": {
+        "H0": 0.37537215824206815,
+        "eps0": 0.0789087821769659,
+        "gamma": 0.7597562788720694,
+        "log_phi": 0.20226768540582538,
+        "mu0": 0.2896674903884789,
+        "phi0": 0.8977625971214902,
+        "psi0": 0.37183779022938607,
+        "u_free": 0.2896674903884789
+      },
+      "block_rejected": {
+        "H0": 0,
+        "eps0": 3,
+        "gamma": 0,
+        "log_phi": 0,
+        "mu0": 0,
+        "phi0": 0,
+        "psi0": 0,
+        "u_free": 0
+      },
+      "coverage": {
+        "0.5": 0.5225,
+        "0.8": 0.8002272727272728,
+        "0.95": 0.915909090909091
+      },
+      "divergences": 5,
+      "failures": [],
+      "hyperprior": "eps0_slab",
+      "median_p_value": 0.2896674903884789,
+      "mode": "fixed",
+      "model": "baseline",
+      "n_parameters": 44,
+      "posterior": {
+        "eps0_abs_median": 0.027925448672054487,
+        "h0_max_median": 0.7775528955192423,
+        "log_phi_median": 0.6096929618170259,
+        "psi0_abs_median": 0.7674350312894226,
+        "u_max_median": 0.880067667262168
+      },
+      "prior": {
+        "eps0_slab": 1.0
+      },
+      "rejected": 3,
+      "simulations": 100,
+      "simulations_completed": 100,
+      "truth_prior": {},
+      "value": 1.0
+    },
+    {
+      "block_median_p": {
+        "H0": 0.34300065062768303,
+        "eps0": 0.20252703648867004,
+        "gamma": 0.23680981521773173,
+        "log_phi": 0.1372823531265843,
+        "mu0": 0.4749856866480098,
+        "phi0": 0.7981390623953614,
+        "psi0": 0.43675196900773533,
+        "u_free": 0.16977501926620497
+      },
+      "block_rejected": {
+        "H0": 1,
+        "eps0": 2,
+        "gamma": 0,
+        "log_phi": 0,
+        "mu0": 0,
+        "phi0": 0,
+        "psi0": 0,
+        "u_free": 1
+      },
+      "coverage": {
+        "0.5": 0.5281818181818182,
+        "0.8": 0.8102272727272729,
+        "0.95": 0.9297727272727271
+      },
+      "divergences": 35,
+      "failures": [],
+      "hyperprior": "eps0_slab",
+      "median_p_value": 0.31160465927726205,
+      "mode": "matched",
+      "model": "baseline",
+      "n_parameters": 44,
+      "posterior": {
+        "eps0_abs_median": 0.028432327300245877,
+        "h0_max_median": 0.770555708984012,
+        "log_phi_median": 0.6255137337002241,
+        "psi0_abs_median": 0.7631244971874146,
+        "u_max_median": 0.8789498895057921
+      },
+      "prior": {
+        "eps0_slab": 0.25
+      },
+      "rejected": 4,
+      "simulations": 100,
+      "simulations_completed": 100,
+      "truth_prior": {
+        "eps0_slab": 0.25
+      },
+      "value": 0.25
+    },
+    {
+      "block_median_p": {
+        "H0": 0.5177326078221458,
+        "eps0": 0.02155264980575612,
+        "gamma": 0.3345381516340062,
+        "log_phi": 0.6371194071693984,
+        "mu0": 0.8165367975972474,
+        "phi0": 0.40119928658025733,
+        "psi0": 0.46767275174497447,
+        "u_free": 0.30512354420311405
+      },
+      "block_rejected": {
+        "H0": 0,
+        "eps0": 0,
+        "gamma": 0,
+        "log_phi": 0,
+        "mu0": 0,
+        "phi0": 0,
+        "psi0": 0,
+        "u_free": 0
+      },
+      "coverage": {
+        "0.5": 0.5227272727272726,
+        "0.8": 0.806590909090909,
+        "0.95": 0.9206818181818183
+      },
+      "divergences": 33,
+      "failures": [],
+      "hyperprior": "eps0_slab",
+      "median_p_value": 0.28268821358035046,
+      "mode": "matched",
+      "model": "baseline",
+      "n_parameters": 44,
+      "posterior": {
+        "eps0_abs_median": 0.028094146355974327,
+        "h0_max_median": 0.7846837653833488,
+        "log_phi_median": 0.6017465988492857,
+        "psi0_abs_median": 0.7634285191794613,
+        "u_max_median": 0.8811621947013548
+      },
+      "prior": {
+        "eps0_slab": 0.5
+      },
+      "rejected": 0,
+      "simulations": 100,
+      "simulations_completed": 100,
+      "truth_prior": {
+        "eps0_slab": 0.5
+      },
+      "value": 0.5
+    },
+    {
+      "block_median_p": {
+        "H0": 0.2624964153744356,
+        "eps0": 0.04145828076180365,
+        "gamma": 0.6993125708664082,
+        "log_phi": 0.22482064155775416,
+        "mu0": 0.13728235312658446,
+        "phi0": 0.8165367975972474,
+        "psi0": 0.4857102029117794,
+        "u_free": 0.2684029185199157
+      },
+      "block_rejected": {
+        "H0": 0,
+        "eps0": 2,
+        "gamma": 0,
+        "log_phi": 0,
+        "mu0": 0,
+        "phi0": 0,
+        "psi0": 0,
+        "u_free": 1
+      },
+      "coverage": {
+        "0.5": 0.5197727272727272,
+        "0.8": 0.7888636363636365,
+        "0.95": 0.9086363636363636
+      },
+      "divergences": 28,
+      "failures": [],
+      "hyperprior": "eps0_slab",
+      "median_p_value": 0.22482064155775416,
+      "mode": "matched",
+      "model": "baseline",
+      "n_parameters": 44,
+      "posterior": {
+        "eps0_abs_median": 0.027799512883321567,
+        "h0_max_median": 0.7735340779262524,
+        "log_phi_median": 0.6352674461733204,
+        "psi0_abs_median": 0.7626736343200639,
+        "u_max_median": 0.8798904771241591
+      },
+      "prior": {
+        "eps0_slab": 1.0
+      },
+      "rejected": 3,
+      "simulations": 100,
+      "simulations_completed": 100,
+      "truth_prior": {
+        "eps0_slab": 1.0
+      },
+      "value": 1.0
+    },
+    {
+      "block_median_p": {
+        "delta": 0.10760319097788748,
+        "gamma": 0.6371194071693984,
+        "log_alpha0": 0.4749856866480099,
+        "log_tau_d": 1.206010026873461e-10,
+        "mu0": 0.36691779911275235,
+        "zeta": 0.22482064155775427
+      },
+      "block_rejected": {
+        "delta": 2,
+        "gamma": 0,
+        "log_alpha0": 0,
+        "log_tau_d": 1,
+        "mu0": 0,
+        "zeta": 0
+      },
+      "coverage": {
+        "0.5": 0.4679166666666667,
+        "0.8": 0.75,
+        "0.95": 0.92
+      },
+      "divergences": 300,
+      "failures": [],
+      "hyperprior": "tau_delta",
+      "median_p_value": 0.28318728550343747,
+      "mode": "fixed",
+      "model": "structural",
+      "n_parameters": 24,
+      "posterior": {
+        "alpha0_median": 23.007528225806432,
+        "delta_abs_median": 0.27212107629140225,
+        "label_switch_share": 0.03166666666666667,
+        "tau_d_median": 0.3343787489467233
+      },
+      "prior": {
+        "tau_d_scale": 0.25
+      },
+      "rejected": 3,
+      "simulations": 100,
+      "simulations_completed": 100,
+      "truth_prior": {},
+      "value": 0.25
+    },
+    {
+      "block_median_p": {
+        "delta": 0.3213133679424871,
+        "gamma": 0.3379741592315095,
+        "log_alpha0": 0.1025256802140477,
+        "log_tau_d": 0.9114125268316792,
+        "mu0": 0.7791877161648363,
+        "zeta": 0.27570893677222197
+      },
+      "block_rejected": {
+        "delta": 0,
+        "gamma": 0,
+        "log_alpha0": 0,
+        "log_tau_d": 0,
+        "mu0": 0,
+        "zeta": 0
+      },
+      "coverage": {
+        "0.5": 0.4991666666666667,
+        "0.8": 0.7912500000000001,
+        "0.95": 0.9525
+      },
+      "divergences": 52,
+      "failures": [],
+      "hyperprior": "tau_delta",
+      "median_p_value": 0.3213133679424871,
+      "mode": "fixed",
+      "model": "structural",
+      "n_parameters": 24,
+      "posterior": {
+        "alpha0_median": 23.55899698727612,
+        "delta_abs_median": 0.31591955188268145,
+        "label_switch_share": 0.03333333333333334,
+        "tau_d_median": 0.41025344732807045
+      },
+      "prior": {
+        "tau_d_scale": 0.5
+      },
+      "rejected": 0,
+      "simulations": 100,
+      "simulations_completed": 100,
+      "truth_prior": {},
+      "value": 0.5
+    },
+    {
+      "block_median_p": {
+        "delta": 0.4561299377809386,
+        "gamma": 0.30927172870548064,
+        "log_alpha0": 0.24928389397664918,
+        "log_tau_d": 0.2896674903884789,
+        "mu0": 0.5955485072842059,
+        "zeta": 0.14532611574989807
+      },
+      "block_rejected": {
+        "delta": 0,
+        "gamma": 0,
+        "log_alpha0": 0,
+        "log_tau_d": 0,
+        "mu0": 0,
+        "zeta": 0
+      },
+      "coverage": {
+        "0.5": 0.5283333333333333,
+        "0.8": 0.8166666666666668,
+        "0.95": 0.9570833333333333
+      },
+      "divergences": 6,
+      "failures": [],
+      "hyperprior": "tau_delta",
+      "median_p_value": 0.31908350214261383,
+      "mode": "fixed",
+      "model": "structural",
+      "n_parameters": 24,
+      "posterior": {
+        "alpha0_median": 23.77508963056678,
+        "delta_abs_median": 0.3339308764924489,
+        "label_switch_share": 0.03666666666666667,
+        "tau_d_median": 0.44929381242062044
+      },
+      "prior": {
+        "tau_d_scale": 1.0
+      },
+      "rejected": 0,
+      "simulations": 100,
+      "simulations_completed": 100,
+      "truth_prior": {},
+      "value": 1.0
+    },
+    {
+      "block_median_p": {
+        "delta": 0.23680981521773176,
+        "gamma": 0.2845927422592889,
+        "log_alpha0": 0.1537633377955646,
+        "log_tau_d": 0.6786857852960748,
+        "mu0": 0.6993125708664081,
+        "zeta": 0.04567457441182016
+      },
+      "block_rejected": {
+        "delta": 0,
+        "gamma": 0,
+        "log_alpha0": 0,
+        "log_tau_d": 0,
+        "mu0": 0,
+        "zeta": 0
+      },
+      "coverage": {
+        "0.5": 0.4937499999999999,
+        "0.8": 0.79,
+        "0.95": 0.9487500000000001
+      },
+      "divergences": 10,
+      "failures": [],
+      "hyperprior": "tau_delta",
+      "median_p_value": 0.23680981521773176,
+      "mode": "matched",
+      "model": "structural",
+      "n_parameters": 24,
+      "posterior": {
+        "alpha0_median": 22.175738724925644,
+        "delta_abs_median": 0.1329801532248148,
+        "label_switch_share": 0.052500000000000005,
+        "tau_d_median": 0.17279898398397042
+      },
+      "prior": {
+        "tau_d_scale": 0.25
+      },
+      "rejected": 0,
+      "simulations": 100,
+      "simulations_completed": 100,
+      "truth_prior": {
+        "tau_d_scale": 0.25
+      },
+      "value": 0.25
+    },
+    {
+      "block_median_p": {
+        "delta": 0.3213133679424871,
+        "gamma": 0.3379741592315095,
+        "log_alpha0": 0.1025256802140477,
+        "log_tau_d": 0.9114125268316792,
+        "mu0": 0.7791877161648363,
+        "zeta": 0.27570893677222197
+      },
+      "block_rejected": {
+        "delta": 0,
+        "gamma": 0,
+        "log_alpha0": 0,
+        "log_tau_d": 0,
+        "mu0": 0,
+        "zeta": 0
+      },
+      "coverage": {
+        "0.5": 0.4991666666666667,
+        "0.8": 0.7912500000000001,
+        "0.95": 0.9525
+      },
+      "divergences": 52,
+      "failures": [],
+      "hyperprior": "tau_delta",
+      "median_p_value": 0.3213133679424871,
+      "mode": "matched",
+      "model": "structural",
+      "n_parameters": 24,
+      "posterior": {
+        "alpha0_median": 23.55899698727612,
+        "delta_abs_median": 0.31591955188268145,
+        "label_switch_share": 0.03333333333333334,
+        "tau_d_median": 0.41025344732807045
+      },
+      "prior": {
+        "tau_d_scale": 0.5
+      },
+      "rejected": 0,
+      "simulations": 100,
+      "simulations_completed": 100,
+      "truth_prior": {
+        "tau_d_scale": 0.5
+      },
+      "value": 0.5
+    },
+    {
+      "block_median_p": {
+        "delta": 0.40162613380314904,
+        "gamma": 0.5675854574978396,
+        "log_alpha0": 0.42419318589785576,
+        "log_tau_d": 0.7916230919168888,
+        "mu0": 0.42419318589785576,
+        "zeta": 0.4621160133344343
+      },
+      "block_rejected": {
+        "delta": 1,
+        "gamma": 0,
+        "log_alpha0": 0,
+        "log_tau_d": 0,
+        "mu0": 0,
+        "zeta": 0
+      },
+      "coverage": {
+        "0.5": 0.5008503401360545,
+        "0.8": 0.7844387755102041,
+        "0.95": 0.9421768707482995
+      },
+      "divergences": 2,
+      "failures": [
+        "ValueError: invalid value: y[10] must be finite and strictly positive for a Dirichlet likelihood, got 0",
+        "ValueError: invalid value: y[26] must be finite and strictly positive for a Dirichlet likelihood, got 0"
+      ],
+      "hyperprior": "tau_delta",
+      "median_p_value": 0.443154599616145,
+      "mode": "matched",
+      "model": "structural",
+      "n_parameters": 24,
+      "posterior": {
+        "alpha0_median": 23.218215601092936,
+        "delta_abs_median": 0.5475280560947152,
+        "label_switch_share": 0.028333333333333335,
+        "tau_d_median": 0.7234033102407323
+      },
+      "prior": {
+        "tau_d_scale": 1.0
+      },
+      "rejected": 1,
+      "simulations": 98,
+      "simulations_completed": 98,
+      "truth_prior": {
+        "tau_d_scale": 1.0
+      },
+      "value": 1.0
+    }
+  ],
+  "settings": {
+    "chains": 2,
+    "draws": 300,
+    "jobs": 16,
+    "maxdepth": 8,
+    "modes": [
+      "fixed",
+      "matched"
+    ],
+    "seed": 0,
+    "sims": 100,
+    "target_accept": 0.9,
+    "warmup": 500
+  }
+}

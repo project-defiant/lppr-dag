@@ -20,7 +20,12 @@ from scipy.special import gammaln  # type: ignore[import-untyped]
 
 @dataclass(frozen=True)
 class Prior:
-    """Prior hyper-parameters, matching ``dag_core::BaselinePrior``."""
+    """Prior hyper-parameters, matching ``dag_core::BaselinePrior``.
+
+    ``annotation_sd`` is the slab sd of the annotation weights; it belongs to
+    the annotation term in Rust and is carried here so the reference density
+    and the prior draw use the same scale.
+    """
 
     alpha0: float = 1.0
     mu0_sd: float = 1.0
@@ -32,6 +37,7 @@ class Prior:
     eps0_slab: float = 0.5
     log_phi_mean: float = float(np.log(2.0))
     log_phi_sd: float = 1.0
+    annotation_sd: float = 1.0
 
 
 @dataclass
@@ -355,7 +361,7 @@ def reference_logp(
     # Priors on the loading structure.
     lp += float(normal_logp(phi0, prior.phi0_sd).sum())
     if data.a:
-        lp += float(normal_logp(params["psi0"], 1.0).sum())
+        lp += float(normal_logp(params["psi0"], prior.annotation_sd).sum())
     lp += float(
         spike_slab_logp(
             expand_eps0(params["eps0"], k),
@@ -424,7 +430,7 @@ def numpyro_model(data: ControlData, prior: Prior | None = None) -> None:
     )
     if a:
         psi0 = numpyro.sample(
-            "psi0", dist.Normal(0.0, 1.0).expand([k, a]).to_event(2)
+            "psi0", dist.Normal(0.0, prior.annotation_sd).expand([k, a]).to_event(2)
         )
     if k > 1:
         eps0_free = numpyro.sample(
@@ -575,7 +581,7 @@ def sample_prior_params(
         "zeta": zeta,
         "mu0": mu0[: k - 1],
         "phi0": phi0[: k - 1],
-        "psi0": rng.normal(0.0, 1.0, (k, a)),
+        "psi0": rng.normal(0.0, prior.annotation_sd, (k, a)),
         "eps0": eps0,
         "log_phi": np.array(rng.normal(prior.log_phi_mean, prior.log_phi_sd)),
     }

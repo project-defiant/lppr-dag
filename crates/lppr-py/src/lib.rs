@@ -10,7 +10,9 @@ use lppr_core::novel::{
     NovelState as CoreState,
 };
 use lppr_core::sampler::SampleSettings;
-use lppr_core::structural::{MapSettings, StructuralData, StructuralModel, StructuralParams};
+use lppr_core::structural::{
+    MapSettings, StructuralData, StructuralModel, StructuralParams, StructuralPrior,
+};
 use numpy::{
     IntoPyArray, PyArray1, PyArray2, PyReadonlyArray1, PyReadonlyArray2, PyUntypedArrayMethods,
     ndarray::Array2,
@@ -127,6 +129,70 @@ fn params_to_dict<'py>(py: Python<'py>, params: &StructuralParams) -> Bound<'py,
     dict
 }
 
+/// Build the structural prior from an optional dictionary.
+///
+/// Every hyper-parameter of the structural target is a runtime value.
+/// Missing keys keep their default and unknown keys are an error, so a
+/// typo cannot silently leave a default in place:
+///
+/// | key | meaning | default |
+/// | --- | --- | --- |
+/// | `tau_mu0` | sd of the Normal prior on the programme intercepts `mu0` | 1.0 |
+/// | `tau_gamma` | sd of the Normal prior on the marker-masked cell-type effects `gamma` | 0.5 |
+/// | `tau_zeta` | sd of the Normal prior on the batch effects `zeta` | 0.5 |
+/// | `tau_d_scale` | scale of the half-Normal prior on the donor-heterogeneity scale `tau_d` (`tau_delta`) | 0.5 |
+/// | `log_alpha0_mean` | mean of the Normal prior on `log alpha0` | ln 20 |
+/// | `log_alpha0_sd` | sd of the Normal prior on `log alpha0` | 1.0 |
+fn structural_prior(dict: Option<&Bound<'_, PyDict>>) -> PyResult<StructuralPrior> {
+    let mut prior = StructuralPrior::default();
+    let Some(dict) = dict else {
+        return Ok(prior);
+    };
+    for (key, value) in dict.iter() {
+        let key: String = key.extract()?;
+        let value: f64 = value.extract()?;
+        match key.as_str() {
+            "tau_mu0" => prior.tau_mu0 = value,
+            "tau_gamma" => prior.tau_gamma = value,
+            "tau_zeta" => prior.tau_zeta = value,
+            "tau_d_scale" => prior.tau_d_scale = value,
+            "log_alpha0_mean" => prior.log_alpha0_mean = value,
+            "log_alpha0_sd" => prior.log_alpha0_sd = value,
+            other => {
+                return Err(PyValueError::new_err(format!(
+                    "unknown prior hyper-parameter '{other}'"
+                )));
+            }
+        }
+    }
+    prior
+        .validate()
+        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+    Ok(prior)
+}
+
+/// Every structural hyperprior with its default value.
+///
+/// With `overrides`, the dictionary is validated and the resolved prior is
+/// returned: unknown names and values outside their domain raise.
+#[pyfunction]
+#[pyo3(signature = (overrides=None))]
+fn structural_prior_defaults<'py>(
+    py: Python<'py>,
+    overrides: Option<&Bound<'_, PyDict>>,
+) -> PyResult<Bound<'py, PyDict>> {
+    let prior = structural_prior(overrides)?;
+    let dict = PyDict::new(py);
+    dict.set_item("tau_mu0", prior.tau_mu0).unwrap();
+    dict.set_item("tau_gamma", prior.tau_gamma).unwrap();
+    dict.set_item("tau_zeta", prior.tau_zeta).unwrap();
+    dict.set_item("tau_d_scale", prior.tau_d_scale).unwrap();
+    dict.set_item("log_alpha0_mean", prior.log_alpha0_mean)
+        .unwrap();
+    dict.set_item("log_alpha0_sd", prior.log_alpha0_sd).unwrap();
+    Ok(dict)
+}
+
 /// Number of free parameters of the structural model.
 #[pyfunction]
 fn param_dim(data: &Bound<'_, PyDict>) -> PyResult<usize> {
@@ -159,11 +225,19 @@ fn identifiability_report<'py>(
 }
 
 /// Joint log density and gradient of the structural model.
+///
+/// `prior` is the optional structural-prior dictionary documented at
+/// [`structural_prior`]; omitted keys keep their default.
 #[pyfunction]
-fn logp_grad(data: &Bound<'_, PyDict>, params: &Bound<'_, PyDict>) -> PyResult<(f64, Vec<f64>)> {
+#[pyo3(signature = (data, params, prior=None))]
+fn logp_grad(
+    data: &Bound<'_, PyDict>,
+    params: &Bound<'_, PyDict>,
+    prior: Option<&Bound<'_, PyDict>>,
+) -> PyResult<(f64, Vec<f64>)> {
     let data = data_from_dict(data)?;
     let params = params_from_dict(params, &data)?;
-    let model = StructuralModel::new(data);
+    let model = StructuralModel::new(data).with_prior(structural_prior(prior)?);
     Ok(model.logp_grad(&params))
 }
 
@@ -192,18 +266,22 @@ fn unpack<'py>(
 }
 
 /// Maximum a posteriori fit; returns the parameters and the log density.
+///
+/// `prior` is the optional structural-prior dictionary documented at
+/// [`structural_prior`].
 #[pyfunction]
-#[pyo3(signature = (data, init, steps=2000, learning_rate=0.05))]
+#[pyo3(signature = (data, init, steps=2000, learning_rate=0.05, prior=None))]
 fn map_fit<'py>(
     py: Python<'py>,
     data: &Bound<'_, PyDict>,
     init: &Bound<'_, PyDict>,
     steps: usize,
     learning_rate: f64,
+    prior: Option<&Bound<'_, PyDict>>,
 ) -> PyResult<Bound<'py, PyDict>> {
     let data = data_from_dict(data)?;
     let init = params_from_dict(init, &data)?;
-    let model = StructuralModel::new(data);
+    let model = StructuralModel::new(data).with_prior(structural_prior(prior)?);
     let out = model
         .map_fit(
             &init,
@@ -220,8 +298,12 @@ fn map_fit<'py>(
 }
 
 /// Draw from the structural posterior with NUTS.
+///
+/// `prior` is the optional structural-prior dictionary documented at
+/// [`structural_prior`].
 #[pyfunction]
-#[pyo3(signature = (data, init, draws=100, warmup=100, seed=0, target_accept=0.8))]
+#[pyo3(signature = (data, init, draws=100, warmup=100, seed=0, target_accept=0.8, prior=None))]
+#[allow(clippy::too_many_arguments)]
 fn sample<'py>(
     py: Python<'py>,
     data: &Bound<'_, PyDict>,
@@ -230,10 +312,11 @@ fn sample<'py>(
     warmup: usize,
     seed: u64,
     target_accept: f64,
+    prior: Option<&Bound<'_, PyDict>>,
 ) -> PyResult<Bound<'py, PyDict>> {
     let data = data_from_dict(data)?;
     let init = params_from_dict(init, &data)?;
-    let model = StructuralModel::new(data);
+    let model = StructuralModel::new(data).with_prior(structural_prior(prior)?);
     let settings = SampleSettings {
         draws,
         warmup,
@@ -280,6 +363,41 @@ fn sample<'py>(
     dict.set_item("divergences", out.divergences)?;
     dict.set_item("step_size", out.step_size)?;
     Ok(dict)
+}
+
+/// Draw a parameter set from the structural prior.
+///
+/// `prior` is the optional structural-prior dictionary documented at
+/// [`structural_prior`]; `tau_d` is drawn half-Normal at `tau_d_scale` and
+/// `log alpha0` Normal at `log_alpha0_mean` / `log_alpha0_sd`.
+#[pyfunction]
+#[pyo3(signature = (data, seed, prior=None))]
+fn sample_prior<'py>(
+    py: Python<'py>,
+    data: &Bound<'_, PyDict>,
+    seed: u64,
+    prior: Option<&Bound<'_, PyDict>>,
+) -> PyResult<Bound<'py, PyDict>> {
+    let data = data_from_dict(data)?;
+    let model = StructuralModel::new(data).with_prior(structural_prior(prior)?);
+    Ok(params_to_dict(py, &model.sample_prior(seed)))
+}
+
+/// Draw usage compositions from the Dirichlet likelihood at `params`.
+#[pyfunction]
+fn simulate_usage<'py>(
+    py: Python<'py>,
+    data: &Bound<'_, PyDict>,
+    params: &Bound<'_, PyDict>,
+    seed: u64,
+) -> PyResult<Bound<'py, PyArray2<f64>>> {
+    let data = data_from_dict(data)?;
+    let params = params_from_dict(params, &data)?;
+    let model = StructuralModel::new(data);
+    let usage = model.simulate_usage(&params, seed);
+    let array = Array2::from_shape_vec((model.data().n, model.data().k), usage)
+        .map_err(|e| PyValueError::new_err(e.to_string()))?;
+    Ok(array.into_pyarray(py))
 }
 
 fn to_py_err(err: NovelError) -> PyErr {
@@ -558,6 +676,9 @@ fn _core(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(unpack, module)?)?;
     module.add_function(wrap_pyfunction!(map_fit, module)?)?;
     module.add_function(wrap_pyfunction!(sample, module)?)?;
+    module.add_function(wrap_pyfunction!(sample_prior, module)?)?;
+    module.add_function(wrap_pyfunction!(simulate_usage, module)?)?;
+    module.add_function(wrap_pyfunction!(structural_prior_defaults, module)?)?;
     module.add_class::<NovelState>()?;
     module.add_class::<NovelGradient>()?;
     module.add_class::<NovelModel>()?;
@@ -600,6 +721,23 @@ fn _core(module: &Bound<'_, PyModule>) -> PyResult<()> {
 
     #[pymethods]
     impl PyBaselineModel {
+        /// Create the baseline programme model.
+        ///
+        /// Every hyperprior of the target is a runtime keyword with a
+        /// documented default:
+        ///
+        /// | keyword | prior | default |
+        /// | --- | --- | --- |
+        /// | `alpha0` | Dirichlet concentration of `U` | 1.0 |
+        /// | `eps0_pi`, `eps0_spike`, `eps0_slab` | spike-and-slab mixture on `eps0` | 0.1, 0.05, 0.5 |
+        /// | `annotation_sd` | sd of the Normal prior on `psi0` (`tau_a`) | 1.0 |
+        /// | `mu0_sd`, `gamma_sd`, `zeta_sd`, `phi0_sd` | Normal prior sds of the usage effects | 1.0 |
+        /// | `log_phi_mean`, `log_phi_sd` | Normal prior on `log phi` | ln 2, 1.0 |
+        /// | `h0_pi`, `h0_spike`, `h0_slab` | Bernoulli prior of the hard `H0` mask | 0.5, 0.01, 0.25 |
+        /// | `phi_programme_sd` | prior sd of the per-programme dispersion contrasts | 0.5 |
+        ///
+        /// `link`, `dispersion`, `fixed_u` and `h0_mask` are geometry options
+        /// with `softmax`, `scalar`, `None` and `None` as defaults.
         #[new]
         #[allow(clippy::too_many_arguments)]
         #[pyo3(signature = (

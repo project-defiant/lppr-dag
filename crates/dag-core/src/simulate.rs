@@ -94,7 +94,7 @@ impl<A: AnnotationTerm> BaselineModel<A> {
             theta[layout.phi0 + j] = phi0[j];
         }
         for i in 0..k * a {
-            theta[layout.psi0 + i] = normal(&mut rng, 1.0);
+            theta[layout.psi0 + i] = normal(&mut rng, self.annotation().prior_sd());
         }
 
         let mut eps0 = vec![0.0; k * g];

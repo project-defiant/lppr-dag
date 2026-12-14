@@ -28,7 +28,7 @@ over the design of `StructuralData`. Evidence is the Rust suite
 | 4 PPC | NOT RUN | There is no observed data set in this stage (data stays out of git), and a plug-in PPC on data simulated from the model would only restate step 2. |
 | 5 diagnostics | PARTIAL | `nuts_returns_finite_draws_with_diagnostics`: one chain, 30 kept draws (30 warmup), seed 1, initialised at the MAP: 0 divergences, step size 0.297. R-hat and ESS need independent chains and are not reported. |
 | 6 exact LOO / LODO | NOT RUN | This stage adds no competing model and the validation design has no held-out group; there is nothing to compare by elpd. |
-| 7 prior sensitivity | PASS | `marker_effect_signs_survive_a_prior_scale_grid`: with `tau_gamma` at 0.25 and 1.0, at least three quarters of the planted marker effects keep their sign and match the truth. |
+| 7 prior sensitivity | PASS | `marker_effect_signs_survive_a_prior_scale_grid`: with `tau_gamma` at 0.25 and 1.0, at least three quarters of the planted marker effects keep their sign and match the truth. The posterior-level sweep of `tau_delta` is in `docs/prior-sensitivity.json` (last section). |
 
 Outcome: **accepted with concerns** - steps 1, 2 and 7 pass, step 5 is partial
 (single chain), and steps 3, 4 and 6 are NOT RUN with their reasons. The
@@ -51,7 +51,7 @@ programme stage. The canonical step list and the table live in
 | PPC | done | `docs/calibration.json` | Per-block composition ILR mean / dispersion, zero fraction and activity on the Kang panel: all four blocks reject at p < 0.05. |
 | Diagnostics | done | `docs/calibration.json` | 4 chains x 600 draws after 1,000 warm-up on the Kang panel: 469 divergences. Rank-normalised R-hat < 1.01 and bulk/tail ESS > 400 fail for U, u_free, gamma, mu0 and phi0. |
 | Exact LOO | partial | `scripts/run_loo.py`, `docs/loo.json` | Exact leave-one-cell-out on the synthetic panel (one refit per cell, latent U integrated by Monte Carlo) and PSIS-LOO with Pareto-k on the Kang panel; exact LOO on the real panel is deferred because it needs one refit per held-out cell. |
-| Prior sensitivity | done | `docs/bayesian-workflow.json` | Two slab scales compared by the cosine of the H0 posterior mean. |
+| Prior sensitivity | done | `docs/prior-sensitivity.json` | Posterior-level sweep of `alpha0`, `tau_a`, the `eps0` slab and `tau_delta`: one hyperprior at a time, the same data refitted under every value, in a fixed-truth and a matched-SBC mode - see "Posterior-level prior sensitivity" below. |
 
 ## Geometry fixes
 
@@ -370,3 +370,105 @@ The recorded verdict is therefore: the calibration round is complete and the
 baseline model does not pass it. The affected blocks are not presented as
 calibrated results.
 
+
+## Posterior-level prior sensitivity (2026-12-14)
+
+Every hyperprior of the two NUTS targets is a runtime value (the PyO3 surface
+documents each with its meaning and default; `docs/decisions.md` records the
+design), so step 7 now runs at the posterior level instead of on a MAP or
+slab-scale proxy: one hyperprior at a time is moved over a documented grid
+and the same simulated data are refitted under every value. The record is
+`docs/prior-sensitivity.json`, written by
+
+```bash
+uv run python scripts/run_prior_sensitivity.py --sims 100 --chains 2 \
+    --draws 300 --warmup 500 --jobs 16
+```
+
+- baseline model: 12 cells, 8 genes, 2 programmes, 2 cell types,
+  2 annotation terms; 100 simulations, 2 chains x 300 draws after 500
+  warm-up, `maxdepth = 8`, `target_accept = 0.9`;
+- structural model: 40 cells, 3 programmes, 3 cell types, 2 donors,
+  2 perturbations, 1 batch covariate; same budget.
+
+`fixed` draws every truth from the model of record, so every cell of a
+hyperprior sees the same simulated data and only the inference prior moves; it
+is a robustness comparison, not a proper SBC. `matched` moves the truth prior
+with the inference prior, so each cell is a proper SBC at that value.
+*Rejected* is the number of coordinates whose 10-bin rank histogram fails the
+chi-square at `p < 0.01`; *median p* is the median over the same coordinates,
+reported next to the count because 100 simulations have less power than the
+400-simulation main run (the `eps0` U-shape has `p ~ 1e-8` at 400 and
+`p ~ 0.08` at 100, so a zero count does not mean calibrated); *coverage* is
+the mean central 95% interval; the last column is the median of the
+hyperprior's key posterior summary.
+
+| Hyperprior | Value | Model | Mode | Rejected / params | Median p | 95% coverage | Posterior median |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| alpha0 | 1 | baseline | fixed | 0 / 44 | 0.283 | 0.921 | u_max_median = 0.881 |
+| alpha0 | 4 | baseline | fixed | 19 / 44 | 0.0188 | 0.879 | u_max_median = 0.803 |
+| alpha0 | 10 | baseline | fixed | 16 / 44 | 0.0401 | 0.842 | u_max_median = 0.776 |
+| alpha0 | 1 | baseline | matched | 0 / 44 | 0.283 | 0.921 | u_max_median = 0.881 |
+| alpha0 | 4 | baseline | matched | 4 / 44 | 0.327 | 0.915 | u_max_median = 0.808 |
+| alpha0 | 10 | baseline | matched | 2 / 44 | 0.494 | 0.920 | u_max_median = 0.779 |
+| tau_a | 0.5 | baseline | fixed | 9 / 44 | 0.25 | 0.873 | psi0_abs_median = 0.389 |
+| tau_a | 1 | baseline | fixed | 0 / 44 | 0.283 | 0.921 | psi0_abs_median = 0.763 |
+| tau_a | 2 | baseline | fixed | 8 / 44 | 0.32 | 0.933 | psi0_abs_median = 1.49 |
+| tau_a | 0.5 | baseline | matched | 2 / 44 | 0.496 | 0.915 | psi0_abs_median = 0.384 |
+| tau_a | 1 | baseline | matched | 0 / 44 | 0.283 | 0.921 | psi0_abs_median = 0.763 |
+| tau_a | 2 | baseline | matched | 3 / 44 | 0.42 | 0.922 | psi0_abs_median = 1.53 |
+| eps0_slab | 0.25 | baseline | fixed | 1 / 44 | 0.237 | 0.920 | eps0_abs_median = 0.0285 |
+| eps0_slab | 0.5 | baseline | fixed | 0 / 44 | 0.283 | 0.921 | eps0_abs_median = 0.0281 |
+| eps0_slab | 1 | baseline | fixed | 3 / 44 | 0.29 | 0.916 | eps0_abs_median = 0.0279 |
+| eps0_slab | 0.25 | baseline | matched | 4 / 44 | 0.312 | 0.930 | eps0_abs_median = 0.0284 |
+| eps0_slab | 0.5 | baseline | matched | 0 / 44 | 0.283 | 0.921 | eps0_abs_median = 0.0281 |
+| eps0_slab | 1 | baseline | matched | 3 / 44 | 0.225 | 0.909 | eps0_abs_median = 0.0278 |
+| tau_delta | 0.25 | structural | fixed | 3 / 24 | 0.283 | 0.920 | tau_d_median = 0.334 |
+| tau_delta | 0.5 | structural | fixed | 0 / 24 | 0.321 | 0.953 | tau_d_median = 0.41 |
+| tau_delta | 1 | structural | fixed | 0 / 24 | 0.319 | 0.957 | tau_d_median = 0.449 |
+| tau_delta | 0.25 | structural | matched | 0 / 24 | 0.237 | 0.949 | tau_d_median = 0.173 |
+| tau_delta | 0.5 | structural | matched | 0 / 24 | 0.321 | 0.953 | tau_d_median = 0.41 |
+| tau_delta | 1 | structural | matched | 1 / 24 | 0.443 | 0.942 | tau_d_median = 0.723 |
+
+Reading (block median p-values are in the JSON):
+
+- **`alpha0` materially changes the calibration verdict, for the worse.**
+  Against model-of-record truths, rejections go 0 -> 19 -> 16 and 95%
+  coverage 0.921 -> 0.879 -> 0.842 as it is tightened to 4 and 10; the
+  `u_free` block's median p falls 0.31 -> 4e-5 -> 3e-16 and the posterior
+  maximum usage 0.881 -> 0.776. The matched cells stay near nominal (4 and
+  2 rejections), so the improvement there comes from tightening the truth
+  prior with the inference prior, exactly as the 400-simulation record
+  concluded (30 -> 38 -> 38). `alpha0` is not a fix.
+- **`tau_a` moves only `psi0`.** With the truth slab at 1.0, the `psi0`
+  block's median p is 1.2e-9 at 0.5 and 3.3e-8 at 2, while the matched cells
+  keep it uniform (0.63 / 0.47 / 0.57); the other blocks do not move (H0
+  0.33-0.52, eps0 0.02-0.09 over the whole grid). The posterior `|psi0|`
+  median moves 0.389 -> 0.763 -> 1.49, which shows the slab reaches the
+  target - it is simply not a lever on the observed miscalibration.
+- **The `eps0` slab is not the cause of the `eps0` miscalibration.** Its
+  block median p stays low in the same direction at every value
+  (0.038 / 0.022 / 0.079), and the posterior `|eps0|` median is flat
+  (0.0285 / 0.0281 / 0.0279): the slab scale barely moves the posterior, so
+  the U-shaped ranks come from the geometry or the spike, which is what the
+  `eps0` reparameterisation addresses.
+- **`tau_delta` trades a funnel for prior bias.** The structural model is
+  near-nominal at the default (0 rejections, 0.953 coverage). At 0.25,
+  `log_tau_d` is grossly miscalibrated (block median p 1.2e-10) and the
+  divergence count is 300 instead of 52 (0.5) and 6 (1.0): the tight prior
+  creates the funnel. The wider prior improves coverage only by widening
+  intervals, and pulls the `tau_d` posterior median from 0.334 to 0.449 when
+  the truth's is near 0.34.
+- Two of the 600 structural simulations (both in the `tau_delta = 1`
+  matched cell) were discarded: an extreme prior draw underflowed a
+  Dirichlet component to zero, which the data validation rejects. They are
+  listed in the JSON's `failures`, not hidden.
+
+Verdict: **step 7 is done at the posterior level and no hyperprior in the
+grid turns the baseline model into a calibrated one.** `alpha0` is the only
+hyperprior that materially changes the calibration verdict and it changes it
+for the worse; `tau_a` and the `eps0` slab reach the target but leave the
+miscalibration in place, and `tau_delta` shows the structural model is
+already near-nominal at its default. The miscalibration is therefore not a
+prior-scale artefact, which is consistent with the calibration round's
+conclusion that the model, not the harness, is the problem.

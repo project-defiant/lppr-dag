@@ -49,6 +49,92 @@ fn prior_predictive_max_share_is_plausible() {
     assert!(q975 < 0.95, "prior predictive max share 97.5% = {q975}");
 }
 
+fn marker_mask() -> Vec<bool> {
+    vec![true, true, false, false, true, false, false, false, true]
+}
+
+#[test]
+fn structural_prior_draws_respect_the_model_and_its_scales() {
+    let data = common::design(30, 3, 2, 2, 3, marker_mask());
+    let model = StructuralModel::new(data.clone());
+    let draw = model.sample_prior(1);
+    for j in 0..data.k {
+        for t in 0..data.n_cell_type {
+            if !data.marker_mask[j * data.n_cell_type + t] {
+                assert_eq!(draw.gamma[j * data.n_cell_type + t], 0.0);
+            }
+        }
+    }
+    assert_eq!(draw.mu0.len(), data.k);
+    assert_eq!(draw.delta.len(), data.n_group() * data.k);
+    assert_eq!(draw.zeta.len(), data.n_covariate * data.k);
+    assert!(draw.tau_d() > 0.0 && draw.tau_d().is_finite());
+    assert!(draw.alpha0() > 0.0 && draw.alpha0().is_finite());
+}
+
+#[test]
+fn structural_prior_scales_are_runtime() {
+    let data = common::design(30, 3, 2, 2, 3, marker_mask());
+    let median_tau = |scale: f64| {
+        let model = StructuralModel::new(data.clone()).with_prior(StructuralPrior {
+            tau_d_scale: scale,
+            ..StructuralPrior::default()
+        });
+        let mut values: Vec<f64> = (0..400)
+            .map(|seed| model.sample_prior(seed).tau_d())
+            .collect();
+        values.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        values[values.len() / 2]
+    };
+    let tight = median_tau(0.1);
+    let wide = median_tau(1.0);
+    assert!(
+        wide > 3.0 * tight,
+        "tau_d median should follow tau_d_scale: {wide} vs {tight}"
+    );
+}
+
+#[test]
+fn structural_prior_validation_rejects_out_of_domain_values() {
+    assert!(StructuralPrior::default().validate().is_ok());
+    for bad in [
+        StructuralPrior {
+            tau_mu0: 0.0,
+            ..StructuralPrior::default()
+        },
+        StructuralPrior {
+            tau_d_scale: -1.0,
+            ..StructuralPrior::default()
+        },
+        StructuralPrior {
+            log_alpha0_sd: f64::INFINITY,
+            ..StructuralPrior::default()
+        },
+        StructuralPrior {
+            log_alpha0_mean: f64::NAN,
+            ..StructuralPrior::default()
+        },
+    ] {
+        assert!(bad.validate().is_err(), "{bad:?}");
+    }
+}
+
+#[test]
+fn simulated_usage_is_a_reproducible_composition() {
+    let data = common::design(30, 3, 2, 2, 3, marker_mask());
+    let model = StructuralModel::new(data.clone());
+    let truth = model.sample_prior(3);
+    let a = model.simulate_usage(&truth, 11);
+    let b = model.simulate_usage(&truth, 11);
+    let c = model.simulate_usage(&truth, 12);
+    assert_eq!(a, b);
+    assert_ne!(a, c);
+    for row in a.chunks(data.k) {
+        assert!(row.iter().all(|value| *value > 0.0));
+        assert!((row.iter().sum::<f64>() - 1.0).abs() < 1e-12);
+    }
+}
+
 fn marker_truth() -> StructuralParams {
     let data = common::design(
         60,

@@ -77,6 +77,40 @@ def test_numpyro_matches_the_numpy_reference():
     )
 
 
+def test_numpyro_matches_the_reference_for_a_non_unit_annotation_slab():
+    data = control_data()
+    theta = random_theta(data, seed=2)
+    prior = Prior(annotation_sd=0.25)
+    assert numpyro_logp(theta, data, prior) == pytest.approx(
+        reference_logp(theta, data, prior), rel=1e-10, abs=1e-10
+    )
+
+
+def test_annotation_slab_is_a_runtime_prior():
+    from lppr_dag.reference import normal_logp, unpack
+
+    data = control_data()
+    theta = random_theta(data, seed=7)
+    base = reference_logp(theta, data, Prior(annotation_sd=1.0))
+    tight = reference_logp(theta, data, Prior(annotation_sd=0.25))
+    psi0 = unpack(theta, data)["psi0"]
+    expected = np.sum(normal_logp(psi0, 0.25) - normal_logp(psi0, 1.0))
+    assert tight - base == pytest.approx(expected)
+
+
+def test_sample_prior_params_uses_the_annotation_slab():
+    from lppr_dag.reference import sample_prior_params
+
+    data = control_data()
+    values = np.concatenate(
+        [
+            sample_prior_params(data, Prior(annotation_sd=5.0), seed=seed)["psi0"].ravel()
+            for seed in range(200)
+        ]
+    )
+    assert np.std(values) == pytest.approx(5.0, rel=0.1)
+
+
 def test_reference_logp_is_reproducible_from_unpack_pack():
     data = control_data()
     theta = random_theta(data, seed=3)

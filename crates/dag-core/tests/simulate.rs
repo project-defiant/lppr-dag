@@ -158,6 +158,35 @@ fn prior_usage_follows_the_dirichlet_mean() {
 }
 
 #[test]
+fn prior_annotation_weights_follow_the_annotation_slab() {
+    // `psi0` is drawn from the annotation prior's own scale. A hard-coded
+    // unit scale would make the two empirical sds below identical.
+    let draws = 400;
+    let sd = |annotation_sd: f64| {
+        let annotation = DenseAnnotation::new(
+            vec![1.0, 0.0, 0.5, 0.5, 0.0, 1.0, 1.0, 0.0],
+            4,
+            2,
+            annotation_sd,
+        )
+        .unwrap();
+        let model = BaselineModel::new(data(), annotation, BaselinePrior::default()).unwrap();
+        let mut values = Vec::new();
+        for seed in 0..draws {
+            values.extend(model.sample_prior(seed).psi0);
+        }
+        (values.iter().map(|v| v * v).sum::<f64>() / values.len() as f64).sqrt()
+    };
+    let narrow = sd(0.2);
+    let wide = sd(3.0);
+    assert!(
+        (narrow - 0.2).abs() < 0.05,
+        "psi0 sd {narrow}, expected 0.2"
+    );
+    assert!((wide - 3.0).abs() < 0.5, "psi0 sd {wide}, expected 3.0");
+}
+
+#[test]
 fn prior_effects_follow_the_restricted_normal() {
     // The prior is Normal(0, sd^2) on the *expanded* gauge-fixed effects, so
     // the free coordinates are a projection, not independent N(0, sd^2).

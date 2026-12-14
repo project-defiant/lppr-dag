@@ -74,7 +74,7 @@ silently skipped.
 | PPC | **fail** | all four blocks reject at `p < 0.05` on the Kang panel |
 | Diagnostics | **fail** | 4 chains x 600 draws: 469 divergences; R-hat/ESS fail for `U`, `u_free`, `gamma`, `mu0`, `phi0` |
 | Exact LOO | partial | exact LOO only on the synthetic panel; PSIS-LOO on the Kang panel is diagnostic because of Pareto-k |
-| Prior sensitivity | done | two slab scales compared by the cosine of the `H0` posterior mean (`docs/bayesian-workflow.json`) |
+| Prior sensitivity | done | posterior-level sweep of `alpha0`, `tau_a`, the `eps0` slab and `tau_delta` (`docs/prior-sensitivity.json`) |
 
 The calibration round was run with
 
