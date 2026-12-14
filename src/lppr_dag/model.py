@@ -10,6 +10,7 @@ applied in :func:`fit_map`.
 
 from __future__ import annotations
 
+import importlib
 from dataclasses import dataclass, replace
 from typing import Any
 
@@ -18,10 +19,16 @@ from scipy.optimize import minimize, minimize_scalar
 
 
 def core_module() -> Any:
-    """Import the compiled ``lppr_py`` extension."""
-    import lppr_py
+    """Import the compiled extension.
 
-    return lppr_py
+    A normal install exposes it as :mod:`lppr_dag._core`.  The test harness
+    builds the same library as a top-level ``lppr_py`` module, so fall back to
+    that name when the package extension is not importable.
+    """
+    try:
+        return importlib.import_module("lppr_dag._core")
+    except ImportError:
+        return importlib.import_module("lppr_py")
 
 
 @dataclass(frozen=True)

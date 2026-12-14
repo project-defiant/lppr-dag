@@ -1,6 +1,6 @@
 # LPPR-DAG
 
-Full Bayesian data analysis of gene expression in terms of gene-expression
+A staged Bayesian model of gene expression in terms of gene-expression
 programmes (GEPs), with a directed acyclic graph that makes the causal
 assumptions explicit.
 
@@ -12,6 +12,9 @@ Rust core (density/gradient, NUTS via nuts-rs) with Python bindings.
 Reuses the data already prepared for the LPPR proof of concept.
 
 Design: `docs/dag.md`.
+
+Documentation: <https://project-defiant.github.io/lppr-dag/> (source in
+`docs-site/`, built with Zensical).
 
 ## Annotation priors
 
@@ -109,6 +112,7 @@ cargo fmt --check
 Python:
 
 ```bash
+pip install llpr                 # from PyPI
 uv sync
 uv run pytest                     # NumPyro reference and workflow tests
 uv run maturin develop --release   # optional: build the Rust extension
@@ -149,13 +153,13 @@ LPPR_DATA_RAW=/path/to/shared/data/raw uv run python scripts/prepare_controls.py
 
 ## Releasing
 
-`lppr-dag` is published to PyPI by `.github/workflows/release.yml` using
+`llpr` is published to PyPI by `.github/workflows/release.yml` using
 [trusted publishing](https://docs.pypi.org/trusted-publishers/) (OIDC), so no
 PyPI API token is stored in the repository.
 
 ### One-time PyPI setup
 
-1. On PyPI, add a trusted publisher for `lppr-dag` (a pending publisher is
+1. On PyPI, add a trusted publisher for `llpr` (a pending publisher is
    enough before the first upload).
 2. Use these values:
    - owner: `project-defiant`

@@ -638,7 +638,7 @@ wheels = [
 ]
 
 [[package]]
-name = "lppr-dag"
+name = "llpr"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [

@@ -134,7 +134,7 @@ def verify_checksums(root: Path | str, checksum_path: Path | str) -> dict[str, s
 
 
 def _download(url: str, destination: Path) -> None:
-    headers = {"User-Agent": "lppr-dag/0.1 (annotation ingestion)"}
+    headers = {"User-Agent": "llpr/0.1 (annotation ingestion)"}
     request = urllib.request.Request(url, headers=headers)
     with urllib.request.urlopen(request) as response, destination.open("wb") as out:
         shutil.copyfileobj(response, out)

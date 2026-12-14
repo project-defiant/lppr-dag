@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.1.0] - 2026-12-13
 
-First public release of `lppr-dag`, the Python package for the LPPR-DAG model
+First public release of `llpr`, the Python package for the LPPR-DAG model
 of programme-structured gene expression.
 
 ### Added
