@@ -1053,3 +1053,101 @@ header in effect, because `"x"` matches no Ensembl id. All parsers agree.
 
 **Decision.** Keep the header skip. Do not re-investigate this as a
 gene-id misalignment; a length mismatch alone is not evidence of one.
+
+## Runtime hyperpriors and posterior-level sensitivity (issue 17)
+
+Non-obvious choices of the hyperprior round, recorded with the reason and
+the consequence. The sweep record is `docs/prior-sensitivity.json`.
+
+## 1. Every hyperprior is a runtime value of the target
+
+**Context.** The prior constants are what workflow step 7 has to move, but
+the structural NUTS target built its `StructuralPrior` inside
+`StructuralModel::new` from Python, so the binding could not change it.
+
+**Decision.** Every hyperprior of both targets is a keyword of the runtime
+prior struct and of the PyO3 surface, with its meaning and default
+documented in the binding:
+
+| model | name | meaning | default |
+| --- | --- | --- | --- |
+| baseline | `alpha0` | Dirichlet concentration of `U` | 1.0 |
+| baseline | `eps0_pi`, `eps0_spike`, `eps0_slab` | spike-and-slab mixture on `eps0` | 0.1, 0.05, 0.5 |
+| baseline | `annotation_sd` (`tau_a`) | slab sd of the annotation weights `psi0` | 1.0 |
+| baseline | `mu0_sd`, `gamma_sd`, `zeta_sd`, `phi0_sd` | Normal prior sds of the usage effects | 1.0 |
+| baseline | `log_phi_mean`, `log_phi_sd` | Normal prior on `log phi` | ln 2, 1.0 |
+| baseline | `h0_pi`, `h0_spike`, `h0_slab` | hard-`H0` mask prior | 0.5, 0.01, 0.25 |
+| baseline | `phi_programme_sd` | per-programme dispersion contrasts | 0.5 |
+| structural | `tau_mu0` | sd of `mu0` | 1.0 |
+| structural | `tau_gamma` | sd of the marker-anchored `gamma` | 0.5 |
+| structural | `tau_zeta` | sd of the batch effects `zeta` | 0.5 |
+| structural | `tau_d_scale` (`tau_delta`) | half-Normal scale of the donor scale `tau_d` | 0.5 |
+| structural | `log_alpha0_mean`, `log_alpha0_sd` | Normal prior on `log alpha0` | ln 20, 1.0 |
+
+**Why.** A sensitivity cell is only interpretable if exactly one constant
+moves; a typo that silently keeps the default would produce a table row that
+measures nothing.
+
+**Consequence.** The structural prior dictionary is strict - an unknown name
+raises - and `structural_prior_defaults()` resolves and validates a partial
+dictionary, so the Python wrapper validates once at construction and every
+native call gets the full prior.
+
+## 2. `tau_a` is the annotation slab, owned by the annotation term
+
+**Context.** The issue names `tau_a` without defining it. In `docs/dag.md`
+`psi[k, a]` indexes annotation weights by `a`, so `tau_a` is the slab sd of
+`psi0`. That scale already lived on `DenseAnnotation` (it owns the `psi0`
+log density), but the prior draw and the NumPy/NumPyro reference hard-coded
+1.0.
+
+**Decision.** Keep the scale on the annotation term rather than copying it
+into `BaselinePrior`, surface it through `AnnotationTerm::prior_sd`, and add
+`annotation_sd` to the Python `Prior`. `tau_a` is the `annotation_sd`
+keyword.
+
+**Why.** Moving it into `BaselinePrior` would need every `AnnotationTerm`
+call to receive the prior struct; the term is the single owner of both the
+density and its scale, and one owner cannot drift from itself.
+
+**Consequence.** A prior draw, the Rust density, the NumPy reference and the
+NumPyro transcription now use one `annotation_sd` value; before, three of
+the four used 1.0.
+
+## 3. Two truth modes, shared seeds, and what "same data" means
+
+**Context.** A sensitivity cell can either keep the truth prior fixed or
+move it with the inference prior. The previous `alpha0` round showed that
+matched cells conflate the two and that only fixed-truth cells answer "does
+moving the inference prior alone change the calibration".
+
+**Decision.** Run both. `fixed` draws every truth from the model of record,
+so all cells of a sweep see the same simulated data (seed
+`1000 * seed + simulation` is shared) and a moved metric is attributable to
+the inference prior; it is a robustness measure, not a proper SBC. `matched`
+moves the truth prior with the inference prior and is a proper SBC at each
+value. The grid is `alpha0` 1/4/10, `tau_a` 0.5/1/2, `eps0_slab`
+0.25/0.5/1 and `tau_delta` 0.25/0.5/1, each containing the default.
+
+**Why.** Reporting only matched rows would repeat the withdrawn claim that
+`alpha0` is a fix; reporting only fixed rows would not be an SBC.
+
+**Consequence.** The structural donor scale has one dataset per cell in
+matched mode (the data depend on the truth prior), which the table notes;
+the fixed rows are the refits of the same data.
+
+## 4. Metrics and their power
+
+**Decision.** Per cell, record the number of coordinates rejected by the
+chi-square rank-uniformity test at `p < 0.01`, the rejections per block, the
+mean central-interval coverage at 50/80/95%, and the medians of the key
+posterior summaries (maximum usage, `|psi0|`, `|eps0|`, `tau_d`, `alpha0`).
+
+**Why.** A single number hides which block moved: the calibration round's
+miscalibration is block-structured (dome-shaped H0/U/gamma/phi0, U-shaped
+eps0).
+
+**Consequence.** The sweep uses 100 simulations per cell: the rank test has
+power at `p < 0.01` but less than the 400-simulation main run, so a count is
+read as a direction and the existing 400-simulation `alpha0` rows in
+`docs/calibration.json` remain the powered record for that hyperprior.
