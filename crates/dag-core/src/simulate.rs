@@ -39,6 +39,12 @@ fn normal<R: RngExt + ?Sized>(rng: &mut R, sd: f64) -> f64 {
     sd * standard_normal(rng)
 }
 
+/// Draw from a half-Cauchy(0, `scale`) by inverting its CDF.
+fn half_cauchy<R: RngExt + ?Sized>(rng: &mut R, scale: f64) -> f64 {
+    let u: f64 = rng.random::<f64>().clamp(1e-12, 1.0 - 1e-12);
+    scale * (std::f64::consts::PI * u / 2.0).tan()
+}
+
 impl<A: AnnotationTerm> BaselineModel<A> {
     /// Draw a parameter set from the prior, in the constrained space.
     ///
@@ -49,6 +55,18 @@ impl<A: AnnotationTerm> BaselineModel<A> {
     /// actual prior `Dirichlet(alpha0 * m0)`, with m0 the softmax of the
     /// structured effects.
     pub fn sample_prior(&self, seed: u64) -> BaselineParams {
+        let theta = self.sample_prior_theta(seed);
+        self.constrain(&theta)
+            .expect("prior draw has the model dimension")
+    }
+
+    /// Draw the full unconstrained prior vector, auxiliary shrinkage
+    /// coordinates included.
+    ///
+    /// [`Self::sample_prior`] returns the constrained parameters, which do
+    /// not depend on the auxiliary coordinates; this is the draw a caller
+    /// needs to simulate from or to rank the whole state.
+    pub fn sample_prior_theta(&self, seed: u64) -> Vec<f64> {
         let mut rng = StdRng::seed_from_u64(seed);
         let n = self.data().n_cells();
         let k = self.data().n_programmes();
@@ -98,13 +116,44 @@ impl<A: AnnotationTerm> BaselineModel<A> {
         }
 
         let mut eps0 = vec![0.0; k * g];
-        for value in eps0.iter_mut() {
-            let sd = if rng.random::<f64>() < prior.eps0_pi {
-                prior.eps0_slab
-            } else {
-                prior.eps0_spike
-            };
-            *value = normal(&mut rng, sd);
+        match self.options().eps0_prior {
+            crate::params::Eps0Prior::SpikeSlab => {
+                for value in eps0.iter_mut() {
+                    let sd = if rng.random::<f64>() < prior.eps0_pi {
+                        prior.eps0_slab
+                    } else {
+                        prior.eps0_spike
+                    };
+                    *value = normal(&mut rng, sd);
+                }
+            }
+            crate::params::Eps0Prior::RegularisedHorseshoe => {
+                // Draw the global and local scales, then the slab-capped
+                // Gaussian leaves; store the scales so the state is coherent.
+                let tau = half_cauchy(&mut rng, prior.eps0_tau0);
+                for (i, value) in eps0.iter_mut().enumerate() {
+                    let lambda = half_cauchy(&mut rng, 1.0);
+                    let lambda2 = lambda * lambda;
+                    let local2 =
+                        prior.eps0_slab_cap * lambda2 / (prior.eps0_slab_cap + tau * tau * lambda2);
+                    *value = tau * local2.sqrt() * standard_normal(&mut rng);
+                    theta[layout.eps0_aux + i] = lambda.ln();
+                }
+                theta[layout.eps0_aux + k * g] = tau.ln();
+            }
+            crate::params::Eps0Prior::MarginalisedIndicator => {
+                let log_slab = prior.eps0_slab.ln() + normal(&mut rng, prior.eps0_slab_sd);
+                let slab = log_slab.exp();
+                theta[layout.eps0_aux] = log_slab;
+                for value in eps0.iter_mut() {
+                    let sd = if rng.random::<f64>() < prior.eps0_pi {
+                        slab
+                    } else {
+                        prior.eps0_spike
+                    };
+                    *value = normal(&mut rng, sd);
+                }
+            }
         }
         for gene in 0..g {
             let mean: f64 = (0..k).map(|prog| eps0[prog * g + gene]).sum::<f64>() / k as f64;
@@ -155,8 +204,7 @@ impl<A: AnnotationTerm> BaselineModel<A> {
                 }
             }
         }
-        self.constrain(&theta)
-            .expect("prior draw has the model dimension")
+        theta
     }
 
     /// Likelihood mean `s[c] * sum_k U[c,k] H0[k,g]`, row-major

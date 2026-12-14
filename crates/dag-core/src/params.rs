@@ -18,6 +18,28 @@ pub enum MeanLink {
     Softplus,
 }
 
+/// Prior family of the loading residuals `eps0`.
+///
+/// `eps0` columns sum to zero (the per-gene shift of the H0 logits is a gauge
+/// direction of the likelihood), so every family is evaluated on the expanded
+/// `k x g` matrix. The spike-and-slab is the model of record; the other two
+/// are the NUTS-friendly variants compared in the calibration round.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Eps0Prior {
+    /// Two-Gaussian spike-and-slab
+    /// `(1 - pi) N(0, spike^2) + pi N(0, slab^2)`, the indicator marginalised
+    /// (the model of record).
+    #[default]
+    SpikeSlab,
+    /// Regularised horseshoe (Piironen & Vehtari 2017): one local half-Cauchy
+    /// scale per expanded entry and one global half-Cauchy scale, with the
+    /// slab-capped local variance `lambda_tilde^2 = c^2 lambda^2 / (c^2 + tau^2 lambda^2)`.
+    RegularisedHorseshoe,
+    /// Two-Gaussian spike-and-slab with the indicator marginalised and the
+    /// slab scale inferred instead of fixed.
+    MarginalisedIndicator,
+}
+
 /// Dispersion parameterisation of the negative-binomial likelihood.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Dispersion {
@@ -44,6 +66,8 @@ pub struct BaselineOptions {
     pub fixed_u: Option<Vec<f64>>,
     /// Prior sd of the centred log-dispersion contrasts `z_k`.
     pub phi_programme_sd: f64,
+    /// Prior family of the loading residuals `eps0`.
+    pub eps0_prior: Eps0Prior,
 }
 
 impl Default for BaselineOptions {
@@ -53,6 +77,7 @@ impl Default for BaselineOptions {
             dispersion: Dispersion::Scalar,
             fixed_u: None,
             phi_programme_sd: 0.5,
+            eps0_prior: Eps0Prior::SpikeSlab,
         }
     }
 }
@@ -119,6 +144,14 @@ pub struct BaselinePrior {
     pub eps0_spike: f64,
     /// Prior sd of the slab component of `eps0`.
     pub eps0_slab: f64,
+    /// Global half-Cauchy scale `tau0` of the regularised-horseshoe `eps0`
+    /// prior.
+    pub eps0_tau0: f64,
+    /// Slab cap `c^2` of the regularised-horseshoe `eps0` prior.
+    pub eps0_slab_cap: f64,
+    /// Prior sd of the log slab scale of the marginalised-indicator `eps0`
+    /// prior (centred at `log(eps0_slab)`).
+    pub eps0_slab_sd: f64,
     /// Prior mean of `log phi`.
     pub log_phi_mean: f64,
     /// Prior sd of `log phi`.
@@ -142,6 +175,9 @@ impl Default for BaselinePrior {
             eps0_pi: 0.1,
             eps0_spike: 0.05,
             eps0_slab: 0.5,
+            eps0_tau0: 0.5,
+            eps0_slab_cap: 1.0,
+            eps0_slab_sd: 1.0,
             log_phi_mean: 2f64.ln(),
             log_phi_sd: 1.0,
             h0_pi: 0.5,
@@ -162,6 +198,9 @@ impl BaselinePrior {
             ("phi0_sd", self.phi0_sd),
             ("eps0_spike", self.eps0_spike),
             ("eps0_slab", self.eps0_slab),
+            ("eps0_tau0", self.eps0_tau0),
+            ("eps0_slab_cap", self.eps0_slab_cap),
+            ("eps0_slab_sd", self.eps0_slab_sd),
             ("log_phi_sd", self.log_phi_sd),
             ("h0_spike", self.h0_spike),
             ("h0_slab", self.h0_slab),

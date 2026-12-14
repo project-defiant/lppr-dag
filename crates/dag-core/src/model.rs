@@ -21,7 +21,9 @@ use crate::annotation::AnnotationTerm;
 use crate::data::BaselineData;
 use crate::error::DagError;
 use crate::likelihood::{dlogp_dconcentration, dlogp_dmean, log_pmf};
-use crate::params::{BaselineOptions, BaselineParams, BaselinePrior, Dispersion, MeanLink};
+use crate::params::{
+    BaselineOptions, BaselineParams, BaselinePrior, Dispersion, Eps0Prior, MeanLink,
+};
 
 /// Offsets of the parameter blocks inside the unconstrained vector.
 ///
@@ -37,6 +39,9 @@ pub(crate) struct Layout {
     pub(crate) phi0: usize,
     pub(crate) psi0: usize,
     pub(crate) eps0: usize,
+    /// Auxiliary shrinkage coordinates of the `eps0` prior (empty for the
+    /// spike-and-slab).
+    pub(crate) eps0_aux: usize,
     pub(crate) log_phi: usize,
     pub(crate) phi_prog: usize,
     pub(crate) dim: usize,
@@ -51,6 +56,7 @@ struct Unpacked<'a> {
     phi0: &'a [f64],
     psi0: &'a [f64],
     eps0: &'a [f64],
+    eps0_aux: &'a [f64],
     log_phi: f64,
     phi_prog: &'a [f64],
 }
@@ -116,7 +122,13 @@ impl<A: AnnotationTerm> BaselineModel<A> {
         let phi0 = mu0 + (k - 1);
         let psi0 = phi0 + (k - 1);
         let eps0 = psi0 + k * a;
-        let log_phi = eps0 + (k - 1) * g;
+        let eps0_aux_dim = match options.eps0_prior {
+            Eps0Prior::SpikeSlab => 0,
+            Eps0Prior::RegularisedHorseshoe => k * g + 1,
+            Eps0Prior::MarginalisedIndicator => 1,
+        };
+        let eps0_aux = eps0 + (k - 1) * g;
+        let log_phi = eps0_aux + eps0_aux_dim;
         let phi_prog = log_phi + 1;
         let dim = phi_prog + phi_prog_dim;
         Ok(Self {
@@ -132,6 +144,7 @@ impl<A: AnnotationTerm> BaselineModel<A> {
                 phi0,
                 psi0,
                 eps0,
+                eps0_aux,
                 log_phi,
                 phi_prog,
                 dim,
@@ -287,6 +300,15 @@ impl<A: AnnotationTerm> BaselineModel<A> {
         }
     }
 
+    /// Number of auxiliary shrinkage coordinates of the `eps0` prior.
+    pub(crate) fn eps0_aux_dim(&self) -> usize {
+        match self.options.eps0_prior {
+            Eps0Prior::SpikeSlab => 0,
+            Eps0Prior::RegularisedHorseshoe => self.data.n_programmes() * self.data.n_genes() + 1,
+            Eps0Prior::MarginalisedIndicator => 1,
+        }
+    }
+
     /// Block offsets of the unconstrained vector.
     pub(crate) fn layout(&self) -> &Layout {
         &self.layout
@@ -312,6 +334,7 @@ impl<A: AnnotationTerm> BaselineModel<A> {
             phi0: &theta[l.phi0..l.phi0 + (k - 1)],
             psi0: &theta[l.psi0..l.psi0 + k * a],
             eps0: &theta[l.eps0..l.eps0 + (k - 1) * g],
+            eps0_aux: &theta[l.eps0_aux..l.eps0_aux + self.eps0_aux_dim()],
             log_phi: theta[l.log_phi],
             phi_prog: &theta[l.phi_prog..l.phi_prog + self.phi_programme_dim()],
         }
@@ -532,6 +555,80 @@ impl<A: AnnotationTerm> BaselineModel<A> {
         m0
     }
 
+    /// Add the `eps0` prior's log density and its derivatives to `lp`,
+    /// `d_eps` (expanded `k x g`) and `d_aux` (auxiliary coordinates).
+    ///
+    /// The three families share the same coordinates: the spike-and-slab and
+    /// the marginalised indicator are two-Gaussian mixtures, the regularised
+    /// horseshoe is a global-local Gaussian scale mixture with half-Cauchy
+    /// scales sampled in log space.
+    fn eps0_prior_logp_grad(
+        &self,
+        eps0: &[f64],
+        aux: &[f64],
+        lp: &mut f64,
+        d_eps: &mut [f64],
+        d_aux: &mut [f64],
+    ) {
+        let prior = &self.prior;
+        let k = self.data.n_programmes();
+        let g = self.data.n_genes();
+        match self.options.eps0_prior {
+            Eps0Prior::SpikeSlab => {
+                for i in 0..k * g {
+                    let (lse, dl) =
+                        spike_slab(eps0[i], prior.eps0_pi, prior.eps0_spike, prior.eps0_slab);
+                    *lp += lse;
+                    d_eps[i] += dl;
+                }
+            }
+            Eps0Prior::RegularisedHorseshoe => {
+                // aux = [log lambda_0 .. log lambda_{kg-1}, log tau].
+                let tau = aux[k * g].exp();
+                let (lp_tau, d_tau) = half_cauchy_logp_log(tau, prior.eps0_tau0);
+                *lp += lp_tau;
+                d_aux[k * g] += d_tau;
+                let cap = prior.eps0_slab_cap;
+                let tau2 = tau * tau;
+                for i in 0..k * g {
+                    let lambda = aux[i].exp();
+                    let lambda2 = lambda * lambda;
+                    let scaled = cap + tau2 * lambda2;
+                    let local2 = cap * lambda2 / scaled;
+                    let variance = tau2 * local2;
+                    *lp += normal_logp(eps0[i], variance.sqrt());
+                    d_eps[i] += -eps0[i] / variance;
+                    // d log(lambda_tilde^2) / d log(lambda).
+                    let d_log_local2 = 2.0 * cap / scaled;
+                    d_aux[i] += 0.5 * (eps0[i] * eps0[i] / variance - 1.0) * d_log_local2;
+                    // d log N / d log(tau) at fixed lambda.
+                    d_aux[k * g] += (eps0[i] * eps0[i] / variance - 1.0) * cap / scaled;
+                    let (lp_lambda, d_lambda) = half_cauchy_logp_log(lambda, 1.0);
+                    *lp += lp_lambda;
+                    d_aux[i] += d_lambda;
+                }
+            }
+            Eps0Prior::MarginalisedIndicator => {
+                // aux = [log slab].
+                let log_slab = aux[0];
+                let slab = log_slab.exp();
+                *lp += normal_logp(log_slab - prior.eps0_slab.ln(), prior.eps0_slab_sd);
+                d_aux[0] -=
+                    (log_slab - prior.eps0_slab.ln()) / (prior.eps0_slab_sd * prior.eps0_slab_sd);
+                for i in 0..k * g {
+                    let (lse, dl) = spike_slab(eps0[i], prior.eps0_pi, prior.eps0_spike, slab);
+                    *lp += lse;
+                    d_eps[i] += dl;
+                    // Posterior weight of the slab component times
+                    // d log N(x; 0, slab^2) / d log slab.
+                    let log_slab_component = prior.eps0_pi.ln() + normal_logp(eps0[i], slab);
+                    let weight = (log_slab_component - lse).exp();
+                    d_aux[0] += weight * ((eps0[i] / slab).powi(2) - 1.0);
+                }
+            }
+        }
+    }
+
     /// Unnormalised log posterior and its gradient in the unconstrained
     /// coordinates.
     pub fn logp_and_grad(&self, theta: &[f64]) -> Result<(f64, Vec<f64>), DagError> {
@@ -648,11 +745,8 @@ impl<A: AnnotationTerm> BaselineModel<A> {
             }
         }
         let mut d_eps = vec![0.0; k * g];
-        for i in 0..k * g {
-            let (lse, dl) = spike_slab(eps0[i], prior.eps0_pi, prior.eps0_spike, prior.eps0_slab);
-            lp += lse;
-            d_eps[i] += dl;
-        }
+        let mut d_eps_aux = vec![0.0; self.eps0_aux_dim()];
+        self.eps0_prior_logp_grad(&eps0, p.eps0_aux, &mut lp, &mut d_eps, &mut d_eps_aux);
 
         // ---- Negative-binomial likelihood ------------------------------
         let mut d_h0 = vec![0.0; k * g];
@@ -751,6 +845,12 @@ impl<A: AnnotationTerm> BaselineModel<A> {
                 grad[l.eps0 + prog * g + gene] += d_eps[prog * g + gene] - last;
             }
         }
+        for (value, d) in grad[l.eps0_aux..l.eps0_aux + self.eps0_aux_dim()]
+            .iter_mut()
+            .zip(&d_eps_aux)
+        {
+            *value += d;
+        }
         for prog in 0..k.saturating_sub(1) {
             grad[l.mu0 + prog] += d_mu0[prog] - d_mu0[k - 1];
             grad[l.phi0 + prog] += d_phi0[prog] - d_phi0[k - 1];
@@ -816,6 +916,19 @@ impl<A: AnnotationTerm> BaselineModel<A> {
                     1e-3 * ((prog + 1) as f64) * ((gene + 1) as f64).sqrt();
             }
         }
+        match self.options.eps0_prior {
+            Eps0Prior::SpikeSlab => {}
+            Eps0Prior::RegularisedHorseshoe => {
+                // Local scales at one, global scale at its prior scale.
+                for i in 0..k * g {
+                    theta[self.layout.eps0_aux + i] = 0.0;
+                }
+                theta[self.layout.eps0_aux + k * g] = self.prior.eps0_tau0.ln();
+            }
+            Eps0Prior::MarginalisedIndicator => {
+                theta[self.layout.eps0_aux] = self.prior.eps0_slab.ln();
+            }
+        }
         theta
     }
 }
@@ -860,6 +973,15 @@ fn normal_logp(x: f64, sd: f64) -> f64 {
 
 fn normal_logp_many(xs: &[f64], sd: f64) -> f64 {
     xs.iter().map(|&x| normal_logp(x, sd)).sum()
+}
+
+/// Log density and derivative of a half-Cauchy(0, `scale`) in log-scale
+/// coordinates `log x` (the Jacobian `x` is included).
+fn half_cauchy_logp_log(x: f64, scale: f64) -> (f64, f64) {
+    let ratio2 = (x / scale) * (x / scale);
+    let lp = (2.0 / std::f64::consts::PI).ln() - scale.ln() - (1.0 + ratio2).ln() + x.ln();
+    let dl = 1.0 - 2.0 * ratio2 / (1.0 + ratio2);
+    (lp, dl)
 }
 
 /// Log density and derivative of a two-Gaussian spike-and-slab mixture
