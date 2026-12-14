@@ -1084,6 +1084,9 @@ documented in the binding:
 | structural | `tau_d_scale` (`tau_delta`) | half-Normal scale of the donor scale `tau_d` | 0.5 |
 | structural | `log_alpha0_mean`, `log_alpha0_sd` | Normal prior on `log alpha0` | ln 20, 1.0 |
 
+The novel-programme model's `NovelPriors` were already constructor
+arguments of its PyO3 class and are unchanged.
+
 **Why.** A sensitivity cell is only interpretable if exactly one constant
 moves; a typo that silently keeps the default would produce a table row that
 measures nothing.
@@ -1139,15 +1142,20 @@ the fixed rows are the refits of the same data.
 ## 4. Metrics and their power
 
 **Decision.** Per cell, record the number of coordinates rejected by the
-chi-square rank-uniformity test at `p < 0.01`, the rejections per block, the
-mean central-interval coverage at 50/80/95%, and the medians of the key
-posterior summaries (maximum usage, `|psi0|`, `|eps0|`, `tau_d`, `alpha0`).
+chi-square rank-uniformity test at `p < 0.01`, the rejections and the median
+p-value per block, the mean central-interval coverage at 50/80/95%, and the
+medians of the key posterior summaries (maximum usage, `|psi0|`, `|eps0|`,
+`tau_d`, `alpha0`).
 
 **Why.** A single number hides which block moved: the calibration round's
 miscalibration is block-structured (dome-shaped H0/U/gamma/phi0, U-shaped
-eps0).
+eps0). The median p-value is reported next to the count because a count is
+power-limited: the eps0 U-shape has p ~ 1e-8 with 400 simulations but p ~ 0.08
+with 100, so a zero count at 100 does not mean calibrated, while a tiny
+median p still shows the direction.
 
 **Consequence.** The sweep uses 100 simulations per cell: the rank test has
-power at `p < 0.01` but less than the 400-simulation main run, so a count is
-read as a direction and the existing 400-simulation `alpha0` rows in
-`docs/calibration.json` remain the powered record for that hyperprior.
+power at `p < 0.01` for large deviations but less than the 400-simulation
+main run, so a count is read as a direction and the existing
+400-simulation `alpha0` rows in `docs/calibration.json` remain the powered
+record for that hyperprior.
