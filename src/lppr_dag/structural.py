@@ -58,6 +58,14 @@ class StructuralModel:
         Batch covariates.
     n_donor, n_pert, n_cell_type : int, optional
         Number of levels; inferred as ``max(label) + 1`` when omitted.
+    prior : mapping, optional
+        Structural hyperpriors, resolved against
+        :meth:`prior_defaults`: ``tau_mu0`` (sd of ``mu0``), ``tau_gamma``
+        (sd of the marker-anchored ``gamma``), ``tau_zeta`` (sd of ``zeta``),
+        ``tau_d_scale`` (half-Normal scale of the donor scale ``tau_d``),
+        ``log_alpha0_mean`` and ``log_alpha0_sd`` (location and spread of the
+        ``log alpha0`` prior). Unknown names raise; every value reaches the
+        NUTS target.
     """
 
     def __init__(
@@ -71,6 +79,7 @@ class StructuralModel:
         n_donor: int | None = None,
         n_pert: int | None = None,
         n_cell_type: int | None = None,
+        prior: Mapping[str, float] | None = None,
     ) -> None:
         y = np.asarray(y, dtype=float)
         if y.ndim != 2 or y.shape[1] < 2:
@@ -122,6 +131,25 @@ class StructuralModel:
             "n_covariate": self.covariates.shape[1],
             "marker_mask": self.marker_mask.ravel().tolist(),
         }
+        self.prior = self._resolve_prior(prior)
+
+    # -- hyperpriors -------------------------------------------------------
+
+    @classmethod
+    def prior_defaults(cls) -> dict[str, float]:
+        """Every structural hyperprior with its default value."""
+        return {
+            str(name): float(value)
+            for name, value in _require_core().structural_prior_defaults().items()
+        }
+
+    @classmethod
+    def _resolve_prior(
+        cls, prior: Mapping[str, float] | None
+    ) -> dict[str, float]:
+        overrides = dict(prior) if prior else None
+        resolved = _require_core().structural_prior_defaults(overrides)
+        return {str(name): float(value) for name, value in resolved.items()}
 
     # -- parameter dictionaries -------------------------------------------
 
@@ -188,7 +216,9 @@ class StructuralModel:
 
     def logp_grad(self, params: Mapping[str, Any]) -> tuple[float, np.ndarray]:
         """Joint log density and gradient in the unconstrained coordinates."""
-        logp, grad = _require_core().logp_grad(self._data, self._params_dict(params))
+        logp, grad = _require_core().logp_grad(
+            self._data, self._params_dict(params), self.prior
+        )
         return float(logp), np.asarray(grad, dtype=float)
 
     def map_fit(
@@ -201,7 +231,7 @@ class StructuralModel:
         init = self.zeros_params() if init is None else init
         return self._from_native(
             _require_core().map_fit(
-                self._data, self._params_dict(init), steps, learning_rate
+                self._data, self._params_dict(init), steps, learning_rate, self.prior
             )
         )
 
@@ -216,7 +246,13 @@ class StructuralModel:
         """Draw from the posterior with NUTS."""
         init = self.zeros_params() if init is None else init
         out = _require_core().sample(
-            self._data, self._params_dict(init), draws, warmup, seed, target_accept
+            self._data,
+            self._params_dict(init),
+            draws,
+            warmup,
+            seed,
+            target_accept,
+            self.prior,
         )
         out = dict(out)
         n_draws = int(out.pop("n_draws"))
@@ -237,3 +273,18 @@ class StructuralModel:
         out["divergences"] = int(out["divergences"])
         out["step_size"] = float(out["step_size"])
         return out
+
+    def sample_prior(self, seed: int = 0) -> dict[str, Any]:
+        """Draw a parameter set from the runtime prior."""
+        return self._from_native(
+            _require_core().sample_prior(self._data, seed, self.prior)
+        )
+
+    def simulate_usage(self, params: Mapping[str, Any], seed: int = 0) -> np.ndarray:
+        """Draw a usage matrix from the Dirichlet likelihood at ``params``."""
+        return np.asarray(
+            _require_core().simulate_usage(
+                self._data, self._params_dict(params), seed
+            ),
+            dtype=float,
+        )
