@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+import sys
+
 import numpy as np
+import pytest
 
 from lppr_dag.model import (
     FitConfig,
     NovelPriors,
     State,
+    core_module,
     fit_map,
     initial_state_from_residual,
     model_from_arrays,
@@ -341,3 +345,17 @@ def test_gene_dependent_novelty_changes_inference_when_indicators_update() -> No
     # often than the flat prior does.
     non_baseline = sim.h0.sum(axis=0) == 0.0
     assert masks[3.0][:, non_baseline].mean() >= masks[0.0][:, non_baseline].mean()
+
+
+def test_core_module_prefers_the_installed_extension(monkeypatch) -> None:
+    """A normal install exposes ``lppr_dag._core``; ``lppr_py`` is a test alias."""
+    pytest.importorskip("lppr_dag._core")
+    monkeypatch.delitem(sys.modules, "lppr_py", raising=False)
+    assert core_module() is sys.modules["lppr_dag._core"]
+
+
+def test_core_module_falls_back_to_the_test_alias(monkeypatch) -> None:
+    pytest.importorskip("lppr_py")
+    monkeypatch.delitem(sys.modules, "lppr_dag._core", raising=False)
+    monkeypatch.delattr(sys.modules["lppr_dag"], "_core", raising=False)
+    assert core_module() is sys.modules["lppr_py"]
