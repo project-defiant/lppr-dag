@@ -176,6 +176,8 @@ class SensitivityRow:
     rejected: int
     n_parameters: int
     block_rejected: dict[str, int]
+    block_median_p: dict[str, float]
+    median_p_value: float
     coverage: dict[str, float]
     posterior: dict[str, float]
 
@@ -215,9 +217,15 @@ def summarise_cell(
     )
     rejected = np.isfinite(p_values) & (p_values < 0.01)
     block_rejected: dict[str, int] = {}
-    for name, flag in zip(names, rejected):
+    block_p: dict[str, list[float]] = {}
+    for name, flag, p_value in zip(names, rejected, p_values):
         block = name.split("[")[0]
         block_rejected[block] = block_rejected.get(block, 0) + int(flag)
+        block_p.setdefault(block, []).append(float(p_value))
+    block_median_p = {
+        block: float(np.median(np.asarray(values))) for block, values in block_p.items()
+    }
+    finite = p_values[np.isfinite(p_values)]
     return SensitivityRow(
         hyperprior=hyperprior,
         value=float(value),
@@ -227,6 +235,8 @@ def summarise_cell(
         rejected=int(rejected.sum()),
         n_parameters=int(ranks.shape[1]),
         block_rejected=block_rejected,
+        block_median_p=block_median_p,
+        median_p_value=float(np.median(finite)) if finite.size else float("nan"),
         coverage={
             str(level): float(np.mean(values)) for level, values in coverage.items()
         },
@@ -239,8 +249,8 @@ def summarise_cell(
 def markdown_table(rows: list[SensitivityRow]) -> str:
     """Render the sensitivity rows as the committed Markdown table."""
     lines = [
-        "| Hyperprior | Value | Model | Mode | Rejected / params | 95% coverage | Posterior median |",
-        "| --- | --- | --- | --- | --- | --- | --- |",
+        "| Hyperprior | Value | Model | Mode | Rejected / params | Median p | 95% coverage | Posterior median |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for row in rows:
         key = POSTERIOR_KEY[row.hyperprior]
@@ -248,7 +258,7 @@ def markdown_table(rows: list[SensitivityRow]) -> str:
         posterior = row.posterior.get(key, float("nan"))
         lines.append(
             f"| {row.hyperprior} | {row.value:g} | {row.model} | {row.mode} "
-            f"| {row.rejected} / {row.n_parameters} | {coverage:.3f} "
-            f"| {key} = {posterior:.3g} |"
+            f"| {row.rejected} / {row.n_parameters} | {row.median_p_value:.3g} "
+            f"| {coverage:.3f} | {key} = {posterior:.3g} |"
         )
     return "\n".join(lines)

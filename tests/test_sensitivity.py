@@ -88,6 +88,9 @@ def test_summarise_cell_does_not_reject_uniform_ranks():
     row = _cell(ranks)
     assert row.rejected == 0
     assert row.n_parameters == 3
+    assert row.median_p_value > 0.01
+    assert set(row.block_median_p) == {"block0", "block1", "block2"}
+    assert all(value > 0.01 for value in row.block_median_p.values())
     assert row.coverage["0.95"] == pytest.approx(0.95)
     assert row.posterior["u_max_median"] == pytest.approx(0.2)
 
@@ -96,6 +99,8 @@ def test_summarise_cell_rejects_degenerate_ranks_by_block():
     row = _cell(np.zeros((200, 3)))
     assert row.rejected == 3
     assert row.block_rejected == {"block0": 1, "block1": 1, "block2": 1}
+    assert row.median_p_value < 0.01
+    assert all(value < 0.01 for value in row.block_median_p.values())
 
 
 def test_summarise_cell_requires_one_name_per_coordinate():

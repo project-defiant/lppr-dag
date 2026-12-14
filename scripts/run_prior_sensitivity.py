@@ -15,7 +15,7 @@ half-Normal scale of ``tau_d``).
 
 Usage:
     uv run python scripts/run_prior_sensitivity.py --sims 100 --jobs 20
-    uv run python scripts/run_prior_sensitivity.py --only structural --sims 40
+    uv run python scripts/run_prior_sensitivity.py --only structural --sims 50
 """
 
 from __future__ import annotations
@@ -597,6 +597,8 @@ def main() -> None:
                 rejected=row["rejected"],
                 n_parameters=row["n_parameters"],
                 block_rejected=row["block_rejected"],
+                block_median_p=row["block_median_p"],
+                median_p_value=row["median_p_value"],
                 coverage=row["coverage"],
                 posterior=row["posterior"],
             )
