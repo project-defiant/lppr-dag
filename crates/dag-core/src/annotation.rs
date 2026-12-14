@@ -24,6 +24,14 @@ pub trait AnnotationTerm {
     fn log_prior(&self, psi: &[f64]) -> f64;
     /// Add the prior gradient to `grad` (`n_programmes x n_terms`).
     fn grad_prior(&self, psi: &[f64], grad: &mut [f64]);
+    /// Prior sd of a `psi` entry, used by prior sampling.
+    ///
+    /// The default is the unit scale of [`NoAnnotation`]; an annotation with
+    /// its own slab scale (such as [`DenseAnnotation`]) overrides it, so a
+    /// prior draw and the density it is drawn from agree.
+    fn prior_sd(&self) -> f64 {
+        1.0
+    }
 }
 
 /// No annotation: the loading prior is just the intercept and the
@@ -90,6 +98,12 @@ impl AnnotationTerm for AnyAnnotation {
         match self {
             Self::None(a) => a.grad_prior(psi, grad),
             Self::Dense(a) => a.grad_prior(psi, grad),
+        }
+    }
+    fn prior_sd(&self) -> f64 {
+        match self {
+            Self::None(a) => a.prior_sd(),
+            Self::Dense(a) => a.prior_sd(),
         }
     }
 }
@@ -189,5 +203,9 @@ impl AnnotationTerm for DenseAnnotation {
         for (g, &p) in grad.iter_mut().zip(psi) {
             *g += -p / var;
         }
+    }
+
+    fn prior_sd(&self) -> f64 {
+        self.sd
     }
 }
