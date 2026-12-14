@@ -9,7 +9,7 @@ import lppr_dag
 
 
 def _pyproject_version() -> str:
-    """Version declared for the ``lppr-dag`` distribution."""
+    """Version declared for the ``llpr`` distribution."""
     pyproject = Path(__file__).resolve().parents[1] / "pyproject.toml"
     return tomllib.loads(pyproject.read_text(encoding="utf-8"))["project"]["version"]
 

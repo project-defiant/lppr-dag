@@ -3,9 +3,9 @@ requires = ["maturin>=1.9,<2.0"]
 build-backend = "maturin"
 
 [project]
-name = "lppr-dag"
+name = "llpr"
 version = "0.1.0"
-description = "Full Bayesian model of programme-structured expression (LPPR-DAG)"
+description = "A staged Bayesian model of programme-structured expression (LPPR-DAG)"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT OR Apache-2.0"
