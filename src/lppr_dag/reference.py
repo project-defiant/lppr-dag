@@ -20,7 +20,12 @@ from scipy.special import gammaln  # type: ignore[import-untyped]
 
 @dataclass(frozen=True)
 class Prior:
-    """Prior hyper-parameters, matching ``dag_core::BaselinePrior``."""
+    """Prior hyper-parameters, matching ``dag_core::BaselinePrior``.
+
+    ``annotation_sd`` is the slab sd of the annotation weights; it belongs to
+    the annotation term in Rust and is carried here so the reference density
+    and the prior draw use the same scale.
+    """
 
     alpha0: float = 1.0
     mu0_sd: float = 1.0
