@@ -153,7 +153,7 @@ LPPR_DATA_RAW=/path/to/shared/data/raw uv run python scripts/prepare_controls.py
 
 ## Releasing
 
-`llpr` is published to PyPI by `.github/workflows/release.yml` using
+`llpr` is published to PyPI by `.github/workflows/release.yaml` using
 [trusted publishing](https://docs.pypi.org/trusted-publishers/) (OIDC), so no
 PyPI API token is stored in the repository.
 
@@ -164,7 +164,7 @@ PyPI API token is stored in the repository.
 2. Use these values:
    - owner: `project-defiant`
    - repository: `lppr-dag`
-   - workflow: `release.yml`
+   - workflow: `release.yaml`
    - environment: `pypi`
 3. For TestPyPI, add the same publisher with the environment `testpypi`.
 
@@ -181,7 +181,7 @@ PyPI API token is stored in the repository.
    git push origin v0.1.0
    ```
 
-4. The tag triggers `release.yml`, which builds wheels for Linux, macOS and
+4. The tag triggers `release.yaml`, which builds wheels for Linux, macOS and
    Windows plus the sdist and uploads them with
    `pypa/gh-action-pypi-publish`. Manually dispatching the workflow can publish
    the same artifacts to TestPyPI instead.
