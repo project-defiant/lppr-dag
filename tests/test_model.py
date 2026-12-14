@@ -356,6 +356,7 @@ def test_core_module_prefers_the_installed_extension(monkeypatch) -> None:
 
 def test_core_module_falls_back_to_the_test_alias(monkeypatch) -> None:
     pytest.importorskip("lppr_py")
-    monkeypatch.delitem(sys.modules, "lppr_dag._core", raising=False)
-    monkeypatch.delattr(sys.modules["lppr_dag"], "_core", raising=False)
+    # A None entry makes the import machinery raise ImportError even when the
+    # extension exists on disk (for example after `maturin develop`).
+    monkeypatch.setitem(sys.modules, "lppr_dag._core", None)
     assert core_module() is sys.modules["lppr_py"]
