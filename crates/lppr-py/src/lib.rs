@@ -303,6 +303,7 @@ fn map_fit<'py>(
 /// [`structural_prior`].
 #[pyfunction]
 #[pyo3(signature = (data, init, draws=100, warmup=100, seed=0, target_accept=0.8, prior=None))]
+#[allow(clippy::too_many_arguments)]
 fn sample<'py>(
     py: Python<'py>,
     data: &Bound<'_, PyDict>,
