@@ -66,6 +66,9 @@ def build_model(
     k: int,
     batch: np.ndarray | None = None,
     alpha0: float = 1.0,
+    eps0_prior: str = "spike-slab",
+    eps0_tau0: float = 0.5,
+    eps0_slab_cap: float = 1.0,
 ):
     from lppr_dag import BaselineModel
 
@@ -78,6 +81,9 @@ def build_model(
         int(k),
         batch=np.ascontiguousarray(batch, dtype=np.float64) if batch is not None and np.asarray(batch).size else None,
         alpha0=float(alpha0),
+        eps0_prior=eps0_prior,
+        eps0_tau0=float(eps0_tau0),
+        eps0_slab_cap=float(eps0_slab_cap),
     )
 
 
@@ -188,17 +194,24 @@ def _sbc_worker(task: dict) -> dict:
     counts, size_factors, cell_type, batch = design_arrays(design, seed)
     donor = np.zeros(n, dtype=np.int64)
     truth_alpha0 = float(task.get("truth_alpha0", task["alpha0"]))
+    eps0_prior = task.get("eps0_prior", "spike-slab")
+    eps0_tau0 = float(task.get("eps0_tau0", 0.5))
+    eps0_slab_cap = float(task.get("eps0_slab_cap", 1.0))
     tie_rng = np.random.default_rng(seed)
     try:
         template = build_model(
-            counts, size_factors, donor, cell_type, t, k, batch, alpha0=truth_alpha0
+            counts, size_factors, donor, cell_type, t, k, batch,
+            alpha0=truth_alpha0, eps0_prior=eps0_prior,
+            eps0_tau0=eps0_tau0, eps0_slab_cap=eps0_slab_cap,
         )
-        truth = template.sample_prior(seed)
+        truth_theta = template.sample_prior_unconstrained(seed)
+        truth = template.constrain(truth_theta)
         theta_truth = pack_constrained(truth)
-        sim_counts = template.simulate_counts(theta_truth, seed + 1)
+        sim_counts = template.simulate_counts(truth_theta, seed + 1)
         model = build_model(
             sim_counts, size_factors, donor, cell_type, t, k, batch,
-            alpha0=task["alpha0"],
+            alpha0=task["alpha0"], eps0_prior=eps0_prior,
+            eps0_tau0=eps0_tau0, eps0_slab_cap=eps0_slab_cap,
         )
         draws = []
         divergences = []
@@ -370,6 +383,7 @@ def _chain_worker(task: dict) -> dict:
         panel["n_cell_type"],
         panel["k"],
         panel["batch"],
+        eps0_prior=task.get("eps0_prior", "spike-slab"),
     )
     started = time.time()
     run = model.sample(
@@ -636,6 +650,7 @@ def alpha0_sensitivity(
     seed: int,
     maxdepth: int,
     target_accept: float,
+    eps0_prior: str = "spike-slab",
     chains: int = 4,
     draws: int = 300,
     warmup: int = 500,
@@ -667,6 +682,7 @@ def alpha0_sensitivity(
                     "target_accept": target_accept,
                     "alpha0": value,
                     "truth_alpha0": truth_alpha0,
+                    "eps0_prior": eps0_prior,
                 }
                 for sim in range(n_sims)
             ]
@@ -721,6 +737,24 @@ def main() -> None:
         "--alpha0", type=float, default=1.0, help="inference Dirichlet concentration"
     )
     parser.add_argument(
+        "--eps0-prior",
+        default="spike-slab",
+        choices=["spike-slab", "regularised-horseshoe", "marginalised-indicator"],
+        help="prior family of the loading residuals eps0",
+    )
+    parser.add_argument(
+        "--eps0-tau0",
+        type=float,
+        default=0.5,
+        help="global half-Cauchy scale of the regularised horseshoe",
+    )
+    parser.add_argument(
+        "--eps0-slab-cap",
+        type=float,
+        default=1.0,
+        help="slab cap c^2 of the regularised horseshoe",
+    )
+    parser.add_argument(
         "--truth-alpha0",
         type=float,
         default=None,
@@ -757,6 +791,9 @@ def main() -> None:
             "target_accept": args.target_accept,
             "alpha0": args.alpha0,
             "truth_alpha0": truth_alpha0,
+            "eps0_prior": args.eps0_prior,
+            "eps0_tau0": args.eps0_tau0,
+            "eps0_slab_cap": args.eps0_slab_cap,
             "sensitivity_sims": args.sensitivity_sims,
             "seed": args.seed,
             "jobs": args.jobs,
@@ -775,6 +812,9 @@ def main() -> None:
             "truth": "prior",
             "alpha0": args.alpha0,
             "truth_alpha0": truth_alpha0,
+            "eps0_prior": args.eps0_prior,
+            "eps0_tau0": args.eps0_tau0,
+            "eps0_slab_cap": args.eps0_slab_cap,
         }
         tasks = [
             {
@@ -787,6 +827,9 @@ def main() -> None:
                 "target_accept": settings["target_accept"],
                 "alpha0": args.alpha0,
                 "truth_alpha0": truth_alpha0,
+                "eps0_prior": args.eps0_prior,
+                "eps0_tau0": args.eps0_tau0,
+                "eps0_slab_cap": args.eps0_slab_cap,
             }
             for sim in range(args.sbc_sims)
         ]
@@ -810,6 +853,7 @@ def main() -> None:
                 seed=args.seed,
                 maxdepth=args.maxdepth,
                 target_accept=settings["target_accept"],
+                eps0_prior=args.eps0_prior,
             )
 
     if "coverage" in only:
@@ -824,6 +868,9 @@ def main() -> None:
             "truth": "prior",
             "alpha0": args.alpha0,
             "truth_alpha0": truth_alpha0,
+            "eps0_prior": args.eps0_prior,
+            "eps0_tau0": args.eps0_tau0,
+            "eps0_slab_cap": args.eps0_slab_cap,
         }
         tasks = [
             {
@@ -836,6 +883,9 @@ def main() -> None:
                 "target_accept": settings["target_accept"],
                 "alpha0": args.alpha0,
                 "truth_alpha0": truth_alpha0,
+                "eps0_prior": args.eps0_prior,
+                "eps0_tau0": args.eps0_tau0,
+                "eps0_slab_cap": args.eps0_slab_cap,
             }
             for sim in range(args.coverage_sims)
         ]
@@ -874,6 +924,7 @@ def main() -> None:
                 "seed": args.seed + chain,
                 "maxdepth": args.maxdepth,
                 "target_accept": args.target_accept,
+                "eps0_prior": args.eps0_prior,
             }
             for chain in range(args.chains)
         ]
