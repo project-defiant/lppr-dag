@@ -1,6 +1,6 @@
 # LPPR-DAG
 
-Full Bayesian data analysis of gene expression in terms of gene-expression
+A staged Bayesian model of gene expression in terms of gene-expression
 programmes (GEPs), with a directed acyclic graph that makes the causal
 assumptions explicit.
 
