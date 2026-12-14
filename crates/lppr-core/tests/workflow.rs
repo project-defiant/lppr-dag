@@ -95,6 +95,31 @@ fn structural_prior_scales_are_runtime() {
 }
 
 #[test]
+fn structural_prior_validation_rejects_out_of_domain_values() {
+    assert!(StructuralPrior::default().validate().is_ok());
+    for bad in [
+        StructuralPrior {
+            tau_mu0: 0.0,
+            ..StructuralPrior::default()
+        },
+        StructuralPrior {
+            tau_d_scale: -1.0,
+            ..StructuralPrior::default()
+        },
+        StructuralPrior {
+            log_alpha0_sd: f64::INFINITY,
+            ..StructuralPrior::default()
+        },
+        StructuralPrior {
+            log_alpha0_mean: f64::NAN,
+            ..StructuralPrior::default()
+        },
+    ] {
+        assert!(bad.validate().is_err(), "{bad:?}");
+    }
+}
+
+#[test]
 fn simulated_usage_is_a_reproducible_composition() {
     let data = common::design(30, 3, 2, 2, 3, marker_mask());
     let model = StructuralModel::new(data.clone());
